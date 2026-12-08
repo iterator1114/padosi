@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Padosi ek nazar mein</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/docs.css">
+<style>
+.page{padding-top:24px}
+h1{font-size:clamp(28px,5vw,38px);margin-bottom:8px}
+h2{font-size:19px;margin:22px 0 6px;padding:0}
+.lead{font-size:16.5px;max-width:720px}
+.tbl{margin:6px 0 10px}
+th,td{padding:6px 10px}
+.status{font-size:13px;color:var(--fg3);margin:0}
+.sheet2{border-top:2px solid var(--fg);margin-top:28px;padding-top:6px}
+@media print{
+  @page{size:A4;margin:11mm 12mm}
+  :root,:root:not([data-theme="light"]){--bg:#fff;--card:#fff;--bg2:#eef1ea;--fg:#14201a;--fg2:#33413a;--fg3:#66746b;--accent:#1d6b45;--accent-lt:#e3f1e9;--warm-lt:#fdf1e2;--border:#d9ded5}
+  body{font-size:10.4px;line-height:1.42;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .page{max-width:none;padding:0}
+  h1{font-size:24px} .status{font-size:10.4px} h2{font-size:13.5px;margin:10px 0 3px} h3{font-size:11.5px;margin:8px 0 2px}
+  .lead{font-size:11.5px;max-width:none}
+  p{margin-bottom:5px} ul,ol{margin:2px 0 5px} li{margin-bottom:1px}
+  table{font-size:9.8px} th,td{padding:3px 7px}
+  .note{padding:6px 9px;margin:6px 0}
+  .sheet2{break-before:page;border:0;margin:0;padding:0}
+  .tbl{break-inside:avoid;overflow:visible} h2{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<nav class="docnav" aria-label="Padosi documents">
+  <a class="brand" href="index.html">Padosi Docs</a>
+  <a href="summary.html" aria-current="page">Ek nazar mein</a>
+  <a href="business.html">Business</a>
+  <a href="product.html">Product</a>
+  <a href="design.html">Screens &amp; Flows</a>
+  <a href="engineering.html">Engineering</a>
+  <a href="development.html">Dev Tasks</a>
+</nav>
+<main class="page">
+
+<div class="eyebrow">Confidential · December 2026</div>
+<h1>Padosi ek nazar mein</h1>
+<p class="lead">Ek colony ke <strong>verified padosiyon ka private app</strong>: notices, maintenance payment, complaints, bharosemand workers aur safety alerts ek jagah. Pehle India, kaam chala to global.</p>
+<p class="status"><strong>Abhi kahan hain:</strong> sirf planning aur documents. App ka code nahi bana, koi pilot data nahi. Neeche ke saare numbers andaze hain.</p>
+<div class="note" id="goal"><p><strong>Hamara ek goal: har launched colony <strong>activated</strong> ho (30 din mein 40%+ households verified aur DAU/MAU 30%+) aur uski RWA Padosi ke liye paise de.</strong></p><p>Pilot tab pass: 10 mein se 7 colonies activated aur 70%+ RWAs trial ke baad paid. Har feature, screen aur ticket isi goal ke liye hai; jo is goal mein madad na kare, wo baad mein.</p></div>
+
+<h2>Problem</h2>
+<div class="tbl"><table>
+<tr><th>Kaun</th><th>Roz ki dikkat</th></tr>
+<tr><td>Residents</td><td>3–10 WhatsApp groups; zaroori message dab jaata hai. Bharosemand maid ya plumber dhundhna mushkil.</td></tr>
+<tr><td>RWA committee</td><td>Maintenance ka hisaab Excel aur cash mein, late payments, complaints ka record nahi.</td></tr>
+<tr><td>Workers</td><td>Pehchaan aur kaam ka koi digital proof nahi.</td></tr>
+<tr><td>Local dukaan</td><td>Customer 1–2 km mein hai, par ads door tak jaate hain.</td></tr>
+</table></div>
+
+<h2>Pehla version (Lean v1) mein kya</h2>
+<ul>
+<li><strong>Resident:</strong> verified profile, colony feed, notices, bill payment (UPI), complaints, worker list aur reviews, safety alerts aur SOS, bijli/paani/gas status, Hindi + voice.</li>
+<li><strong>RWA admin (web):</strong> residents approve karna, notice bhejna aur read % dekhna, society bank account, Pro plan aur trial, billing aur ledger, complaint tracking.</li>
+<li><strong>Worker mode (isi Padosi app mein, alag app nahi):</strong> free profile, KYC, calls, reviews, subscription plan.</li>
+<li><strong>Hamari team (console):</strong> verification, moderation, alert approval, pilot numbers.</li>
+</ul>
+<p><strong>Size:</strong> 89 screens. <strong>v1.1</strong> (pilot ke andar, 14 screens): maid ki haazri aur salary, Worker Pass (QR ID), gaadi ka QR, WhatsApp share cards.</p>
+<p><strong>Abhi nahi:</strong> AI assistant, marketplace, ads, instant booking, polls aur events. Ye gates pass hone ke baad.</p>
+
+<h2>Alag kya hai</h2>
+<ul>
+<li><strong>WhatsApp:</strong> use hataana nahi; colony ka official record banna (notice, payment, complaint).</li>
+<li><strong>MyGate jaise apps:</strong> unka focus gated society ki security par hai; hum open colonies, sectors aur mohalle bhi pakadte hain.</li>
+<li><strong>Urban Company / Justdial:</strong> hamare yahan "padosi ne use kiya" wala bharosa.</li>
+</ul>
+
+<h2>Paisa kahan se (residents ke liye free)</h2>
+<div class="tbl"><table>
+<tr><th>Source</th><th>Rate (andaza)</th><th>Year 3 share</th></tr>
+<tr><td>RWA plan + maintenance payment fee (sabse pehle prove karna)</td><td>Pro ₹2,000/month; ya ₹5–10 per flat</td><td>40%</td></tr>
+<tr><td>Worker subscription / lead fee</td><td>₹199–499/month; ₹20–50 per lead</td><td>25%</td></tr>
+<tr><td>Local ads (100+ colonies ke baad)</td><td>₹1,500–10,000/month package</td><td>25%</td></tr>
+<tr><td>Featured listings + Padosi Plus</td><td>₹299–1,999; Plus ₹49/month</td><td>10%</td></tr>
+</table></div>
+
+<div class="sheet2">
+<h2>Plan aur numbers (base case)</h2>
+<div class="tbl"><table>
+<tr><th>Phase</th><th>Kab</th><th>Kya</th><th>Colonies</th></tr>
+<tr><td>0 · Validate + build</td><td>Month 0–3</td><td>30–50 RWA interviews, Lean v1</td><td>10 RWAs signed</td></tr>
+<tr><td>1 · Pilot</td><td>Month 4–6</td><td>10 colonies, gates naapna</td><td>10–30</td></tr>
+<tr><td>2 · Core scale</td><td>Month 7–12</td><td>Booking, polls, events</td><td>~400 (~₹12 lakh MRR)</td></tr>
+<tr><td>3 · AI + commerce</td><td>Month 13–24</td><td>AI assistant, marketplace</td><td>1,200 → 2,500</td></tr>
+<tr><td>4 · National</td><td>Month 25–36</td><td>Visitor management, Plus</td><td>6,000 (₹47 Cr ARR)</td></tr>
+<tr><td>5 · Global</td><td>Year 4–7</td><td>India mein economics prove hone ke baad</td><td>10+ desh</td></tr>
+</table></div>
+
+<h2>Aage badhne ki shart (pilot ke baad, paanchon pass hon)</h2>
+<ol>
+<li>10 mein se 7 colonies mein 30 din mein 40%+ households, aur DAU/MAU 30%+.</li>
+<li>70%+ pilot RWAs trial ke baad paise dein.</li>
+<li>Ek colony laane ka kharcha ₹60,000 se kam.</li>
+<li>50%+ worker jobs ka payment app se.</li>
+<li>Koi safety ya privacy incident bina hal ke na ho.</li>
+</ol>
+
+<h2>Paisa aur kharcha</h2>
+<ul>
+<li><strong>Seed:</strong> ₹8 Cr, kareeb 15–16 mahine. Pehle ~₹1.5 Cr (validation + pilot), baaki gates pass hone par.</li>
+<li><strong>Ek mature colony:</strong> ~₹6,500/month kamai, ~80% margin; laane ka kharcha ₹40–60 hazaar, 8–12 mahine mein wapas.</li>
+<li><strong>EBITDA:</strong> Year 1 −₹3.3 Cr, Year 2 −₹14.4 Cr, Year 3 −₹12 Cr. Break-even andaazan Month 48–54. Series A (₹30–40 Cr) Month 15–18 par chahiye.</li>
+</ul>
+
+<h2>Sabse bade risk</h2>
+<ul>
+<li>Log WhatsApp na chhodein.</li>
+<li>RWA free period ke baad paise na de.</li>
+<li>Worker app ke bahar hi deal kar le.</li>
+<li>Safety alert ya privacy ki galti se bharosa toote.</li>
+<li>Scope bahut bada: kul 37 features.</li>
+</ul>
+
+<div class="note warn">
+<p><strong>Kaam shuru karne se pehle ye tay karna hai:</strong></p>
+<ul>
+<li><strong>Team aur date match nahi karte.</strong> Business Plan mein do alag numbers hain: Phase 0 ki lean team 8&ndash;10 log (2 engineers), aur usi section ki table mein Month 0&ndash;3 par 26 log (8 engineers). Dev Backlog ka Lean v1 ~573 person-days hai aur 3 backend, 3 mobile, 1 web, 1 QA jaisi team se bhi Week 14 mein poora nahi hota. Ya team aur budget badhao, ya scope bahut chhota karo, ya date aage.</li>
+<li><strong>Validation:</strong> RWA aur residents se baat karke pakka karo ki sabse pehle kya chahiye.</li>
+<li><strong>Legal:</strong> payments, safety alerts aur personal data par lawyer ki salah.</li>
+</ul>
+</div>
+
+<p class="status">Detail: <a href="business.html">Business</a> · <a href="product.html">Features aur requirements</a> · <a href="design.html">Screens aur flows</a> · <a href="engineering.html">APIs aur technology</a> · <a href="development.html">Tickets</a></p>
+</div>
+</main>
+</body>
+</html>

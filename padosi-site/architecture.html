@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Padosi Backend HLD LLD</title>
+<meta name="claude:search" content="Backend architecture document for a neighbourhood app, with a high-level design (system diagram, AWS deployment, data stores) and a low-level design (API request pipeline, database schema, sequence diagrams for OTP login, payment and SOS, state machines, Redis keys and queues). Black-and-white technical drawings with one yellow highlight for the emergency path. Also called HLD, LLD, system design or architecture diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering design document for the backend team, calm and exact
+   IDEA an architect's drawing set: one big exact drawing per sheet, concrete planes for zones
+   PICTURE the HLD system drawing, full width under the title; SOS path in safety yellow
+   COLOUR white / black ink, concrete #d8d8d4 planes, safety yellow #ffe600 only on the SOS path; night #1a1a19
+   TYPE Hanken Grotesk 700 titles, Hanken Grotesk 400/500 text, system mono for code
+   LAYOUT title + conclusion + figures across the top, drawing full width beneath; sections stack, tables in scroll wrappers */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ecebe6);--mute:light-dark(#55554f,#a9a8a1);--plane:light-dark(#ececea,#262624);--plane2:light-dark(#d8d8d4,#33332f);--box:light-dark(#ffffff,#20201e);--rule:light-dark(#111111,#ecebe6);--yel:#ffe600}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;font-weight:700}
+h2{font-size:28px;line-height:1.15;letter-spacing:-.015em;margin:0 0 10px;font-weight:700;text-wrap:balance}
+h3{font-size:18px;margin:26px 0 8px;font-weight:600}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;max-width:78ch}
+.small{font-size:14px;color:var(--mute)}
+.top{border-top:6px solid var(--rule)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:0;border-top:1px solid var(--rule);margin-top:22px}
+.figs div{padding:12px 16px 4px 0}
+.figs b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:700;white-space:nowrap}
+.figs span{font-size:14px;color:var(--mute)}
+nav.scroll{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--rule);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:6px;min-height:36px;display:inline-flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--plane2);outline:none}
+nav .grp{flex:none;font-size:14px;font-weight:700;padding:8px 4px 8px 10px;display:inline-flex;align-items:center}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+section{border-top:1px solid var(--rule)}
+.alt{background:var(--plane)}
+.scroll{overflow-x:auto}
+.dg{margin:18px 0 6px}
+.dg svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--mute);max-width:90ch;margin-top:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:10px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--plane2)}
+th{border-bottom:2px solid var(--rule);font-weight:600;font-size:14px}
+td code,p code,li code{font:13.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--plane2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.alt td code,.alt p code,.alt li code{background:var(--box)}
+.nw{white-space:nowrap}
+pre{overflow-x:auto;background:var(--box);border:1px solid var(--plane2);border-radius:8px;padding:14px 16px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}
+.codehead b{font-size:15px}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--box);border:1px solid var(--rule);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+ul,ol{margin:0 0 12px;padding-left:22px;max-width:80ch}
+li{margin:3px 0}
+.sm{display:grid;gap:14px;margin-top:12px}
+.sm .row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:12px;align-items:start}
+.sm .nm{font-weight:600;padding-top:6px}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.chip{border:1.5px solid var(--rule);border-radius:999px;padding:3px 12px;font-size:14px;background:var(--box);white-space:nowrap}
+.chip.end{background:var(--ink);color:var(--bg)}
+.chip.bad{border-style:dashed}
+.arr{color:var(--mute)}
+.br{font-size:14px;color:var(--mute);margin-top:4px}
+@media(max-width:600px){.sm .row{grid-template-columns:minmax(0,1fr)}.sm .nm{padding-top:0}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--plane2)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;text-align:left;flex:none;max-width:45%}}
+/* SVG drawing classes */
+svg text{fill:var(--ink);font-family:"Hanken Grotesk",system-ui,sans-serif}
+.zn{fill:var(--plane);stroke:none}
+.alt .zn{fill:var(--box)}
+.zl{font-size:12.5px;font-weight:700}
+.bx{fill:var(--box);stroke:var(--rule);stroke-width:1.4}
+.bt{font-size:13.5px;font-weight:700}
+.bs{font-size:11.5px;fill:var(--mute)!important}
+.yl .bx{fill:var(--yel);stroke:#111}
+.yl text,.yl .bs{fill:#111!important}
+.dash .bx{stroke-dasharray:5 4}
+.soft .bx{fill:var(--plane2);stroke:none}
+.ar{fill:none;stroke:var(--rule);stroke-width:1.4}
+.ar.d{stroke-dasharray:5 4}
+.uy{fill:none;stroke:var(--yel);stroke-width:7;stroke-linecap:round}
+.mk{fill:var(--rule)}
+.lb{font-size:11.5px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.alt .lb{stroke:var(--plane)}
+.ll{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 4}
+.nt{fill:var(--plane2);stroke:none}
+.alt .nt{fill:var(--box)}
+.ch{fill:var(--plane2);stroke:none}
+.ch.y{fill:var(--yel)}
+.ct{font-size:12px}
+.ch.y+.ct{fill:#111}
+.er .bx{fill:var(--box)}
+.eh{fill:var(--ink)}
+.ehT{fill:var(--bg)!important;font-size:13px;font-weight:700}
+.ec{font-size:11.5px}
+.ef{font-size:11.5px;fill:var(--mute)!important}
+.card{fill:var(--mute);font-size:11px}
+@media(prefers-reduced-motion:no-preference){.tok{animation:run 6s linear infinite}}
+@keyframes run{0%{offset-distance:0%}100%{offset-distance:100%}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mk"/></marker></defs></svg>
+
+<header class="band top">
+<div class="wrap">
+<h1>Padosi backend: HLD aur LLD</h1>
+<p class="lede">Pilot (10 colonies, ~7K users) ke liye backend ek <b>Node.js modular monolith</b> hai. Isme <b>Postgres</b> asli data rakhta hai, <b>Redis</b> tez aur temporary kaam karta hai, <b>SQS</b> background ke kaam chalata hai aur <b>S3</b> files rakhta hai. Ye sab AWS Mumbai me hai. SOS ka raasta (peela) alag queue aur alag worker se jaata hai, taaki baaki traffic use kabhi na roke.</p>
+<p class="small">Ye engineering.html (Tech Architecture + TRD v1.1) par based hai. Pilot sizing aur halka AWS setup ek suggestion hai: docs me Multi-AZ aur teen environments likhe hain. 8 Dec 2026.</p>
+<div class="figs">
+<div><b>~50 req/s</b><span>pilot peak load · load test 200 req/s par</span></div>
+<div><b>0</b><span>SOS message loss ka target (RPO)</span></div>
+<div><b>≤ 5 min</b><span>Postgres data loss, PITR se</span></div>
+<div><b>15 min</b><span>access token ki life, refresh rotate hota hai</span></div>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<span class="grp">HLD</span><a href="#hld">System</a><a href="#deploy">AWS deployment</a><a href="#stores">Data kahan rehta hai</a>
+<span class="grp">LLD</span><a href="#api">API ke andar</a><a href="#schema">DB schema</a><a href="#flows">Flows</a><a href="#states">State machines</a><a href="#keys">Redis aur queues</a><a href="#decisions">Faisle baaki</a>
+</nav>
+
+<section id="hld" class="band">
+<div class="wrap">
+<h2>HLD: ek app server, chaar stores, alag SOS lane</h2>
+<p>Har request Load Balancer se Core API tak jaati hai. API turant jawab deti hai, aur jo kaam baad me ho sakta hai (push, SMS, receipt) wo outbox ke zariye queue me chala jaata hai. Workers wahan se uthakar bahar ki services ko bhejte hain.</p>
+<figure class="dg">
+<div class="scroll"><svg id="g-hld" viewBox="0 0 1240 760" style="min-width:1000px" role="img" aria-label="High level design: clients go through WAF and load balancer to the Core API, which uses Postgres, Redis and S3, and publishes events to two SQS queues consumed by a notification worker and a separate SOS alerts fan-out worker that call push, SMS and WhatsApp providers."></svg></div>
+<figcaption>Peela raasta SOS ka hai: uska apna module, apni queue aur apna worker hai. Razorpay ke webhooks bhi WAF + ALB se hi aate hain, isliye upar wali line dono taraf hai.</figcaption>
+</figure>
+<div class="cols">
+<div>
+<h3>Core API ek hi app kyun?</h3>
+<p>10 colonies ke liye microservices ka kharcha aur jhanjhat bekaar hai. Ek app ko deploy aur debug karna aasaan hai. Har module ki apni tables aur apna interface hai, isliye Stage 2 me alerts, payments ya notifications ko alag service banana aasaan rahega.</p>
+</div>
+<div>
+<h3>Hamesha chalne wale hisse</h3>
+<p>Har service CloudWatch me logs aur metrics bhejti hai, aur errors Sentry me jaate hain. Saari keys Secrets Manager se aati hain. Deploy GitHub Actions se hota hai: staging pe auto, prod pe manual approval ke baad. Infra Terraform se banta hai.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="deploy" class="band alt">
+<div class="wrap">
+<h2>AWS deployment: ek region, do AZ, private subnets me sab</h2>
+<p>Bahar se sirf Load Balancer dikhta hai. App aur database private subnets me rehte hain. Managed services tak VPC endpoints se pahunchte hain. S3 ka gateway endpoint free hai aur NAT ka kharcha bachata hai.</p>
+<figure class="dg">
+<div class="scroll"><svg id="g-dep" viewBox="0 0 1200 560" style="min-width:960px" role="img" aria-label="AWS deployment in ap-south-1: WAF in front of an application load balancer in public subnets across two availability zones, API tasks and workers in private app subnets, Postgres and Redis in private data subnets, managed services outside the VPC, and daily snapshot copies to ap-south-2."></svg></div>
+<figcaption>Dashed box Stage 1 me aayega. Pilot me RDS Single-AZ chalega, PITR on rahega aur roz ka snapshot Hyderabad copy hoga.</figcaption>
+</figure>
+<h3>Pilot sizing (suggestion)</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Resource</th><th>Pilot</th><th>Stage 1 (1,000 colonies)</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>ECS: Core API</td><td>2 tasks · 0.5 vCPU / 1 GB</td><td>4–10 tasks, autoscale</td><td>Dono AZ me ek-ek</td></tr>
+<tr><td>ECS: workers</td><td>notification 1 · alerts fan-out 1 (hamesha on)</td><td>queue depth se scale</td><td>Fan-out kabhi 0 pe nahi jaata</td></tr>
+<tr><td>RDS PostgreSQL 16</td><td>db.t4g.medium · Single-AZ · PITR 7 din</td><td>r6g.large Multi-AZ + read replica</td><td>PostGIS + pg_trgm extensions</td></tr>
+<tr><td>ElastiCache Redis</td><td>cache.t4g.micro</td><td>t4g.small, replica ke saath</td><td>Data mit jaye to bhi chalega</td></tr>
+<tr><td>NAT gateway</td><td>1</td><td>har AZ me 1</td><td>Sabse chhupa kharcha, endpoints se kam karo</td></tr>
+<tr><td>Environments</td><td>dev + prod (alag AWS accounts)</td><td>+ staging</td><td>Prod data kabhi dev me nahi</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section id="stores" class="band">
+<div class="wrap">
+<h2>Data kahan rehta hai: jo kho nahi sakte wo Postgres me</h2>
+<p>Seedha niyam: Redis ka saara data mit jaye to app thodi der dheemi ho sakti hai, par ek bhi record nahi khona chahiye. Agar kisi cheez ke khone se nuksaan ho, to wo Postgres me jayegi.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Store</th><th>Kya rakhta hai</th><th>Kyun yahan</th><th>Kho jaye to</th></tr></thead>
+<tbody>
+<tr><td><b>Postgres</b></td><td>users, flats, memberships, posts, notices, complaints, bills, payments, ledger, workers, reviews, alerts, outbox, idempotency keys, audit log</td><td>Relations, transactions, PostGIS se location queries, har colony ke liye RLS, full-text search</td><td>Kabhi nahi khona chahiye: PITR ≤ 5 min, roz cross-region copy</td></tr>
+<tr><td><b>Redis</b></td><td>OTP hash, rate-limit counters, session denylist, cache, locks, WebSocket pub/sub</td><td>Memory me hai, isliye bahut tez; TTL se data apne aap mit jaata hai</td><td>OTP dobara mangwana padega, cache dobara ban jayega</td></tr>
+<tr><td><b>S3</b></td><td>Complaint photos, profile photos, KYC documents (private bucket), bill/receipt PDFs, exports</td><td>Badi files sasti rehti hain; app signed URL se seedha upload karti hai</td><td>Versioning + lifecycle rules</td></tr>
+<tr><td><b>SQS</b></td><td>Background jobs: push, SMS, receipt, SOS fan-out</td><td>Retry aur dead-letter queue built-in; API ko intezaar nahi karna padta</td><td>Outbox se dobara bhej sakte hain</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section id="api" class="band alt">
+<div class="wrap">
+<h2>LLD: har request ek hi pipeline se guzarti hai</h2>
+<p>Har request pe auth, rate limit aur tenant context pehle lagte hain. Business logic sirf Service layer me hai. Ek Service call ek hi DB transaction hai: data aur outbox event ek saath save hote hain, ya dono me se kuch bhi nahi.</p>
+<figure class="dg">
+<div class="scroll"><svg id="g-api" viewBox="0 0 1200 330" style="min-width:980px" role="img" aria-label="Core API request pipeline: request, auth, rate limit, tenant context, validation, controller and service; service writes through the repository and outbox inside one Postgres transaction, reads Redis cache, and calls providers through adapters."></svg></div>
+<figcaption>Tenant context har transaction ki shuruat me <code>SET LOCAL app.nbhd_ids</code> karta hai. Isse Postgres RLS doosri colony ki rows khud chhupa deta hai, chahe query me galti ho.</figcaption>
+</figure>
+<div class="cols">
+<div>
+<div class="codehead"><b>Core API folder structure</b><button type="button" data-copy="tree">Copy</button></div>
+<pre id="tree">services/core-api/src/
+├── main.ts                 # HTTP + WebSocket server
+├── platform/               # sab modules ke liye shared
+│   ├── db.ts  tx.ts        # pool, transaction + SET LOCAL
+│   ├── redis.ts  queue.ts  # Redis client, SQS publish
+│   ├── auth.ts  ratelimit.ts
+│   ├── errors.ts           # code → HTTP status
+│   └── config.ts           # prices, limits, flags
+├── modules/
+│   ├── identity/           # OTP, sessions, profile
+│   │   ├── routes.ts       # HTTP layer, validation
+│   │   ├── service.ts      # rules + transaction
+│   │   ├── repo.ts         # sirf apni tables
+│   │   └── events.ts       # user.verified ...
+│   ├── colony/  feed/  notices/  complaints/
+│   ├── billing/  payments/  workers/
+│   ├── alerts/  notifications/  moderation/
+├── relay/outbox.ts         # outbox → SQS (1 s poll)
+└── workers/                # notification, alerts-fanout, jobs</pre>
+</div>
+<div>
+<h3>Module ke niyam</h3>
+<ul>
+<li>Koi module doosre module ki table seedha query nahi karta. Use doosre module ka <code>service</code> function call karna hai, ya event sunna hai.</li>
+<li>Bahar ki services (Razorpay, SMS, FCM) ek interface ke peeche hain, jaise <code>PaymentProvider</code> aur <code>SmsProvider</code>. Provider badalna ho to sirf adapter badlega.</li>
+<li>Paisa hamesha <code>bigint</code> paise me rehta hai, saath me <code>currency</code>. Float kabhi nahi.</li>
+<li>Har likhne wali request (POST/PATCH) <code>Idempotency-Key</code> leti hai. Dobara aayi to pichla jawab lauta dete hain.</li>
+<li>Errors ek format me jaate hain: <code>{code, message, details}</code>. Jaise <code>409 INVALID_STATE_TRANSITION</code>.</li>
+<li>IDs UUIDv7 hain, jo app me banti hain. Saare timestamps UTC me hain.</li>
+<li>Prices aur limits config se aate hain, code me hard-coded nahi.</li>
+</ul>
+<h3>Live updates (WebSocket)</h3>
+<p>Login ke baad app ek WebSocket kholti hai aur teen channels sunti hai: <code>nbhd:{id}</code>, <code>user:{id}</code>, <code>sos:{nbhd}</code>. API kisi bhi task pe chal rahi ho, wo Redis pub/sub me publish karti hai, aur har task apne connected users ko message bhej deta hai. Heartbeat har 25 s pe jaata hai.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="schema" class="band">
+<div class="wrap">
+<h2>DB schema: sab kuch flat aur colony se juda hai</h2>
+<p>Ye Lean v1 ki mukhya tables hain. Har tenant table me <code>neighbourhood_id</code> aur RLS policy hai. Lines sirf seedhe rishte dikhati hain. Baaki foreign keys box me <code>→ table</code> se likhi hain. Poora schema engineering.html §02 me hai.</p>
+<figure class="dg">
+<div class="scroll"><svg id="g-er" viewBox="0 0 1200 900" style="min-width:1040px" role="img" aria-label="Entity relationship diagram of the core tables: identity and colony tables in the first row, community tables in the second, money and complaints in the third, platform tables in the fourth."></svg></div>
+<figcaption>Bill aur payment ka rishta polymorphic hai: <code>payments.reference_type = 'invoice'</code>. Ledger me sirf naye rows judte hain, koi row badli ya delete nahi hoti. Refund bhi ek nayi ulti entry hai.</figcaption>
+</figure>
+</div>
+</section>
+
+<section id="flows" class="band alt">
+<div class="wrap">
+<h2>Flows: login, payment aur SOS step by step</h2>
+<p>Ye teen flows sabse zyada galti wale aur sabse zaroori hain. Har arrow ek call hai, aur dashed arrow uska jawab.</p>
+
+<h3>1. OTP login</h3>
+<figure class="dg">
+<div class="scroll"><svg id="g-otp" style="min-width:940px" role="img" aria-label="Sequence: app requests OTP, API rate-limits and stores an HMAC of the code in Redis with a five minute expiry, sends SMS; app verifies, API checks the HMAC, creates the user and session in Postgres and returns tokens."></svg></div>
+<figcaption>OTP ka code kabhi log nahi hota, Redis me sirf uska HMAC rehta hai. 5 galat try ke baad wo OTP band. Refresh token har baar rotate hota hai, aur purana token dobara use hua to us family ke saare sessions revoke.</figcaption>
+</figure>
+
+<h3>2. Maintenance payment</h3>
+<figure class="dg">
+<div class="scroll"><svg id="g-pay" style="min-width:940px" role="img" aria-label="Sequence: app creates a payment with an idempotency key, API locks the invoice and creates a Razorpay order, app pays by UPI, Razorpay sends a webhook, API saves the provider event, payment, ledger, invoice and outbox in one transaction, a worker sends the receipt."></svg></div>
+<figcaption>Payment ka sach webhook se aata hai, app ke "success" screen se nahi. Webhook dobara aaye to <code>provider_events</code> ka unique <code>event_id</code> use rok deta hai. Raat ka recon job Razorpay ki settlement report se har payment milata hai.</figcaption>
+</figure>
+
+<h3>3. SOS</h3>
+<figure class="dg">
+<div class="scroll"><svg id="g-sos" style="min-width:1080px" role="img" aria-label="Sequence: app sends SOS, API saves it with an outbox row and publishes straight to the SOS queue, the alerts fan-out worker finds responders with PostGIS and sends high priority push plus SMS to emergency contacts, escalating if nobody responds."></svg></div>
+<figcaption>SOS ke liye API outbox ka intezaar nahi karti, seedha queue me bhejti hai. Agar wo publish fail ho jaye to relay outbox se bhej deta hai. SMS hamesha jaata hai, push chale ya na chale.</figcaption>
+</figure>
+</div>
+</section>
+
+<section id="states" class="band">
+<div class="wrap">
+<h2>State machines: status sirf in raaston se badlega</h2>
+<p>Har status change Service me ek function se hota hai. Galat transition pe API <code>409 INVALID_STATE_TRANSITION</code> deti hai. Status ke saath DB me CHECK constraint bhi hai, aur har badlav <code>audit_log</code> me likha jaata hai.</p>
+<div class="sm" id="sm"></div>
+</div>
+</section>
+
+<section id="keys" class="band alt">
+<div class="wrap">
+<h2>Redis keys aur queues: har key ki expiry tay hai</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Key</th><th>Value</th><th>TTL</th><th>Kaam</th></tr></thead>
+<tbody>
+<tr><td><code>otp:{phone_hash}</code></td><td>HMAC(code), attempts</td><td class="nw">300 s</td><td>OTP check, max 5 try</td></tr>
+<tr><td><code>otp_rl:{phone_hash}</code></td><td>counter</td><td class="nw">600 s</td><td>10 min me max 3 OTP</td></tr>
+<tr><td><code>rl:{user|ip}:{minute}</code></td><td>counter</td><td class="nw">60 s</td><td>120 req/min, phir 429 + Retry-After</td></tr>
+<tr><td><code>deny:sess:{session_id}</code></td><td>1</td><td class="nw">15 min</td><td>Ban ya move-out pe token turant band</td></tr>
+<tr><td><code>geo:{geohash7}</code></td><td>neighbourhood ids</td><td class="nw">10 min</td><td>Alert ke paas ki colonies</td></tr>
+<tr><td><code>cache:nbhd:{id}</code></td><td>colony settings JSON</td><td class="nw">5 min</td><td>Update pe turant delete</td></tr>
+<tr><td><code>lock:invoice:{id}</code></td><td>request id (SET NX)</td><td class="nw">30 s</td><td>Ek bill ka double payment na ho</td></tr>
+<tr><td><code>nbhd:{id}</code>, <code>user:{id}</code>, <code>sos:{nbhd}</code></td><td>pub/sub channel</td><td class="nw">—</td><td>WebSocket fan-out, kuch store nahi hota</td></tr>
+</tbody></table></div>
+<h3>Queues aur scheduled jobs</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Naam</th><th>Kya jaata hai</th><th>Retry</th><th>Fail hone pe</th></tr></thead>
+<tbody>
+<tr><td><code>padosi-default</code></td><td>notice.published, ticket.updated, invoice.issued, payment.succeeded → push, SMS, receipt PDF</td><td class="nw">visibility 60 s · 5 baar</td><td><code>-dlq</code> me jaata hai, Slack alert</td></tr>
+<tr><td><code>padosi-sos</code></td><td>sos.triggered, alert.verified</td><td class="nw">visibility 30 s · 3 baar</td><td>DLQ me 1 bhi message aaya to on-call ko page</td></tr>
+<tr><td>EventBridge → ECS task</td><td>Har mahine 1 tarikh subah 6 baje bills · roz reminders · raat 2 baje Razorpay recon · outbox aur session cleanup</td><td class="nw">job khud retry</td><td>Fail pe Slack alert, job dobara chal sake</td></tr>
+</tbody></table></div>
+<p class="small">Har consumer idempotent hona chahiye, kyunki SQS ek message do baar bhi de sakta hai. Har event me <code>event_id</code> aata hai, aur consumer pehle check karta hai ki wo already process hua ya nahi.</p>
+</div>
+</section>
+
+<section id="decisions" class="band">
+<div class="wrap">
+<h2>Code shuru karne se pehle ye faisle lene hain</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Faisla</th><th>Options</th><th>Mera suggestion</th></tr></thead>
+<tbody>
+<tr><td>Backend framework</td><td>NestJS · Fastify</td><td>Fastify + chhota module structure (halka). Team ko NestJS aata ho to NestJS.</td></tr>
+<tr><td>DB access</td><td>Prisma · Drizzle · Kysely</td><td>Drizzle ya Kysely: SQL ke kareeb hai, aur RLS ke saath <code>SET LOCAL</code> aasaan hai</td></tr>
+<tr><td>Hosting</td><td>AWS (docs ke hisaab se) · Render/Railway + managed Postgres</td><td>AWS, agar team me ek DevOps-wala hai. Nahi to PaaS se shuru karke Stage 1 se pehle AWS pe jao.</td></tr>
+<tr><td>Pilot me Multi-AZ</td><td>On · Off + PITR</td><td>Off + PITR, aur Hyderabad me roz ka snapshot. 200+ colonies pe On.</td></tr>
+<tr><td>SMS / payments</td><td>MSG91 · Gupshup · Razorpay · Cashfree</td><td>Jis provider ke saath DLT jaldi ho jaye. Razorpay ke docs aur UPI AutoPay achhe hain.</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<script>
+{
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const B=(x,y,w,h,t,sub,cls)=>{const s=[].concat(sub||[]);return `<g class="${cls||''}"><rect class="bx" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><text class="bt" x="${x+12}" y="${y+22}">${E(t)}</text>${s.map((l,i)=>`<text class="bs" x="${x+12}" y="${y+40+i*16}">${E(l)}</text>`).join('')}</g>`};
+const A=(pts,cls,both)=>`<polyline class="ar ${cls||''}" points="${pts}" marker-end="url(#ah)"${both?' marker-start="url(#ah)"':''}/>`;
+const Ln=(pts,cls)=>`<polyline class="ar ${cls||''}" points="${pts}"/>`;
+const Y=pts=>`<polyline class="uy" points="${pts}"/>`;
+const T=(x,y,t,a,cls)=>`<text class="${cls||'lb'}" x="${x}" y="${y}" text-anchor="${a||'start'}">${E(t)}</text>`;
+const put=(id,f)=>{try{document.getElementById(id).innerHTML=f()}catch(e){console.error(id,e)}};
+
+put('g-hld',()=>{let s='';
+s+=`<rect class="zn" x="420" y="56" width="380" height="634" rx="8"/><rect class="zn" x="838" y="56" width="194" height="444" rx="8"/>`;
+s+=T(20,26,'Clients','start','zl')+T(230,26,'Edge','start','zl')+T(420,26,'ECS Fargate · private subnets','start','zl')+T(850,26,'Managed data','start','zl')+T(1060,26,'Bahar ki services','start','zl');
+s+=B(20,80,170,70,'Resident app',['React Native','worker mode bhi'])+B(20,180,170,70,'RWA admin web',['React'])+B(20,280,170,70,'Internal console',['React · SSO + VPN']);
+s+=Ln('190,115 205,115')+Ln('190,215 205,215')+Ln('190,315 205,315')+Ln('205,115 205,455')+A('205,215 230,215')+A('205,455 230,455');
+s+=B(230,180,150,70,'WAF + ALB',['HTTPS · WebSocket'])+B(230,420,150,70,'CloudFront',['photos, PDFs (CDN)']);
+s+=A('380,215 440,215');
+s+=`<rect class="bx" x="440" y="90" width="340" height="240" rx="6"/>`+T(452,114,'Core API','start','bt')+T(452,132,'Node.js modular monolith · REST + WebSocket','start','bs');
+const ch=['identity · OTP/JWT','colony & flats','feed','notices','complaints','billing & payments','workers & reviews','moderation','alerts & SOS','notifications'];
+ch.forEach((c,i)=>{const x=452+(i%2)*164,y=146+Math.floor(i/2)*34;s+=`<rect class="ch${c==='alerts & SOS'?' y':''}" x="${x}" y="${y}" width="156" height="26" rx="4"/><text class="ct" x="${x+10}" y="${y+17}"${c==='alerts & SOS'?' style="fill:#111"':''}>${E(c)}</text>`});
+s+=A('522,330 522,400')+Y('697,334 697,398')+A('697,330 697,400')+T(532,372,'events · outbox relay');
+s+=B(440,400,165,54,'SQS default',['push, SMS, receipts'])+B(615,400,165,54,'SQS sos',['SOS, alerts · priority'],'yl');
+s+=A('522,454 522,490')+Y('697,458 697,488')+A('697,454 697,490');
+s+=B(440,490,165,64,'Notification worker',['push, SMS, WhatsApp'])+B(615,490,165,64,'Alerts fan-out',['alag deploy · khud scale'],'yl');
+s+=B(440,610,340,60,'Scheduled jobs',['EventBridge → ECS task · bills, Razorpay recon, cleanup']);
+s+=Ln('522,554 522,580')+Ln('697,554 697,580')+Ln('522,580 1045,580')+Ln('1045,445 1045,580')+A('1045,445 1060,445')+A('1045,510 1060,510')+A('1045,575 1060,575')+T(800,574,'push · SMS · WhatsApp');
+s+=B(850,80,170,150,'PostgreSQL (RDS)',['PostGIS','source of truth','RLS per colony','outbox + ledger'])+A('780,150 850,150')+T(815,143,'SQL','middle');
+s+=B(850,250,170,120,'Redis',['OTP · rate limit','cache · locks','WebSocket pub/sub'])+A('780,300 850,300')+T(815,293,'keys','middle');
+s+=B(850,390,170,90,'S3',['signed URL upload','KYC bucket private'])+A('780,320 815,320 815,435 850,435');
+s+=A('935,480 935,720 305,720 305,490')+T(620,714,'origin (S3 → CDN)','middle');
+s+=A('760,90 760,52 1045,52 1045,235','',true)+A('1045,105 1060,105')+A('1045,170 1060,170')+A('1045,235 1060,235')+T(800,46,'orders, webhooks · KYC · masked calls');
+s+=B(1060,80,160,50,'Razorpay',[])+B(1060,145,160,50,'DigiLocker / KYC',[])+B(1060,210,160,50,'Masked calling',[]);
+s+=B(1060,420,160,50,'FCM / APNs',[])+B(1060,485,160,50,'SMS (DLT)',[])+B(1060,550,160,50,'WhatsApp BSP',[]);
+s+=B(20,600,360,70,'Har service ke saath',['CloudWatch logs + metrics · Sentry errors','Secrets Manager · Terraform · GitHub Actions'],'soft');
+return s});
+
+put('g-dep',()=>{let s='';
+s+=`<rect class="zn" x="10" y="10" width="1180" height="540" rx="10"/>`+T(26,36,'AWS ap-south-1 (Mumbai)','start','zl');
+s+=`<rect class="bx" x="210" y="50" width="700" height="480" rx="8" style="fill:none"/>`+T(222,70,'VPC 10.0.0.0/16','start','zl');
+s+=T(240,88,'AZ ap-south-1a','start','bs')+T(580,88,'AZ ap-south-1b','start','bs');
+s+=`<line class="ll" x1="565" y1="80" x2="565" y2="520"/>`;
+[[95,'public subnet',95],[205,'private app subnet',170],[405,'private data subnet',115]].forEach(([y,l,h])=>{s+=`<rect class="nt" x="226" y="${y}" width="668" height="${h}" rx="6" style="opacity:.55"/>`+T(884,y+16,l,'end','bs')});
+s+=B(30,95,150,46,'WAF',[])+B(30,240,150,56,'Users',['app, web, webhooks'])+A('105,240 105,141')+A('180,118 250,118');
+s+=B(250,100,500,36,'Application Load Balancer (dono AZ)',[]);
+s+=B(760,144,124,40,'NAT gateway',[]);
+s+=A('320,136 320,240')+A('660,136 660,240');
+s+=B(250,240,140,50,'API task 1',[])+B(400,240,150,50,'Notif worker',[])+B(400,305,150,50,'Jobs (schedule)',[]);
+s+=B(590,240,140,50,'API task 2',[])+B(740,240,145,50,'Alerts fan-out',[],'yl')+B(740,305,145,50,'Outbox relay',[]);
+s+=Ln('320,290 320,390')+Ln('660,290 660,390')+Ln('320,390 770,390')+A('320,390 320,430')+A('770,390 770,430');
+s+=B(250,430,140,60,'RDS primary',['Postgres 16'])+B(590,430,140,60,'RDS standby',['Stage 1'],'dash')+B(740,430,145,60,'Redis',['ElastiCache']);
+s+=A('390,460 590,460','d')+T(490,452,'Multi-AZ sync','middle');
+s+=B(30,420,160,80,'ap-south-2',['roz snapshot copy','S3 replication'],'soft')+A('250,475 190,475','d');
+s+=T(930,70,'Managed (VPC endpoints)','start','zl');
+['S3 (gateway endpoint)','SQS default + sos','Secrets Manager','ECR images','CloudWatch + Sentry','EventBridge Scheduler'].forEach((t,i)=>{s+=B(940,85+i*62,230,48,t,[])});
+s+=Ln('925,109 925,419')+A('900,300 925,300');
+s+=Ln('925,109 940,109')+Ln('925,419 940,419');
+return s});
+
+put('g-api',()=>{let s='';
+const st=[['Request',['HTTPS / WSS']],['Auth',['JWT verify','denylist check']],['Rate limit',['120/min']],['Tenant ctx',['SET LOCAL','app.nbhd_ids']],['Validate',['OpenAPI schema']],['Controller',['routes.ts']],['Service',['rules + tx']]];
+st.forEach(([t,sub],i)=>{const x=20+i*168;s+=B(x,30,140,70,t,sub,t==='Service'?'':'');if(i<st.length-1)s+=A(`${x+140},65 ${x+168},65`)});
+s+=B(170,180,310,56,'Redis',['denylist · rate-limit counters'])+A('258,100 258,180')+A('426,100 426,180');
+const sx=1098;
+s+=Ln(`${sx},100 ${sx},150`)+Ln('600,150 1150,150');
+s+=A('664,150 664,180')+A('844,150 844,180')+A('1004,150 1004,180')+A('1150,150 1150,180');
+s+=B(594,180,140,56,'Cache',['Redis, TTL'])+B(774,180,140,56,'Repository',['repo.ts · SQL'])+B(934,180,140,56,'Outbox insert',['same transaction'])+B(1090,180,100,56,'Adapter',['interface']);
+s+=Ln('844,236 844,262')+Ln('1004,236 1004,262')+A('844,262 844,270')+A('1004,262 1004,270');
+s+=B(774,270,300,50,'Postgres · ek transaction',[])+A('1140,236 1140,270')+B(1090,270,100,50,'Razorpay…',[]);
+s+=T(600,170,'Service se','start','bs');
+return s});
+
+put('g-er',()=>{
+const W=180,G=24,X0=8;const cx=c=>X0+c*(W+G);
+const tbl=[
+[0,0,'sessions',['id PK','user_id → users','device_id','refresh_hash','family_id','revoked_at']],
+[1,0,'users',['id PK','phone_hash','name','locale (en/hi)','status']],
+[2,0,'memberships',['id PK','user_id → users','unit_id → units','neighbourhood_id','role','status']],
+[3,0,'units',['id PK','neighbourhood_id','block_place_id','label (C-204)']],
+[4,0,'neighbourhoods',['id PK','place_id → places','status','plan','settings jsonb']],
+[5,0,'places',['id PK','parent_id','level (city…block)','name','geom (PostGIS)']],
+[0,1,'notice_reads',['notice_id → notices','user_id → users','read_at']],
+[1,1,'notices',['id PK','neighbourhood_id','author_id → users','title, body','pinned','published_at']],
+[2,1,'posts',['id PK','neighbourhood_id','author_id → users','category','body, media','status']],
+[3,1,'alerts',['id PK','neighbourhood_id','type','status','geom','verified_at']],
+[4,1,'reviews',['id PK','worker_id → workers','author_id → users','rating 1–5','text']],
+[5,1,'workers',['id PK','user_id → users','skills[]','service_nbhd_ids[]','kyc_status','rating_avg']],
+[0,2,'provider_events',['id PK','provider','event_id UNIQUE','payload jsonb','payment_id']],
+[1,2,'payments',['id PK','payer_user_id','reference_type/id','amount_minor','currency','status']],
+[2,2,'invoices',['id PK','unit_id → units','period','amount_minor','status','paid_at']],
+[3,2,'tickets',['id PK','unit_id → units','category','status','assignee_id','sla_due_at']],
+[4,2,'ticket_comments',['id PK','ticket_id → tickets','author_id → users','body']],
+[5,2,'status_updates',['id PK','neighbourhood_id','kind (bijli/paani)','state','until']],
+[0,3,'outbox',['id PK','topic','payload jsonb','created_at','published_at']],
+[1,3,'ledger_entries',['id PK','payment_id → payments','account','direction','amount_minor']],
+[2,3,'notifications',['id PK','user_id → users','channel','status','read_at']],
+[3,3,'idempotency_keys',['key PK','user_id','response','expires_at']],
+[4,3,'audit_log',['id PK','actor_id','action','target','at']],
+[5,3,'emergency_contacts',['id PK','user_id → users','name','phone_enc']]];
+const rowY=[20,0,0,0];const rowH=[];
+for(let r=0;r<4;r++){const m=Math.max(...tbl.filter(t=>t[1]===r).map(t=>t[3].length));rowH[r]=34+m*18+8;if(r>0)rowY[r]=rowY[r-1]+rowH[r-1]+(r===3?56:44)}
+const pos={};let s='<g class="er">';
+tbl.forEach(([c,r,n,cols])=>{const x=cx(c),y=rowY[r],h=34+cols.length*18+8;pos[n]={x,y,h};
+s+=`<rect class="bx" x="${x}" y="${y}" width="${W}" height="${h}" rx="6"/><path class="eh" d="M${x+6},${y}h${W-12}a6,6 0 0 1 6,6v22h-${W}v-22a6,6 0 0 1 6,-6z"/>`+T(x+10,y+19,n,'start','ehT');
+cols.forEach((col,i)=>{const fk=col.includes('→');s+=T(x+10,y+48+i*18,col,'start',fk?'ef':'ec')})});
+s+='</g>';
+const H=(a,b,la,lb)=>{const A1=pos[a],B1=pos[b];const y=A1.y+46;const x1=A1.x+W,x2=B1.x;return Ln(`${x1},${y} ${x2},${y}`)+T(x1+5,y-5,la,'start','card')+T(x2-5,y-5,lb,'end','card')};
+s+=H('sessions','users','n','1')+H('users','memberships','1','n')+H('memberships','units','n','1')+H('units','neighbourhoods','n','1')+H('neighbourhoods','places','n','1');
+s+=H('notice_reads','notices','n','1')+H('reviews','workers','n','1');
+s+=H('provider_events','payments','n','1')+H('payments','invoices','n','1')+H('tickets','ticket_comments','1','n');
+const p=pos.payments,l=pos.ledger_entries;const vx=p.x+W/2;s+=Ln(`${vx},${p.y+p.h} ${vx},${l.y}`)+T(vx+6,p.y+p.h+14,'1','start','card')+T(vx+6,l.y-5,'n','start','card');
+const H0=rowY[3]+rowH[3]+12;document.getElementById('g-er').setAttribute('viewBox',`0 0 1220 ${H0}`);
+return s});
+
+const seq=(id,actors,steps,cw)=>put(id,()=>{cw=cw||185;const pad=16,W=actors.length*cw+pad*2;const x=i=>pad+cw*i+cw/2;let y=78,s='',n=0,body='';
+steps.forEach(st=>{if(st.note){const a=Math.min(st.f,st.t),b=Math.max(st.f,st.t);const x1=x(a)-cw/2+14,x2=x(b)+cw/2-14;body+=`<rect class="nt" x="${x1}" y="${y-16}" width="${x2-x1}" height="34" rx="5"/>`+T((x1+x2)/2,y+5,st.note,'middle','bs');y+=46;return}
+n++;const lbl=n+'. '+st.l;
+if(st.f===st.t){const X=x(st.f);body+=A(`${X},${y} ${X+34},${y} ${X+34},${y+16} ${X+4},${y+16}`)+T(X+40,y+12,lbl);y+=46;return}
+const x1=x(st.f),x2=x(st.t),dir=x2>x1?1:-1;const pts=`${x1+dir*3},${y} ${x2-dir*3},${y}`;
+if(st.hl)body+=Y(pts);body+=A(pts,st.r?'d':'')+T((x1+x2)/2,y-7,lbl,'middle');y+=42});
+const yEnd=y;actors.forEach((a,i)=>{const X=x(i);s+=`<line class="ll" x1="${X}" y1="52" x2="${X}" y2="${yEnd}"/>`+B(X-cw/2+12,10,cw-24,42,a[0],[],a[1]||'')});
+s+=body;document.getElementById(id).setAttribute('viewBox',`0 0 ${W} ${yEnd+12}`);
+return s});
+
+seq('g-otp',[['App'],['Core API'],['Redis'],['Postgres'],['SMS provider']],[
+{f:0,t:1,l:'POST /auth/otp:request'},
+{f:1,t:2,l:'INCR otp_rl (max 3 / 10 min)'},
+{f:1,t:2,l:'SET otp:{hash} HMAC · TTL 300 s'},
+{f:1,t:4,l:'send DLT template (OTP)'},
+{f:1,t:0,l:'202 · retry_after',r:1},
+{f:0,t:1,l:'POST /auth/otp:verify {code}'},
+{f:1,t:2,l:'GET, HMAC compare, DEL'},
+{f:1,t:3,l:'upsert user · insert session (refresh hash)'},
+{f:1,t:0,l:'access JWT 15 min + refresh token',r:1},
+{note:'Naya user? App role screen dikhati hai (resident / worker), phir PATCH /me',f:0,t:3}]);
+
+seq('g-pay',[['App'],['Core API'],['Postgres'],['Razorpay'],['Queue + worker']],[
+{f:0,t:1,l:'POST /payments {invoice} + Idempotency-Key'},
+{f:1,t:2,l:'lock invoice · payment = created'},
+{f:1,t:3,l:'create order'},
+{f:1,t:0,l:'order_id',r:1},
+{f:0,t:3,l:'UPI pay (Razorpay SDK)'},
+{f:3,t:1,l:'webhook payment.captured (signed)'},
+{f:1,t:2,l:'1 tx: event, payment, ledger, invoice, outbox'},
+{f:1,t:3,l:'200 OK',r:1},
+{f:2,t:4,l:'outbox relay → payment.succeeded'},
+{f:4,t:0,l:'push: receipt (PDF in S3)',r:1},
+{note:'Raat 2 baje recon job: Razorpay settlements ↔ payments, farq ho to ops alert',f:1,t:4}]);
+
+seq('g-sos',[['App'],['Core API'],['Postgres'],['SQS sos','yl'],['Alerts fan-out','yl'],['Push + SMS']],[
+{f:0,t:1,l:'POST /sos {location}',hl:1},
+{f:1,t:2,l:'insert sos_event + outbox'},
+{f:1,t:3,l:'publish now',hl:1},
+{f:1,t:0,l:'201 · madad aa rahi hai',r:1},
+{f:3,t:4,l:'receive (long poll)',hl:1},
+{f:4,t:2,l:'responders: contacts, guards, PostGIS nearby'},
+{f:4,t:5,l:'high-priority push (500/batch)',hl:1},
+{f:4,t:5,l:'SMS to emergency contacts (hamesha)',hl:1},
+{f:4,t:1,l:'Redis pub/sub sos:{nbhd} → live screens',r:1},
+{note:'60 s me koi respond nahi kare → escalate + retry · DLQ me message = on-call page',f:3,t:5}],180);
+
+const sm=[
+['Payment',['created','pending','succeeded'],['pending → failed','succeeded → refunded / partially_refunded']],
+['Invoice (bill)',['issued','partially_paid','paid'],['issued → overdue → paid','issued → waived','issued → cancelled']],
+['Complaint (ticket)',['open','assigned','in_progress','resolved','confirmed','closed'],['resolved → reopened → assigned','resident 7 din me confirm na kare → closed']],
+['Membership',['pending','verified','ended'],['pending → rejected','verified → ended (move-out) · session denylist']],
+['Alert',['new','verified','resolved','closed'],['crime/suspicious: pending_review → new ya rejected','verified → disputed']]];
+const el=document.getElementById('sm');
+if(el)el.innerHTML=sm.map(([n,main,br])=>`<div class="row"><div class="nm">${E(n)}</div><div><div class="chips">${main.map((c,i)=>`<span class="chip${i===main.length-1?' end':''}">${E(c)}</span>${i<main.length-1?'<span class="arr" aria-hidden="true">→</span>':''}`).join('')}</div><div class="br">${br.map(E).join(' · ')}</div></div></div>`).join('');
+
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const t=document.getElementById(b.dataset.copy).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Copy failed'}setTimeout(()=>b.textContent='Copy',1600)}));
+}
+</script>
+</body>
+</html>

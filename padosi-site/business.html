@@ -1,0 +1,1724 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Padosi Business</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/docs.css">
+<style>
+.doctabs{max-width:880px;margin:0 auto;padding-block:12px;display:flex;flex-wrap:wrap;gap:8px}
+.doctabs a{border:1px solid var(--border);background:var(--card);border-radius:999px;padding:6px 14px;font-size:13.5px;color:var(--fg2);text-decoration:none}
+.doctabs a[aria-current="true"]{background:var(--accent-lt);border-color:var(--accent);color:var(--accent);font-weight:600}
+.docview[hidden],.doctabs[hidden]{display:none}
+.docview [id]{scroll-margin-top:60px}
+@media print{.doctabs{display:none}}
+.doc-business-plan .page{max-width:860px;margin:0 auto;padding-block:48px 80px}
+.doc-business-plan h1,.doc-business-plan h2,.doc-business-plan h3,.doc-business-plan h4{font-family:var(--head);text-wrap:balance;line-height:1.2;margin:0}
+.doc-business-plan h1{font-size:clamp(34px,6vw,52px);letter-spacing:-.02em}
+.doc-business-plan h2{font-size:clamp(24px,3.6vw,30px);margin-bottom:14px;padding-top:12px}
+.doc-business-plan h3{font-size:19px;margin:26px 0 8px}
+.doc-business-plan h4{font-size:16px;margin:0 0 6px}
+.doc-business-plan p{margin:0 0 12px;color:var(--fg2)}
+.doc-business-plan p strong,.doc-business-plan li strong{color:var(--fg)}
+.doc-business-plan ul,.doc-business-plan ol{margin:6px 0 14px;padding-left:20px;color:var(--fg2)}
+.doc-business-plan li{margin-bottom:5px}
+.doc-business-plan .eyebrow{font:600 12px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.doc-business-plan .cover{padding-bottom:28px;border-bottom:2px solid var(--fg);margin-bottom:28px}
+.doc-business-plan .cover .lede{font-size:18px;color:var(--fg2);max-width:640px;margin-top:14px}
+.doc-business-plan .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:26px}
+.doc-business-plan .kpi{background:var(--card);padding:16px}
+.doc-business-plan .kpi b{display:block;font:700 24px/1.1 var(--head);color:var(--accent);font-variant-numeric:tabular-nums}
+.doc-business-plan .kpi span{font-size:12.5px;color:var(--fg3)}
+@media (max-width:640px){.doc-business-plan .kpis{grid-template-columns:1fr 1fr}}
+.doc-business-plan .toc{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px 22px;margin:0 0 40px}
+.doc-business-plan .toc ol{columns:2;column-gap:32px;margin:8px 0 0;padding-left:22px}
+.doc-business-plan .toc a{color:var(--fg);text-decoration:none}
+.doc-business-plan .toc a:hover{color:var(--accent);text-decoration:underline}
+@media (max-width:560px){.doc-business-plan .toc ol{columns:1}}
+.doc-business-plan section{margin-bottom:52px;scroll-margin-top:16px}
+.doc-business-plan .secnum{font:600 13px var(--head);color:var(--fg3);letter-spacing:.06em}
+.doc-business-plan .tbl{overflow-x:auto;margin:12px 0 18px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.doc-business-plan table{width:100%;border-collapse:collapse;font-size:14px}
+.doc-business-plan th{text-align:left;font-weight:600;background:var(--bg2);color:var(--fg);padding:9px 12px;border-bottom:1px solid var(--border)}
+.doc-business-plan td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--fg2);vertical-align:top}
+.doc-business-plan tr:last-child td{border-bottom:none}
+.doc-business-plan td.n,.doc-business-plan th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.doc-business-plan .hl{color:var(--accent);font-weight:600}
+.doc-business-plan .note{background:var(--accent-lt);border-radius:8px;padding:14px 16px;margin:14px 0;color:var(--fg)}
+.doc-business-plan .note.warn{background:var(--warm-lt)}
+.doc-business-plan .note p{margin:0;color:var(--fg)}
+.doc-business-plan .layer{margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.doc-business-plan .layer h3{margin:0}
+.doc-business-plan .layer span{font-size:13px;color:var(--fg3)}
+.doc-business-plan .feat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin:14px 0}
+.doc-business-plan .feat-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:8px}
+.doc-business-plan .feat-h h4{font-size:17px}
+.doc-business-plan .tag{font:600 11px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:999px;background:var(--bg2);color:var(--fg2);white-space:nowrap}
+.doc-business-plan .tag.mvp{background:var(--accent-lt);color:var(--accent)}
+.doc-business-plan .tag.ai{background:var(--warm-lt);color:var(--warm)}
+.doc-business-plan .fgrid{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;font-size:14.5px}
+.doc-business-plan .fgrid dt{color:var(--fg3);font-weight:500}
+.doc-business-plan .fgrid dd{margin:0;color:var(--fg2);min-width:0}
+@media (max-width:520px){.doc-business-plan .fgrid{grid-template-columns:1fr}
+.doc-business-plan .fgrid dt{margin-top:6px}}
+.doc-business-plan .flow{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--bg2);border-radius:6px;padding:10px 12px;overflow-x:auto;white-space:pre;color:var(--fg);margin:8px 0}
+.doc-business-plan details{background:var(--card);border:1px solid var(--border);border-radius:8px;margin:8px 0}
+.doc-business-plan summary{cursor:pointer;padding:13px 16px;font-weight:600;color:var(--fg);list-style:none;display:flex;justify-content:space-between;gap:12px}
+.doc-business-plan summary::-webkit-details-marker{display:none}
+.doc-business-plan summary::after{content:"+";color:var(--accent);font:600 18px/1 var(--head)}
+.doc-business-plan details[open] summary::after{content:"–"}
+.doc-business-plan summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.doc-business-plan details .a{padding:0 16px 14px;color:var(--fg2)}
+.doc-business-plan details .a p:last-child{margin:0}
+.doc-business-plan .faqcat{font:600 13px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--fg3);margin:26px 0 6px}
+.doc-business-plan .foot{border-top:2px solid var(--fg);padding-top:18px;font-size:13px;color:var(--fg3)}
+.doc-pitch-deck .deck{max-width:1000px;margin:0 auto;padding-block:28px 80px;display:flex;flex-direction:column;gap:28px}
+.doc-pitch-deck .slide{position:relative;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:44px 52px 40px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;scroll-margin-top:12px}
+@media (min-width:760px){.doc-pitch-deck .slide{aspect-ratio:16/9}}
+@media (max-width:759px){.doc-pitch-deck .slide{padding:30px 22px 34px}}
+.doc-pitch-deck .slide .no{position:absolute;right:22px;bottom:16px;font:600 12px var(--head);color:var(--fg3);letter-spacing:.06em}
+.doc-pitch-deck .slide .kick{font:600 12px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.doc-pitch-deck .slide h2{font-size:clamp(24px,3.6vw,38px);padding:0;margin:0 0 20px;letter-spacing:-.01em;color:var(--fg)}
+.doc-pitch-deck .slide p,.doc-pitch-deck .slide li{font-size:clamp(14px,1.55vw,17px)}
+.doc-pitch-deck .slide ul{margin:0}
+.doc-pitch-deck .slide .tbl{margin:0}
+.doc-pitch-deck .slide table{font-size:clamp(12.5px,1.35vw,14.5px)}
+.doc-pitch-deck .slide .grid2,.doc-pitch-deck .slide .grid3{gap:14px}
+.doc-pitch-deck .slide .card{padding:16px 18px;background:var(--bg)}
+.doc-pitch-deck .slide .card h4{font-size:clamp(15px,1.6vw,18px);margin-bottom:6px;color:var(--fg)}
+.doc-pitch-deck .slide .card p{margin:0;font-size:clamp(13px,1.35vw,15px)}
+.doc-pitch-deck .title-slide{background:var(--accent-lt)}
+.doc-pitch-deck .title-slide h1{font-size:clamp(48px,9vw,96px);margin-bottom:12px;color:var(--fg)}
+.doc-pitch-deck .title-slide .sub{font-size:clamp(18px,2.4vw,26px);color:var(--fg);max-width:720px;margin:0 0 26px;font-family:var(--head)}
+.doc-pitch-deck .big{font:700 clamp(30px,4.6vw,52px)/1 var(--head);color:var(--accent);font-variant-numeric:tabular-nums}
+.doc-pitch-deck .stat{display:flex;flex-direction:column;gap:6px}
+.doc-pitch-deck .stat span{font-size:clamp(12.5px,1.3vw,14.5px);color:var(--fg2)}
+.doc-pitch-deck .funnel{display:flex;flex-direction:column;gap:10px;max-width:640px}
+.doc-pitch-deck .funnel div{background:var(--accent-lt);border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--fg)}
+.doc-pitch-deck .funnel div:nth-child(2){margin-inline:8%}
+.doc-pitch-deck .funnel div:nth-child(3){margin-inline:16%}
+.doc-pitch-deck .funnel b{font:700 clamp(17px,2vw,22px) var(--head);color:var(--accent)}
+.doc-pitch-deck .vs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.doc-pitch-deck .vs>*{min-width:0}
+@media (max-width:560px){.doc-pitch-deck .vs{grid-template-columns:1fr}}
+.doc-pitch-deck .vs .bad{background:var(--red-lt)}
+.doc-pitch-deck .vs .good{background:var(--accent-lt)}
+.doc-pitch-deck .vs .card{border:none}
+.doc-pitch-deck .vs li{margin-bottom:4px}
+.doc-pitch-deck .layers{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.doc-pitch-deck .layers>*{min-width:0}
+@media (max-width:760px){.doc-pitch-deck .layers{grid-template-columns:1fr 1fr}}
+.doc-pitch-deck .layers .card{border-top:3px solid var(--accent)}
+.doc-pitch-deck .pos{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:8px;max-width:620px;position:relative}
+.doc-pitch-deck .foot-note{margin-top:14px;font-size:12.5px;color:var(--fg3)}
+.doc-pitch-deck .ask-row{display:grid;grid-template-columns:1fr 1.4fr;gap:28px;align-items:start}
+.doc-pitch-deck .ask-row>*{min-width:0}
+@media (max-width:700px){.doc-pitch-deck .ask-row{grid-template-columns:1fr}}
+.doc-pitch-deck .hint{font-size:12.5px;color:var(--fg3);text-align:center;margin:0}
+@media print{.doc-pitch-deck .docnav,.doc-pitch-deck .hint{display:none}
+.doc-pitch-deck .deck{gap:0;padding:0;max-width:none}
+.doc-pitch-deck .slide{break-after:page;border:none;border-radius:0;aspect-ratio:auto;height:100vh}}
+</style>
+</head>
+<body>
+<nav class="docnav" aria-label="Padosi documents">
+  <a class="brand" href="index.html">Padosi Docs</a>
+  <a href="summary.html">Ek nazar mein</a>
+  <a href="business.html" aria-current="page">Business</a>
+  <a href="product.html">Product</a>
+  <a href="design.html">Screens &amp; Flows</a>
+  <a href="engineering.html">Engineering</a>
+  <a href="development.html">Dev Tasks</a>
+</nav>
+<div class="doctabs" role="navigation" aria-label="Business ke documents">
+  <a href="#business-plan">Business Plan</a>
+  <a href="#pitch-deck">Pitch Deck</a>
+  <a href="#gtm-playbook">GTM Playbook</a>
+</div>
+<!-- ===== business-plan ===== -->
+<div class="docview doc-business-plan" data-doc="business-plan">
+<div class="page">
+
+
+<header class="cover">
+  <div class="eyebrow">Business Plan · Seed Round · Confidential</div>
+  <h1>Padosi</h1>
+  <p class="lede">India ka AI-powered neighbourhood network. Har colony, sector aur society ke verified padosi ek jagah: safety alerts, bharosemand local services, colony ka khareed-bech, aur RWA ka poora kaam. Colony ki saari jaankari AI yaad rakhta hai. India se shuru, lekin duniya ke liye bana.</p>
+  <div class="kpis">
+    <div class="kpi"><b>₹8 Cr</b><span>Seed ask</span></div>
+    <div class="kpi"><b>6,000</b><span>Colonies by Month 36 (base case; stretch 15,000)</span></div>
+    <div class="kpi"><b>₹47 Cr</b><span>ARR, Month 36 (base case; stretch ₹180 Cr)</span></div>
+    <div class="kpi"><b>4</b><span>Revenue streams</span></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#business-plan--summary">Executive Summary</a></li>
+    <li><a href="#business-plan--problem">Problem</a></li>
+    <li><a href="#business-plan--solution">Solution: Padosi</a></li>
+    <li><a href="#business-plan--ai">AI &amp; RAG Engine</a></li>
+    <li><a href="#business-plan--journey">User Journey</a></li>
+    <li><a href="#business-plan--market">Market Size</a></li>
+    <li><a href="#business-plan--revenue">Revenue Model</a></li>
+    <li><a href="#business-plan--unit">Unit Economics</a></li>
+    <li><a href="#business-plan--gtm">Go-To-Market</a></li>
+    <li><a href="#business-plan--competition">Competition</a></li>
+    <li><a href="#business-plan--financials">Financial Projections</a></li>
+    <li><a href="#business-plan--team">Team &amp; Hiring</a></li>
+    <li><a href="#business-plan--funding">Funding &amp; Use of Funds</a></li>
+    <li><a href="#business-plan--roadmap">Roadmap &amp; Milestones</a></li>
+    <li><a href="#business-plan--global">Global Expansion</a></li>
+    <li><a href="#business-plan--risks">Risks &amp; Mitigation</a></li>
+    <li><a href="#business-plan--faq">FAQs</a></li>
+  </ol>
+</nav>
+<div class="note" id="business-plan--goal"><p>Hamara ek goal: har launched colony <strong>activated</strong> ho (30 din mein 40%+ households verified aur DAU/MAU 30%+) aur uski RWA Padosi ke liye paise de. <a href="product.html#phase-features--goal">Detail</a></p></div>
+<div class="note"><p>Har feature ki detail <a href="product.html#phase-features">Phase Features</a> mein aur technology <a href="engineering.html#tech-architecture">Tech Architecture</a> mein hai.</p></div>
+
+<section id="business-plan--summary">
+  <div class="secnum">01</div>
+  <h2>Executive Summary</h2>
+  <p><strong>Kya bana rahe hain:</strong> Padosi ek mobile app hai jo ek colony ke verified residents ko ek private network mein jodta hai. Isme colony ka feed, safety alerts, verified local service providers, colony marketplace, events aur RWA management tools hain. Upar se AI layer hai jo colony ki poori history yaad rakhti hai aur sawalon ka jawab deti hai, jaise "is colony mein sabse achha AC repair wala kaun hai?"</p>
+  <p><strong>Kyun abhi:</strong> India mein colony-level communication aaj WhatsApp groups par chalti hai. Har colony ke 3–10 groups hote hain, important message dab jaate hain, kuch search nahi hota, fake news failti hai. Gated societies ke liye MyGate jaise apps hain, lekin woh security aur society management par focused hain. Open colonies, sectors aur mohallon ke liye koi platform nahi hai. US mein yahi model Nextdoor ne banaya (NYSE listed).</p>
+  <p><strong>Paisa kahan se:</strong> Residents ke liye app hamesha free. Revenue chaar jagah se: (1) RWA/society SaaS + maintenance-payment fee (sabse pehle prove karenge), (2) worker verified-profile subscription / lead fee (commission sirf app-protected payment par), (3) hyperlocal ads (100+ colonies ke baad), (4) premium business listings.</p>
+  <p><strong>Moat:</strong> Network effect (ek colony mein jitne log, utni value), colony-level data jo Google/Meta ke paas nahi, RWA ke saath B2B contracts, aur AI knowledge base jo har mahine aur smart hota hai.</p>
+  <p><strong>Global vision:</strong> India ke baad Middle East, South Asia, Southeast Asia, Africa aur Latin America, jahan Nextdoor nahi hai aur colony life India jaisi hai. Product pehle din se multi-language, multi-currency aur multi-country architecture par ban raha hai. Year 7 ka lakshya: 10+ desh, 1 lakh+ neighbourhoods (Section 15).</p>
+  <div class="note"><p><strong>Ask:</strong> ₹8 Cr seed, 15 mahine ka runway, staged deployment. Pehle 3 mahine <strong>validation</strong> (30–50 RWA interviews, lean v1) aur 10-colony pilot; scale tabhi jab go/no-go gates pass hon (Section 14). Base case: 12 mahine mein ~400 colonies, ~₹12 lakh MRR. Stretch case: 1,000 colonies, ₹40 lakh MRR. Seed ko pessimistic scenario mein bhi 15 mahine chalne layak rakha gaya hai (lean team, staged hiring).</p></div>
+  <div class="note warn"><p><strong>Honest status:</strong> Yeh plan abhi assumptions par based hai. Koi pilot data nahi hai. Sabse bade open sawaal: (1) kya RWAs free period ke baad paise denge, (2) kya workers app ke through hi kaam lenge, (3) kya ads se paisa banega. Inka jawab pilot se aayega, aur tab financial model rebuild hoga.</p></div>
+</section>
+
+<section id="business-plan--problem">
+  <div class="secnum">02</div>
+  <h2>Problem</h2>
+  <h3>Residents ki problem</h3>
+  <ul>
+    <li><strong>WhatsApp groups ka chaos:</strong> 200–500 log, din mein 100+ messages, good morning forwards. Important cheez (paani band hai, chor dekha gaya) dab jaati hai.</li>
+    <li><strong>Search nahi hota:</strong> "Pichle saal jo plumber aaya tha uska number?" Scroll karte raho. Naya resident aaye toh usko kuch history nahi milti.</li>
+    <li><strong>Bharosemand service provider nahi milte:</strong> Urban Company mehenga hai aur har kaam nahi karta. Justdial par reviews fake hote hain. Log padosi se poochte hain, par woh baat kahin record nahi hoti.</li>
+    <li><strong>Safety:</strong> Chain snatching, ghar mein chori, suspicious log. Alert ek group mein jaata hai, bagal ki colony ko pata hi nahi chalta.</li>
+    <li><strong>Fake news:</strong> "Bachcha chor gang" jaise forwards se panic. Koi verify nahi karta.</li>
+  </ul>
+  <h3>RWA (society committee) ki problem</h3>
+  <ul>
+    <li>Maintenance collection Excel aur cash mein. 20–40% residents late pay karte hain.</li>
+    <li>Complaints (lift, paani, safai) WhatsApp par aate hain, track nahi hote.</li>
+    <li>Notices padhe nahi jaate, meetings mein attendance kam.</li>
+    <li>Committee badalti hai toh saare records chale jaate hain.</li>
+  </ul>
+  <h3>Local business ki problem</h3>
+  <ul>
+    <li>Sharma Medical, local tuition, salon: inke customer 1–2 km ke andar hain, par Google/Instagram ads poore shehar mein jaate hain. Paisa barbaad.</li>
+    <li>Pamphlet aur newspaper insert mehenge hain aur measure nahi hote.</li>
+  </ul>
+  <h3>Service workers ki problem</h3>
+  <ul>
+    <li>Plumber, electrician, maid, cook: kaam word-of-mouth se milta hai. Achha kaam karne par bhi digital reputation nahi banti.</li>
+  </ul>
+</section>
+
+<section id="business-plan--solution">
+  <div class="secnum">03</div>
+  <h2>Solution: Padosi</h2>
+  <p>Padosi har colony ko ek <strong>verified digital space</strong> deta hai. Sirf wahi log join kar sakte hain jo us colony mein rehte hain (address + phone verification). Har colony ek "Neighbourhood" hai, aur aas-paas ki 5–10 colonies milkar ek "Area" banti hain, taaki safety alerts aur marketplace thode bade daayre mein bhi kaam karein.</p>
+  <div class="tbl"><table>
+    <tr><th>Kiske liye</th><th>Kya milta hai</th><th>Kya dete hain</th></tr>
+    <tr><td><strong>Resident</strong></td><td>Feed, alerts, verified services, marketplace, AI assistant</td><td>Free (premium optional)</td></tr>
+    <tr><td><strong>RWA / Society</strong></td><td>Notices, complaints, maintenance collection, voting, records</td><td>₹2,000–5,000/month SaaS</td></tr>
+    <tr><td><strong>Local business</strong></td><td>Sirf apne area ke logon tak ads aur listing</td><td>₹2,000–20,000/month</td></tr>
+    <tr><td><strong>Service worker</strong></td><td>Kaam ki leads, verified profile, reviews</td><td>Verified-profile subscription (₹199–499/month) ya lead fee; commission sirf app-protected payment par</td></tr>
+  </table></div>
+  <p>Teen design principles: <strong>(1) Verified only</strong>: har user ka address verify hota hai, anonymous trolling nahi. <strong>(2) Structured, not chat</strong>: alert, sale, sawaal, event, sab alag category mein, isliye kuch dabta nahi. <strong>(3) Hindi-first</strong>: poora app Hindi aur English mein, voice input ke saath, taaki 50+ age ke residents bhi use kar sakein.</p>
+</section>
+
+<section id="business-plan--ai">
+  <div class="secnum">04</div>
+  <h2>AI &amp; RAG Engine</h2>
+  <p>Hamari team RAG (Retrieval-Augmented Generation) systems banati hai. Padosi mein AI sirf chatbot nahi hai. Har colony ka ek private "knowledge base" hai jo har post, review, notice, complaint aur document se roz update hota hai.</p>
+  <div class="flow">Data sources (per colony)                 Engine                         Output
+------------------------                  ------                         ------
+Feed posts, comments        ─┐
+Reviews + bookings          ─┤→ Clean + PII remove → Embeddings → Colony    → Padosi AI answers
+RWA notices, bylaws, PDFs   ─┤                                      vector    → Daily summary
+Complaints + resolution     ─┤                                      index     → Service matching
+Safety alerts (area-level)  ─┘                                      (private) → Safety patterns</div>
+  <h3>Kyun yeh copy karna mushkil hai</h3>
+  <ul>
+    <li><strong>Data hamare paas hai, LLM ke paas nahi:</strong> ChatGPT ko nahi pata ki Sector 21 mein kaun sa plumber achha hai. Yeh data sirf verified padosi hi bana sakte hain.</li>
+    <li><strong>Compounding:</strong> Colony jitni puraani, knowledge base utna gehra. 2 saal ki history wali colony kisi naye app par switch nahi karegi.</li>
+    <li><strong>Privacy by design:</strong> Har colony ka index alag (tenant isolation). Ek colony ka data doosri colony ke AI jawab mein kabhi nahi aata. Phone, address jaisi PII index se pehle hata di jaati hai.</li>
+  </ul>
+  <h3>AI ka kharcha</h3>
+  <p>Summary aur translation ke liye chhote, sasta models; complex sawaalon ke liye bade model. Embeddings batch mein. Estimate: <strong>₹1.5–3 per active user per month</strong>, jo ad revenue (₹8–15 per active user per month at maturity) se aaram se cover hota hai. Scale par open-source models self-host karke kharcha aur 50% kam.</p>
+</section>
+
+<section id="business-plan--journey">
+  <div class="secnum">05</div>
+  <h2>User Journey</h2>
+  <h3>Resident: Priya, 34, Gurgaon Sector 56</h3>
+  <ol>
+    <li>RWA ke WhatsApp group mein message: "Ab saare notices aur maintenance Padosi app par." Link click.</li>
+    <li>Phone OTP → colony select → RWA approve karti hai (ya bill upload). 2 minute.</li>
+    <li>Pehli screen: colony ka daily summary, 3 active alerts, "Aapke padosiyon ke favourite workers".</li>
+    <li>Pehle hafte: maintenance UPI se bhara, maid ke liye recommendation maangi aur mili.</li>
+    <li>Pehle mahine: chain snatching alert mila jo bagal ki colony se tha. Husband aur parents ko invite kiya.</li>
+    <li>Teesre mahine: electrician app se book kiya aur app se hi payment kiya (guarantee ke saath), purani cycle bechi.</li>
+  </ol>
+  <h3>Local business: Sharma Medical Store</h3>
+  <ol>
+    <li>Padosi ka field executive dukaan par aata hai, 10 minute mein free listing banata hai.</li>
+    <li>Pehle mahine ₹1,500 ka ad: "Home delivery, 10% off" sirf 2 km mein. 4,000 views, 60 calls.</li>
+    <li>Coupon redeem dashboard mein dikhta hai, ROI clear. Ab ₹5,000/month regular advertiser.</li>
+  </ol>
+  <h3>Service worker: Ramesh, electrician</h3>
+  <ol>
+    <li>3 residents ne recommend kiya → Padosi ne call karke onboard kiya → KYC.</li>
+    <li>Ab roz 2–4 bookings, payment seedha UPI mein, profile par 4.8 rating aur "47 padosi use karte hain".</li>
+  </ol>
+</section>
+
+<section id="business-plan--market">
+  <div class="secnum">06</div>
+  <h2>Market Size</h2>
+  <p>Padosi teen markets ke beech mein baitha hai: local advertising, home services, aur society management software.</p>
+  <div class="tbl"><table>
+    <tr><th>Segment</th><th>India market (estimate)</th><th>Hamara angle</th></tr>
+    <tr><td>Local/SMB digital advertising</td><td class="n">₹15,000–20,000 Cr</td><td>Dukaan, clinic, coaching ka hyperlocal ad budget</td></tr>
+    <tr><td>Home services (unorganised + organised)</td><td class="n">₹50,000 Cr+</td><td>Plumber, maid, repair: worker subscription/lead fee + protected-payment fee</td></tr>
+    <tr><td>Society/RWA management software</td><td class="n">₹2,000–3,000 Cr</td><td>SaaS subscription + payments</td></tr>
+  </table></div>
+  <div class="tbl"><table>
+    <tr><th>Level</th><th class="n">Size</th><th>Definition</th></tr>
+    <tr><td><strong>TAM</strong></td><td class="n hl">~₹70,000 Cr</td><td>Teeno segments, poora urban India</td></tr>
+    <tr><td><strong>SAM</strong></td><td class="n hl">~₹12,000 Cr</td><td>Top 20 cities ki colonies, jahan smartphone + UPI penetration high hai</td></tr>
+    <tr><td><strong>SOM (Year 5)</strong></td><td class="n hl">~₹600 Cr</td><td>SAM ka 5%: 40,000 colonies</td></tr>
+  </table></div>
+  <p><strong>Colonies ki ginti:</strong> Top 20 cities mein lagbhag 2–3 lakh registered RWAs, gated societies aur organised colonies hain (estimate, unverified), aur isse kai guna unorganised mohalle. Base case: 3 saal mein 6,000 colonies (stretch 15,000).</p>
+  <div class="note warn"><p><strong>TAM ko headline na maanein.</strong> Upar ke teen markets ko jodna TAM ko bada dikhata hai, lekin Padosi ko in markets ka poora hissa nahi milta (hum sirf colony-level slice capture karte hain). Neeche ka bottom-up number zyada bharosemand hai. Investor meeting se pehle inhe RedSeer, KPMG, state RWA registries aur apne pilot data se validate karna zaroori hai.</p></div>
+  <h3>Bottom-up view (planning ke liye yahi use karein)</h3>
+  <div class="tbl"><table>
+    <tr><th>Input</th><th class="n">Value</th><th>Source / status</th></tr>
+    <tr><td>Colonies, top 20 cities</td><td class="n">2–3 lakh</td><td>Estimate; RWA registries se verify karna hai</td></tr>
+    <tr><td>Revenue per mature colony / month (base)</td><td class="n">₹6,500</td><td>Section 08; pilot se update hoga</td></tr>
+    <tr><td>Revenue per colony / year</td><td class="n">₹78,000</td><td>₹6,500 × 12</td></tr>
+    <tr><td>Realistic Year-5 reach</td><td class="n">~20,000 colonies</td><td>Lagbhag 7–10% of colonies</td></tr>
+    <tr><td><strong>Year-5 revenue potential</strong></td><td class="n hl">~₹150 Cr</td><td>20,000 × ₹78,000; upside premium colonies se</td></tr>
+  </table></div>
+  <p>Purane "SOM ~₹600 Cr" (40,000 colonies × ₹10,000/month scenario) ko stretch case maanein. Investors ko base case dikhayein.</p>
+</section>
+
+<section id="business-plan--revenue">
+  <div class="secnum">07</div>
+  <h2>Revenue Model</h2>
+  <p>Residents se paisa nahi. Paisa unse jo residents tak pahunchna chahte hain (businesses, workers) aur unse jinka kaam hum aasaan karte hain (RWAs).</p>
+  <div class="tbl"><table>
+    <tr><th>Stream</th><th>Kaun deta hai</th><th>Pricing</th><th class="n">Year 3 share (base)</th></tr>
+    <tr><td><strong>1. RWA SaaS + maintenance-payment fee</strong> (pehle prove karenge)</td><td>RWA / society committee (per-flat fee bhi RWA ke mahine ke invoice mein)</td><td>Basic free · Pro ₹2,000/month · Enterprise ₹5,000/month (500+ flats) · maintenance payment par ₹5–10 per flat ya 0.5–1%</td><td class="n hl">40%</td></tr>
+    <tr><td><strong>2. Worker subscription / lead fee</strong></td><td>Service workers</td><td>Verified profile ₹199–499/month ya ₹20–50 per lead; app-protected payment par 5–8% fee</td><td class="n hl">25%</td></tr>
+    <tr><td><strong>3. Hyperlocal Ads</strong> (100+ colonies ke baad)</td><td>Local shops, clinics, coaching, restaurants, brokers, D2C brands</td><td>Packages Starter ₹1,500 / Growth ₹5,000 / Premium ₹10,000 per month (multi-colony cluster packs); CPM ₹150–300 baad mein</td><td class="n hl">25%</td></tr>
+    <tr><td><strong>4. Premium Listings &amp; Plus</strong></td><td>Workers, shops, power users</td><td>Featured ₹299–1,999/month · Padosi Plus ₹49/month</td><td class="n hl">10%</td></tr>
+  </table></div>
+  <h3>RWA SaaS plans</h3>
+  <div class="tbl"><table>
+    <tr><th>Plan</th><th>Price</th><th>Kya milta hai</th></tr>
+    <tr><td>Basic</td><td>Free</td><td>Notice board, resident directory, polls, feed, alerts</td></tr>
+    <tr><td>Pro</td><td>₹2,000/month</td><td>Basic + maintenance billing &amp; collection, complaint tracker, official voting, document vault, reports</td></tr>
+    <tr><td>Enterprise</td><td>₹5,000/month</td><td>Pro + visitor/staff management, accounting export, multi-tower, dedicated support</td></tr>
+  </table></div>
+  <p>Free basic plan isliye ki RWA ko adopt karne mein koi rukawat na ho. Ek baar maintenance collection app par aaya, toh switch karna practically band.</p>
+  <h3>Additional revenue streams</h3>
+  <p>Core 4 streams ke upar, naye features se yeh jud sakte hain. Sab abhi assumptions hain aur pilot ke baad validate honge; base-case financials mein inhe <strong>abhi count nahi kiya gaya</strong> (upside).</p>
+  <div class="tbl"><table>
+    <tr><th>Stream</th><th>Kaun deta hai</th><th>Pricing (assumption)</th><th>Feature · Phase</th></tr>
+    <tr><td>Family Care subscription</td><td>NRI / bahar rehte bachche</td><td>₹299–499/month</td><td>F35 · 3</td></tr>
+    <tr><td>Tenant verification + agreement</td><td>Landlord</td><td>₹299–999 per case</td><td>F36 · 3</td></tr>
+    <tr><td>Group deals / AMC commission</td><td>Vendors</td><td>10–15%</td><td>F34 · 3</td></tr>
+    <tr><td>Welcome Kit partner leads</td><td>Broadband, gas, packers, painters</td><td>₹200–1,000 per lead</td><td>F30 · 2</td></tr>
+    <tr><td>Helper insurance commission</td><td>Insurer</td><td>Commission on annual premium</td><td>F26, F29 · 2</td></tr>
+    <tr><td>Vendor premium (Radar)</td><td>Sabziwala, kabadi, doodhwala</td><td>₹99–299/month; kabadi 10%</td><td>F33 · 3</td></tr>
+    <tr><td>Sticker / report-card sponsorship</td><td>Local brands</td><td>Sponsorship packages</td><td>F27, F32 · 2–3</td></tr>
+  </table></div>
+  <h3>Paisa kaise maangenge (willingness-to-pay ka risk kam karne ke liye)</h3>
+  <ul>
+    <li><strong>Software nahi, paisa-sambandhit kaam bechenge:</strong> RWA "software" ke liye kam hi dete hain, lekin maintenance collection aur late-payment reminders ka fayda dikhta hai. Isliye pehle maintenance-payment fee (₹5–10 per flat jo app se pay kare), jisme koi fixed kharcha nahi: RWA utna hi deti hai jitne flats app se pay karein.</li>
+    <li><strong>Free trial chhota aur written:</strong> Pro plan 3 mahine free, signed agreement ke saath jo trial ke baad paid mein convert hota hai (6 mahine free nahi).</li>
+    <li><strong>Pilot gate:</strong> 30–50 RWA presidents se poochenge "₹1,000/month denge?" Agar 30% se kam haan kahein, toh pricing/offer badlenge.</li>
+    <li><strong>Ads 100+ colonies ke baad:</strong> Tab tak ads bonus hain, core revenue nahi.</li>
+  </ul>
+</section>
+
+<section id="business-plan--unit">
+  <div class="secnum">08</div>
+  <h2>Unit Economics (per colony)</h2>
+  <p>Assumption: average colony 400 households, ek mature colony (18+ mahine purani).</p>
+  <div class="tbl"><table>
+    <tr><th>Metric</th><th class="n">Value</th><th>Basis</th></tr>
+    <tr><td>Households</td><td class="n">400</td><td>Average Tier-1 colony/society</td></tr>
+    <tr><td>Households on app</td><td class="n">60% (240)</td><td>RWA-led onboarding</td></tr>
+    <tr><td>Monthly active users</td><td class="n">300</td><td>~1.25 users per household</td></tr>
+    <tr><td>Ad revenue</td><td class="n">₹1,500</td><td>300 MAU × ~₹5 (flat packages, cluster-level)</td></tr>
+    <tr><td>Worker subscription / lead fees + protected-payment fee</td><td class="n">₹1,500</td><td>~15 paid workers × ~₹100 effective (subscription + leads + 5–8% fee)</td></tr>
+    <tr><td>RWA SaaS + maintenance-payment fee</td><td class="n">₹2,500</td><td>~50% colonies on Pro (₹1,000 blended) + ~240 flats × ₹6 payment fee (₹1,500)</td></tr>
+    <tr><td>Listings + Plus</td><td class="n">₹1,000</td><td>Featured workers/shops + Plus users</td></tr>
+    <tr><td><strong>Revenue / colony / month (base)</strong></td><td class="n hl">₹6,500</td><td>Mature colony average; purana ₹10,000 ab stretch case</td></tr>
+    <tr><td>Variable cost (AI, infra, payments, support)</td><td class="n">₹1,300</td><td>~20%</td></tr>
+    <tr><td><strong>Contribution margin</strong></td><td class="n hl">₹5,200 (80%)</td><td></td></tr>
+    <tr><td>Colony acquisition cost (CAC)</td><td class="n">₹40,000–60,000</td><td>Field salary + travel, multiple RWA meetings, onboarding camp, launch marketing. Pilot data se update hoga; resident referrals se kam hoga.</td></tr>
+    <tr><td><strong>Payback period</strong></td><td class="n hl">8–12 months</td><td>Mature colony par; naye colony par 14–18 months</td></tr>
+  </table></div>
+  <div class="note warn"><p>CAC ₹15,000–25,000 aur payback 3–5 mahine ka purana assumption realistic nahi tha (field team ki poori cost aur RWA decision time count nahi thi). Pilot ke pehle 10 colonies mein actual CAC naap kar yahi table update hogi.</p></div>
+  <div class="note"><p><strong>Upside:</strong> Premium colonies (DLF, Prestige, Lodha type projects) mein revenue ₹25,000–1 lakh/month tak ja sakta hai, kyunki wahan ad budget aur ticket size dono zyada hain. Upar ke numbers base-case average hain.</p></div>
+</section>
+
+<section id="business-plan--gtm">
+  <div class="secnum">09</div>
+  <h2>Go-To-Market</h2>
+  <p>Hum ek-ek user nahi jod rahe, <strong>poori colony ek saath</strong> jodte hain. Entry point RWA hai.</p>
+
+  <h3>Phase 0 (Month 0–3): Validation, product banane se pehle</h3>
+  <ul>
+    <li><strong>30–50 RWA presidents/secretaries se interview</strong> (Gurgaon, Noida, Pune). Sawaal: maintenance kaise collect hota hai, kya dard hai, kitna dene ko taiyaar, kaun decide karta hai.</li>
+    <li><strong>Worker interviews</strong> (20–30 maid/cook/plumber/electrician): kya app ke through kaam lenge, kya fee denge, off-app kyun jaate hain.</li>
+    <li><strong>Lean v1 build:</strong> verified residents, notice board, complaints, maintenance payments, worker directory + reviews, moderated safety alerts + SOS, Colony Status. AI, marketplace, ads, Khoya-Paaya baad mein.</li>
+    <li><strong>Exit criteria:</strong> kam se kam 10 RWAs ne pilot sign kiya, aur 30%+ interviewed RWAs ne paid plan par haan kaha.</li>
+  </ul>
+
+  <h3>Phase 1 (Month 4–6): 10-colony pilot, phir cluster density</h3>
+  <ul>
+    <li><strong>Cities:</strong> Gurgaon, Noida, Pune. Kyun: active RWAs, high smartphone/UPI use, dense colonies, local business ad budgets.</li>
+    <li><strong>Cluster strategy:</strong> Har city mein 5–8 adjacent sectors pick karo aur unhe saturate karo. Area-level alerts aur marketplace density se hi kaam karte hain.</li>
+    <li><strong>RWA playbook:</strong>
+      <ol>
+        <li>RWA president/secretary se meeting, 15-minute demo.</li>
+        <li>Offer: Pro plan 3 mahine free (signed agreement, trial ke baad paid) + humari team saara data (residents list, maintenance records) khud migrate karegi.</li>
+        <li>RWA official WhatsApp group par announcement + society notice board par QR poster.</li>
+        <li>Weekend "Padosi Camp": society clubhouse mein table, buzurgon ka phone par setup.</li>
+        <li>Pehla maintenance bill app se jaata hai. Ab adoption 60%+.</li>
+      </ol></li>
+    <li><strong>Supply side:</strong> Har colony mein top 20 recommended workers ko pehle hafte onboard karo, taaki directory pehle din se khaali na ho.</li>
+    <li><strong>Target:</strong> 10 pilot colonies by Month 6, phir sirf go/no-go gates pass hone par scale: 30–50 colonies (base) / 200 colonies (stretch) by Month 9. Ek sector mein 20 colonies saturate karke hi agle sector mein jaayenge.</li>
+  </ul>
+  <div class="note"><p><strong>Go/no-go gates (scale se pehle):</strong> (1) 40%+ households 30 din mein aur DAU/MAU 30%+ (10 mein se 7 colonies), (2) 70%+ pilot RWAs trial ke baad paid plan ya payment fee par, (3) actual CAC ≤ ₹60,000, (4) workers ka 50%+ kaam app-protected payment se, (5) koi unresolved safety/privacy incident nahi (<a href="product.html#phase-features--gates">Phase gates</a>). Gate fail hone par pehle product/offer theek karenge, aur hiring/spend rok denge.</p></div>
+
+  <h3>Phase 2 (Month 7–12): virality + monetisation</h3>
+  <ul>
+    <li><strong>Safety alerts as growth loop:</strong> Bagal ki colony ka alert "Area" level par dikhta hai. Non-member colony ko "Aapki colony abhi Padosi par nahi hai, RWA ko invite karein" message.</li>
+    <li><strong>Referral:</strong> Resident apni colony ko invite kare, 50% households join hon toh poori colony ko Pro plan 3 mahine free.</li>
+    <li><strong>Content:</strong> Hindi/English Instagram aur YouTube shorts: "Gurgaon ki is colony ne chor kaise pakda", RWA success stories.</li>
+    <li><strong>Ads sales (100+ colonies ke baad):</strong> Har cluster mein 2–3 field sales executives. Shops ko proof dikhayenge (coupon/QR redemptions) aur multi-colony cluster packs bechenge.</li>
+    <li><strong>Target:</strong> Base case ~400 colonies, ~₹12 lakh MRR (stretch: 1,000+ colonies, ₹40 lakh MRR), phir Series A.</li>
+  </ul>
+
+  <h3>Phase 3–4 (Month 13–36): national scale</h3>
+  <ul>
+    <li>Bangalore, Hyderabad, Mumbai, Delhi, Chennai, Kolkata + Tier 2 (Lucknow, Jaipur, Indore, Chandigarh, Ahmedabad).</li>
+    <li>Regional languages, city-wise launch teams, RWA federation partnerships (city-level RWA bodies).</li>
+    <li>Partnerships: municipal corporations (complaint routing), police (safety), banks (society accounts).</li>
+    <li><strong>Target:</strong> Base case 6,000 colonies, ~15–20 lakh users (stretch: 15,000 colonies, 50 lakh+ users).</li>
+  </ul>
+
+  <h3>Cold-start problem ka hal</h3>
+  <p>Social apps ka sabse bada risk: "khaali app koi nahi kholta." Hamare paas teen hal hain: (1) RWA tools pehle din se useful hain chahe feed khaali ho; (2) hum colony ka data (notices, worker list) launch se pehle khud bhar dete hain; (3) safety alerts area-level par aate hain, isliye chhoti colony mein bhi content rehta hai.</p>
+</section>
+
+<section id="business-plan--competition">
+  <div class="secnum">10</div>
+  <h2>Competition</h2>
+  <div class="tbl"><table>
+    <tr><th>Player</th><th>Kya karta hai</th><th>Kya nahi karta / gap</th></tr>
+    <tr><td><strong>WhatsApp groups</strong></td><td>Free, sab use karte hain, aaj ka default</td><td>Search nahi, structure nahi, verification nahi, services/payments nahi, fake news. Hum WhatsApp ko hatate nahi, colony ka "official record" bante hain.</td></tr>
+    <tr><td><strong>MyGate</strong></td><td>Gated society security, visitor management, kuch community + payments features</td><td>Sirf gated societies. Open colonies, sectors aur mohalle nahi. Focus security par, area-level community aur AI knowledge base nahi.</td></tr>
+    <tr><td><strong>NoBroker Hood, ADDA, ApnaComplex</strong></td><td>Society accounting, maintenance, helpdesk</td><td>Committee ka tool, residents roz nahi kholte. Hyperlocal ads aur area network nahi.</td></tr>
+    <tr><td><strong>Urban Company</strong></td><td>Organised home services, trained partners</td><td>Mehenga, limited categories, "padosi ne recommend kiya" wala trust nahi. Local maid/cook/doodhwala nahi.</td></tr>
+    <tr><td><strong>Justdial / Google Maps</strong></td><td>Business listings, reviews</td><td>Reviews anjaan logon ke, aksar fake. Colony-level relevance nahi.</td></tr>
+    <tr><td><strong>OLX / FB Marketplace</strong></td><td>Second-hand buy/sell</td><td>Anjaan buyer, scam, door jaana. Padosi trust nahi.</td></tr>
+    <tr><td><strong>Nextdoor (US)</strong></td><td>Yahi model, US/UK/Europe mein</td><td>India mein nahi. Indian behaviour (RWA, maintenance, maid, doodhwala, Hindi) ke liye bana hi nahi.</td></tr>
+  </table></div>
+  <h3>Agar MyGate yeh features copy kare toh?</h3>
+  <p>MyGate ka user guard app aur visitor approval ke liye aata hai. Unki team, sales aur brand security par hai. Community product banana alag DNA hai (Facebook groups vs Nextdoor). Doosra, hum open colonies mein hain jahan MyGate ka model (guard + gate) kaam hi nahi karta. Teesra, hamara AI knowledge base har mahine gehra hota hai, isliye late copy karne wala hamesha peeche rahega. Aur agar woh chahein, toh yeh category ki validation hai, aur acquisition interest ka signal.</p>
+  <p><strong>Phir bhi yeh risk real hai.</strong> MyGate ke paas pehle se residents, brand aur funding hai. Isliye hamari defence sirf "unhe nahi aata" nahi hai: (1) <strong>open colonies, sectors aur mohalle</strong> jahan guard-and-gate model fit nahi hota, (2) <strong>trusted worker data aur reviews</strong> jo colony ke andar se aate hain, (3) <strong>RWA relationships aur maintenance-payment lock-in</strong>, (4) <strong>colony ki history/AI memory</strong>. Pilot mein hum measure karenge ki kya open colonies mein sach mein hamara adoption MyGate-type apps se alag aur zyada hai.</p>
+</section>
+
+<section id="business-plan--financials">
+  <div class="secnum">11</div>
+  <h2>Financial Projections</h2>
+  <div class="note warn"><p><strong>Yeh projections stretch case hain.</strong> Neeche pehle base case (planning ke liye) aur 3 scenarios diye hain, uske baad purana stretch table. Seed ka size pessimistic scenario mein bhi 15 mahine ka runway dene layak rakha gaya hai.</p></div>
+  <h3>Scenarios at Month 36</h3>
+  <div class="tbl"><table>
+    <tr><th>Scenario</th><th class="n">Colonies</th><th class="n">Avg rev/colony/month</th><th class="n">MRR</th><th class="n">ARR run-rate</th><th>Kab hota hai</th></tr>
+    <tr><td>Pessimistic</td><td class="n">3,000</td><td class="n">₹4,500</td><td class="n">₹1.35 Cr</td><td class="n">₹16 Cr</td><td>RWAs paisa dene mein hichkichate, CAC ₹60k+</td></tr>
+    <tr><td><strong>Base (planning)</strong></td><td class="n">6,000</td><td class="n">₹6,500</td><td class="n hl">₹3.9 Cr</td><td class="n hl">₹47 Cr</td><td>Pilot gates pass, CAC ₹40–60k</td></tr>
+    <tr><td>Stretch</td><td class="n">15,000</td><td class="n">₹10,000</td><td class="n">₹15 Cr</td><td class="n">₹180 Cr</td><td>Referral/virality kaam kare, premium colonies zyada</td></tr>
+  </table></div>
+  <h3>Base case growth milestones</h3>
+  <div class="tbl"><table>
+    <tr><th>Month</th><th class="n">Colonies</th><th class="n">Avg rev/colony</th><th class="n">MRR</th></tr>
+    <tr><td>6</td><td class="n">10–30 (pilot)</td><td class="n">₹1,000</td><td class="n">₹0.1–0.3 L</td></tr>
+    <tr><td>12</td><td class="n">400</td><td class="n">₹3,000</td><td class="n hl">₹12 L</td></tr>
+    <tr><td>18</td><td class="n">1,200</td><td class="n">₹4,000</td><td class="n">₹48 L</td></tr>
+    <tr><td>24</td><td class="n">2,500</td><td class="n">₹5,000</td><td class="n hl">₹1.25 Cr</td></tr>
+    <tr><td>36</td><td class="n">6,000</td><td class="n">₹6,500</td><td class="n hl">₹3.9 Cr</td></tr>
+  </table></div>
+  <h3>Yearly P&amp;L (₹ Crore), base case (planning)</h3>
+  <div class="tbl"><table>
+    <tr><th>Line</th><th class="n">Year 1</th><th class="n">Year 2</th><th class="n">Year 3</th><th>Basis</th></tr>
+    <tr><td>Revenue</td><td class="n">0.5</td><td class="n">6</td><td class="n">30</td><td>Base-case colonies × avg revenue (milestones table)</td></tr>
+    <tr><td>Variable costs (AI, infra, payments, support)</td><td class="n">0.1</td><td class="n">1.2</td><td class="n">6</td><td>~20% of revenue</td></tr>
+    <tr><td><strong>Gross profit</strong></td><td class="n">0.4</td><td class="n">4.8</td><td class="n">24</td><td>80% margin</td></tr>
+    <tr><td>Team (tech, product, field, ops)</td><td class="n">2.5</td><td class="n">13</td><td class="n">25</td><td>Y1: 8–10 → ~25 people after gates. Field ≈ ₹30k per new colony; tech/product ≈ ₹20L per head</td></tr>
+    <tr><td>Marketing &amp; colony acquisition (non-salary)</td><td class="n">0.8</td><td class="n">4.2</td><td class="n">7</td><td>Camps, materials, travel, referral rewards ≈ ₹20k per new colony (400 / 2,100 / 3,500 new colonies)</td></tr>
+    <tr><td>G&amp;A (office, legal, compliance)</td><td class="n">0.4</td><td class="n">2</td><td class="n">4</td><td>Includes privacy lawyer, DPO, audits</td></tr>
+    <tr><td><strong>EBITDA</strong></td><td class="n">−3.3</td><td class="n">−14.4</td><td class="n">−12</td><td>Cumulative ≈ −₹30 Cr by end of Year 3</td></tr>
+  </table></div>
+  <p><strong>Seed ka runway (base case):</strong> Cumulative burn Month 15 tak ≈ ₹7 Cr, yaani ₹8 Cr seed lagbhag 16 mahine chalta hai. Series A (₹30–40 Cr) Month 15–18 par chahiye, aur uske liye milestone: gates pass, ~400 colonies, ~₹12L MRR. <strong>Pessimistic / gate-fail case:</strong> spend Phase 0 + pilot par ruk jaata hai (~₹2.5–3 Cr, Month 9 tak), baaki ~₹5 Cr bachta hai offer/product fix aur dobara pilot ke liye. Yeh table pilot ke pehle 10 colonies ke actual data se rebuild hogi.</p>
+  <h3>Stretch case: growth milestones</h3>
+  <div class="tbl"><table>
+    <tr><th>Month</th><th class="n">Colonies</th><th class="n">Users</th><th class="n">Avg rev/colony</th><th class="n">MRR</th><th class="n">ARR run-rate</th></tr>
+    <tr><td>6</td><td class="n">200</td><td class="n">60,000</td><td class="n">₹2,000</td><td class="n">₹4 L</td><td class="n">₹0.5 Cr</td></tr>
+    <tr><td>12</td><td class="n">1,000</td><td class="n">3 L</td><td class="n">₹4,000</td><td class="n hl">₹40 L</td><td class="n">₹4.8 Cr</td></tr>
+    <tr><td>18</td><td class="n">2,500</td><td class="n">7.5 L</td><td class="n">₹5,500</td><td class="n">₹1.4 Cr</td><td class="n">₹16.5 Cr</td></tr>
+    <tr><td>24</td><td class="n">5,000</td><td class="n">15 L</td><td class="n">₹7,000</td><td class="n hl">₹3.5 Cr</td><td class="n">₹42 Cr</td></tr>
+    <tr><td>36</td><td class="n">15,000</td><td class="n">50 L</td><td class="n">₹10,000</td><td class="n hl">₹15 Cr</td><td class="n">₹180 Cr</td></tr>
+  </table></div>
+  <h3>Yearly P&amp;L (₹ Crore), stretch case</h3>
+  <div class="tbl"><table>
+    <tr><th>Line</th><th class="n">Year 1</th><th class="n">Year 2</th><th class="n">Year 3</th></tr>
+    <tr><td>Revenue</td><td class="n">1.5</td><td class="n">20</td><td class="n">100</td></tr>
+    <tr><td>Variable costs (AI, infra, payments, support)</td><td class="n">0.5</td><td class="n">4.5</td><td class="n">20</td></tr>
+    <tr><td><strong>Gross profit</strong></td><td class="n">1.0</td><td class="n">15.5</td><td class="n">80</td></tr>
+    <tr><td>Team (tech + field + sales + ops)</td><td class="n">4.5</td><td class="n">25</td><td class="n">55</td></tr>
+    <tr><td>Marketing &amp; colony acquisition</td><td class="n">1.5</td><td class="n">12</td><td class="n">25</td></tr>
+    <tr><td>G&amp;A (office, legal, compliance)</td><td class="n">0.5</td><td class="n">3.5</td><td class="n">8</td></tr>
+    <tr><td><strong>EBITDA</strong></td><td class="n">−5.5</td><td class="n">−25</td><td class="n">−8</td></tr>
+  </table></div>
+  <p><strong>EBITDA break-even (stretch):</strong> Month 34–36, jab ~12,000 colonies mature ho jaayein. Base case mein EBITDA Year 3 mein bhi negative (−₹12 Cr) rehta hai aur break-even Month 48–54 ke aas-paas hoga, jab naye colonies ki growth slow ho. Series A (Month 15–18) aur shayad Series B chahiye.</p>
+  <div class="note warn"><p>Yeh projections assumptions par hain (adoption 60%, ad fill rate, booking frequency, CAC). Pilot ke pehle 10 colonies ka actual data aate hi hum model update karenge, aur phir 100 colonies par dobara.</p></div>
+</section>
+
+<section id="business-plan--team">
+  <div class="secnum">12</div>
+  <h2>Team &amp; Hiring</h2>
+  <p><em>[Founders: yahan apne naam, past companies aur relevant track record likhein. Investors "strong team" ka claim naam aur proof ke bina nahi maante.]</em></p>
+  <div class="note"><p><strong>Phase 0 lean team (Month 0–3): 8–10 log.</strong> 2–3 founders, 1 product/design, 2 engineers (mobile + backend), 2 field (RWA onboarding), 1 ops/support. AI/ML aur ad sales abhi nahi. Neeche ka table post-validation hiring plan hai, aur sirf tab chalu hoga jab Section 14 ke gates pass hon.</p></div>
+  <p>Gates pass hone ke baad seed se in roles ko bharenge:</p>
+  <div class="tbl"><table>
+    <tr><th>Function</th><th class="n">Month 0–3</th><th class="n">Month 6</th><th class="n">Month 15</th><th>Notes</th></tr>
+    <tr><td>Founders (CEO, CTO, CPO)</td><td class="n">3</td><td class="n">3</td><td class="n">3</td><td>CTO: AI/RAG background</td></tr>
+    <tr><td>Product &amp; Design</td><td class="n">3</td><td class="n">4</td><td class="n">8</td><td>Hindi-first UX researcher zaroori</td></tr>
+    <tr><td>Engineering (mobile + backend)</td><td class="n">8</td><td class="n">10</td><td class="n">22</td><td></td></tr>
+    <tr><td>AI/ML</td><td class="n">3</td><td class="n">4</td><td class="n">8</td><td>RAG, NLP, Indic languages</td></tr>
+    <tr><td>City launch &amp; RWA onboarding (field)</td><td class="n">6</td><td class="n">12</td><td class="n">40</td><td>Har cluster mein 2–4 log</td></tr>
+    <tr><td>Ad sales (local business)</td><td class="n">0</td><td class="n">4</td><td class="n">20</td><td></td></tr>
+    <tr><td>Trust, safety &amp; support</td><td class="n">1</td><td class="n">3</td><td class="n">10</td><td>Moderation, KYC, grievance officer</td></tr>
+    <tr><td>Growth &amp; marketing</td><td class="n">1</td><td class="n">2</td><td class="n">6</td><td></td></tr>
+    <tr><td>Finance, legal, HR</td><td class="n">1</td><td class="n">2</td><td class="n">5</td><td></td></tr>
+    <tr><td><strong>Total</strong></td><td class="n"><strong>26</strong></td><td class="n"><strong>44</strong></td><td class="n"><strong>122</strong></td><td></td></tr>
+  </table></div>
+  <p><strong>Advisors jo chahiye:</strong> ek RWA federation leader, ek ex-police officer (safety partnerships), ek local-ads/marketplace operator (Justdial/OLX background), ek data privacy lawyer.</p>
+</section>
+
+<section id="business-plan--funding">
+  <div class="secnum">13</div>
+  <h2>Funding &amp; Use of Funds</h2>
+  <div class="tbl"><table>
+    <tr><th>Round</th><th class="n">Amount</th><th>Timing</th><th>Milestone to unlock</th></tr>
+    <tr><td><strong>Seed (abhi)</strong></td><td class="n hl">₹8 Cr</td><td>Month 0 (staged: pehle ~₹1.5 Cr Phase 0 + pilot, baaki gates pass hone par)</td><td>Pilot gates pass; base case: ~400 colonies, ~₹12L MRR (stretch 1,000 colonies, ₹40L MRR)</td></tr>
+    <tr><td>Series A</td><td class="n">₹30–40 Cr</td><td>Month 15–18</td><td>Base: gates passed, ~400–1,200 colonies, ₹12–48L MRR. Stretch: 5,000 colonies, ₹3.5 Cr MRR</td></tr>
+    <tr><td>Series B</td><td class="n">₹150–200 Cr</td><td>Month 30</td><td>National scale, 6,000+ colonies (base) / 15,000 (stretch), break-even path; international pilots tabhi jab India unit economics prove hon</td></tr>
+    <tr><td>Series C</td><td class="n">₹500–700 Cr</td><td>Year 4–5</td><td>India profitable; Middle East + Southeast Asia expansion</td></tr>
+  </table></div>
+  <h3>₹8 Cr seed kahan jaayega</h3>
+  <div class="tbl"><table>
+    <tr><th>Category</th><th class="n">Amount</th><th class="n">%</th><th>Detail</th></tr>
+    <tr><td>Product &amp; engineering team</td><td class="n">₹3.6 Cr</td><td class="n">45%</td><td>~24 tech/product/AI log, 15 mahine</td></tr>
+    <tr><td>Field team (RWA onboarding + ad sales)</td><td class="n">₹1.6 Cr</td><td class="n">20%</td><td>~16 field log + travel, onboarding camps</td></tr>
+    <tr><td>Marketing &amp; launch</td><td class="n">₹1.2 Cr</td><td class="n">15%</td><td>Colony launch kits, content, referral rewards, local events</td></tr>
+    <tr><td>AI &amp; infrastructure</td><td class="n">₹0.6 Cr</td><td class="n">7.5%</td><td>LLM APIs, AWS, SMS, maps</td></tr>
+    <tr><td>Legal, compliance, security</td><td class="n">₹0.4 Cr</td><td class="n">5%</td><td>DPDP, KYC partner, audits, trademark</td></tr>
+    <tr><td>Contingency</td><td class="n">₹0.6 Cr</td><td class="n">7.5%</td><td></td></tr>
+  </table></div>
+</section>
+
+<section id="business-plan--roadmap">
+  <div class="secnum">14</div>
+  <h2>Roadmap &amp; Milestones</h2>
+  <p>Phase-wise timeline aur gates <a href="product.html#phase-features">Phase Features</a> mein hain, aur har feature ki functionality <a href="product.html#phase-features">Phase Features</a> mein. Build sprints aur tasks <a href="development.html#dev-backlog">Dev Backlog</a> mein hain.</p>
+  <div class="tbl"><table>
+    <tr><th>Period</th><th>Product</th><th>Business</th></tr>
+    <tr><td><strong>Month 0–3 (Phase 0)</strong></td><td>Lean v1: verified residents, notice board, complaints, maintenance payments, worker directory + reviews, moderated safety alerts, Colony Status. (AI, marketplace, ads, Khoya-Paaya nahi)</td><td>30–50 RWA + 20–30 worker interviews, 10 pilot RWAs sign, field playbook v1</td></tr>
+    <tr><td><strong>Month 4–6</strong></td><td>Pilot feedback ke hisaab se fixes; v1.1 experiments (Ghar ka Manager, Worker Pass, Gaadi Hatao, share cards); worker subscription/lead fee test</td><td>10 pilot colonies live, gates measure (adoption, paid conversion, CAC, in-app payment share)</td></tr>
+    <tr><td><strong>Month 7–12</strong></td><td>Sirf gates pass hone par: instant booking + protected payments, polls, events, document vault, Welcome Kit, Padosi Madad; Ads manager v1 (100+ colonies ke baad)</td><td>Base: ~400 colonies, ~₹12L MRR. Stretch: 1,000 colonies, ₹40L MRR. RWA Pro paid conversion</td></tr>
+    <tr><td><strong>Month 13–24</strong></td><td>Padosi AI, daily summary, marketplace, Khoya-Paaya, regional languages, smart matching, Family Care, Group Deals, Safe Walk</td><td>Series A, 10 cities, 2,500 colonies</td></tr>
+    <tr><td><strong>Month 25–36</strong></td><td>Visitor management, Padosi Plus, local shops storefront, police/municipal integrations, worker financial products</td><td>Base: 6,000 colonies, ₹47 Cr ARR. Stretch: 15,000 colonies, ₹180 Cr ARR, break-even</td></tr>
+    <tr><td><strong>Year 4–5</strong></td><td>Arabic (right-to-left), Bangla; country-wise payments aur KYC</td><td>UAE, Saudi Arabia, Bangladesh, Sri Lanka, Nepal launch</td></tr>
+    <tr><td><strong>Year 5–7</strong></td><td>Bahasa, Portuguese, Spanish, Swahili; region-wise data centres</td><td>Southeast Asia, phir Africa + Latin America; 10+ desh, 1 lakh+ neighbourhoods</td></tr>
+  </table></div>
+  <h3>Success metrics jo hum har hafte track karenge</h3>
+  <ul>
+    <li><strong>Colony activation:</strong> launch ke 30 din mein 40%+ households joined</li>
+    <li><strong>Engagement:</strong> DAU/MAU 30%+ pilot mein, 35%+ Phase 3 gate tak</li>
+    <li><strong>Retention:</strong> Month-3 user retention 50%+, colony churn &lt;2%/year</li>
+    <li><strong>Monetisation:</strong> revenue per colony har quarter 25%+ growth</li>
+    <li><strong>Trust:</strong> verified safety alerts ka response time, fake-news label accuracy</li>
+  </ul>
+</section>
+
+<section id="business-plan--global">
+  <div class="secnum">15</div>
+  <h2>Global Expansion</h2>
+  <p>Padosi India se shuru hota hai, lekin product, tech aur company ko pehle din se aise bana rahe hain ki 3–4 saal baad doosre deshon mein bina dobara banaye launch ho sake. Nextdoor US, UK, Europe aur Australia mein hai. <strong>Asia, Middle East, Africa aur Latin America mein, jahan duniya ki zyadatar urban aabadi rehti hai, koi bada neighbourhood network nahi hai.</strong> Yahi hamara global market hai.</p>
+
+  <h3>Kaun se desh: selection criteria</h3>
+  <p>Hum un deshon ko chunenge jo India jaise hain: ghani aabadi, apartment ya gated communities, resident associations, ghar ke kaam ke liye bahut saare service workers, WhatsApp par chalne wali colony life, aur mobile payments.</p>
+  <div class="tbl"><table>
+    <tr><th>Desh / region</th><th>India jaisa kya hai</th><th>Local "RWA" kaun</th><th>Payments</th></tr>
+    <tr><td><strong>UAE, Saudi Arabia, Qatar</strong></td><td>Bade residential communities, maids/drivers, bada Indian diaspora</td><td>Owners' association, community management company</td><td>Cards, Apple Pay, local wallets</td></tr>
+    <tr><td><strong>Bangladesh, Sri Lanka, Nepal</strong></td><td>India jaisi colony life, Hindi/Bangla content</td><td>Housing society / welfare association</td><td>bKash, local wallets</td></tr>
+    <tr><td><strong>Indonesia</strong></td><td>Har mohalle ki official unit hoti hai (RT/RW), WhatsApp groups par chalti hai</td><td>RT/RW (Rukun Tetangga / Rukun Warga)</td><td>QRIS, GoPay, OVO</td></tr>
+    <tr><td><strong>Philippines, Vietnam, Malaysia</strong></td><td>Condos, subdivisions, helpers ka culture</td><td>HOA, barangay, condo management</td><td>GCash, MoMo, DuitNow</td></tr>
+    <tr><td><strong>Nigeria, Kenya</strong></td><td>Gated estates, security ki badi chinta, estate dues</td><td>Estate residents' association</td><td>M-Pesa, Paystack, Flutterwave</td></tr>
+    <tr><td><strong>Brazil, Mexico</strong></td><td>Condomínio aur fraccionamiento, porteiro, bahut WhatsApp use</td><td>Síndico (condo manager), administración</td><td>Pix, OXXO, cards</td></tr>
+  </table></div>
+
+  <h3>Expansion phases</h3>
+  <div class="tbl"><table>
+    <tr><th>Phase</th><th>Kab</th><th>Desh</th><th>Kyun is order mein</th></tr>
+    <tr><td><strong>A. India dominance</strong></td><td>Year 1–3</td><td>India: 20 cities</td><td>Playbook, product aur unit economics yahan prove karenge</td></tr>
+    <tr><td><strong>B. Diaspora + neighbours</strong></td><td>Year 4–5</td><td>UAE, Saudi Arabia, Bangladesh, Sri Lanka, Nepal</td><td>Indian diaspora ko Padosi pehle se pata hoga; culture aur language India ke kareeb</td></tr>
+    <tr><td><strong>C. Southeast Asia</strong></td><td>Year 5–6</td><td>Indonesia, Philippines, Vietnam, Malaysia</td><td>~65 crore log, tezi se badhta urban middle class, koi bada local player nahi</td></tr>
+    <tr><td><strong>D. Africa + Latin America</strong></td><td>Year 6–7</td><td>Nigeria, Kenya, Brazil, Mexico</td><td>Bade markets jahan safety aur services ki zaroorat sabse zyada</td></tr>
+  </table></div>
+  <p>Developed markets (US, UK, Europe) mein Nextdoor se seedha takkar nahi lenge. Wahan baad mein sirf "Indian diaspora communities" ya RWA/HOA SaaS ke roop mein jaa sakte hain.</p>
+
+  <h3>Brand strategy</h3>
+  <p>Ek global parent brand aur har desh mein local naam, jaise Uber/Careem ya Swiggy/Instamart ka model. Har desh ke naam ka matlab "padosi" hi hai:</p>
+  <div class="tbl"><table>
+    <tr><th>Desh</th><th>Local brand idea</th><th>Matlab</th></tr>
+    <tr><td>India</td><td>Padosi</td><td>Padosi (Hindi)</td></tr>
+    <tr><td>Indonesia</td><td>Tetangga</td><td>Padosi (Bahasa Indonesia)</td></tr>
+    <tr><td>Philippines</td><td>Kapitbahay</td><td>Padosi (Filipino)</td></tr>
+    <tr><td>UAE, Saudi Arabia</td><td>Jaar</td><td>Padosi (Arabic: jār)</td></tr>
+    <tr><td>Kenya</td><td>Jirani</td><td>Padosi (Swahili)</td></tr>
+    <tr><td>Brazil</td><td>Vizinho</td><td>Padosi (Portuguese)</td></tr>
+  </table></div>
+  <p>Global parent brand ka naam English mein, chhota aur har desh mein bolne mein aasaan hoga. Har desh ke naam ka trademark aur domain launch se pehle check karenge.</p>
+
+  <h3>Product ko pehle din se global-ready banana</h3>
+  <p>Yeh faisle abhi MVP mein hi lene hain. Baad mein badalna 10 guna mehenga padta hai.</p>
+  <div class="tbl"><table>
+    <tr><th>Area</th><th>India-only tareeka (nahi karenge)</th><th>Global-ready tareeka (karenge)</th></tr>
+    <tr><td><strong>Address model</strong></td><td>Colony / sector / flat hardcoded</td><td>Country-wise configurable hierarchy: India mein Sector → Colony → Block, Indonesia mein RW → RT, Brazil mein Condomínio → Bloco → Apto</td></tr>
+    <tr><td><strong>Language</strong></td><td>Hindi/English text code mein</td><td>Saare text translation files mein (i18n), right-to-left (Arabic) support, AI se 50+ languages mein auto-translate</td></tr>
+    <tr><td><strong>Payments</strong></td><td>Sirf Razorpay/UPI</td><td>Payment layer jisme har desh ka gateway plug ho sake: UPI, Pix, M-Pesa, GCash, QRIS, Stripe. Multi-currency ledger.</td></tr>
+    <tr><td><strong>Verification (KYC)</strong></td><td>Sirf Aadhaar</td><td>Har desh ke ID aur address proof ke liye alag rules, ek hi verification engine</td></tr>
+    <tr><td><strong>Data residency</strong></td><td>Ek AWS region</td><td>Region-wise deployment: India (DPDP), EU-style rules (GDPR), UAE (PDPL), Indonesia (PDP Law), Brazil (LGPD), Nigeria (NDPA). Data usi desh/region mein rahega jahan kanoon maange.</td></tr>
+    <tr><td><strong>Features</strong></td><td>Sabke liye ek jaisa</td><td>Feature flags per country: jahan maintenance collection nahi hota wahan band, jahan security zyada zaroori wahan SOS upar</td></tr>
+    <tr><td><strong>AI / RAG</strong></td><td>Hindi-English prompts</td><td>Har neighbourhood ka index pehle se alag hai, isliye kisi bhi desh mein waise hi chalega. Prompts aur safety rules per country.</td></tr>
+    <tr><td><strong>Pricing</strong></td><td>₹ mein fixed</td><td>Har desh ki local purchasing power ke hisaab se pricing, ek hi pricing engine se</td></tr>
+  </table></div>
+
+  <h3>Har naye desh ka launch playbook</h3>
+  <ol>
+    <li><strong>Market study (2 mahine):</strong> local resident associations kaise kaam karte hain, competitors, payments, kanoon.</li>
+    <li><strong>Country GM + 10–15 local log hire:</strong> GM local hoga, product aur tech India se.</li>
+    <li><strong>Localise (1–2 mahine):</strong> language, address hierarchy, payment gateway, KYC, brand. Core code wahi rahega.</li>
+    <li><strong>Pilot:</strong> ek shehar ke 2–3 ilaakon mein 50 neighbourhoods, wahi India wala cluster strategy.</li>
+    <li><strong>Scale:</strong> pilot metrics (40%+ adoption, DAU/MAU 35%+) aane ke baad hi poore desh mein.</li>
+  </ol>
+  <p>Jahan local partner (telecom, bank, property developer) se tez entry milti ho, wahan partnership ya joint venture bhi option hai.</p>
+
+  <h3>Company structure</h3>
+  <p>Abhi Indian company. Global expansion se pehle (Series B ke aas-paas) hum lawyers ke saath tay karenge ki holding company India mein rahe aur doosre deshon mein subsidiaries banein, ya Singapore/US holding structure ho. Dono raste Indian startups ne apnaye hain. Faisla tax, FEMA/ODI rules, IPO ki jagah aur investors ki pasand dekh kar hoga. IP (code, brand, AI models) parent company ke paas rahega.</p>
+
+  <h3>Global targets (Year 7, aspirational)</h3>
+  <div class="tbl"><table>
+    <tr><th>Metric</th><th class="n">Target</th></tr>
+    <tr><td>Desh</td><td class="n">10–12</td></tr>
+    <tr><td>Neighbourhoods</td><td class="n">1,00,000+</td></tr>
+    <tr><td>Users</td><td class="n">3–4 Cr</td></tr>
+    <tr><td>India ka revenue share</td><td class="n">~50%</td></tr>
+    <tr><td>Global ARR</td><td class="n hl">~₹1,500 Cr ($180M)</td></tr>
+  </table></div>
+  <div class="note warn"><p>Global targets direction batane ke liye hain, inka koi financial model abhi nahi bana. Har desh ka business case India ke actual data aur us desh ki market study ke baad banega.</p></div>
+</section>
+
+<section id="business-plan--risks">
+  <div class="secnum">16</div>
+  <h2>Risks &amp; Mitigation</h2>
+  <div class="tbl"><table>
+    <tr><th>Risk</th><th>Kitna serious</th><th>Hamara plan</th></tr>
+    <tr><td>Log WhatsApp group nahi chhodenge</td><td>High</td><td>Hum WhatsApp ko replace karne ki zid nahi karte. RWA ke official kaam (maintenance, notices, complaints) app par aate hain, isliye resident ko aana hi padta hai. Alerts aur services extra value. Share-to-WhatsApp button se WhatsApp hamara distribution ban jaata hai.</td></tr>
+    <tr><td>RWA adopt nahi karti ya free period ke baad paisa nahi deti</td><td>High</td><td>Free basic plan, data migration hum karte hain, 3 mahine Pro free (signed agreement). Pehle maintenance-payment fee (koi fixed kharcha nahi, sirf app se paid flats par). 30–50 RWA interviews aur 10-colony pilot se pehle scale nahi. Open colonies mein resident-led launch possible.</td></tr>
+    <tr><td>Monetisation slow / ad revenue chhota</td><td>High</td><td>Core revenue RWA SaaS + payment fee + worker subscription. Ads 100+ colonies ke baad, flat cluster packs, redemption proof ke saath. Teen independent streams.</td></tr>
+    <tr><td>Workers app ke bahar deal karte hain (commission leakage)</td><td>High</td><td>Primary revenue worker subscription/lead fee, commission sirf bonus. Payment protection, guarantee, insurance, reputation score aur income history se app par rukne ka reason. Pehle 3–4 categories (maid, cook, plumber, electrician).</td></tr>
+    <tr><td>Projections / CAC galat nikle</td><td>High</td><td>Bottom-up base case + 3 scenarios, CAC ₹40–60k assumption, go/no-go gates, staged hiring aur spend. Pilot data se model rebuild.</td></tr>
+    <tr><td>Scope bahut bada (37 features)</td><td>High</td><td>Lean v1 core (11 features) pehle, phir 4 v1.1 experiments pilot ke andar, har ek ka success metric aur kill criteria. Baaki features gates ke baad aur tabhi jab real users maangein. Phase 0 team 8–10 log.</td></tr>
+    <tr><td>Privacy/safety incident</td><td>High</td><td>Verified-only network, masked numbers, AI + human moderation, DPDP compliance, incident response plan. Launch se pehle lawyer review (DPDP, defamation, IT Rules). Safety/SOS posts pehle RWA/admin approval se, kisi vyakti ka naam/photo nahi, minimum data collection, delete-my-data flow, published community rules aur reporting.</td></tr>
+    <tr><td>Fake alerts / colony politics</td><td>Medium</td><td>Community confirmation, AI fake-news check, RWA moderators, transparent community guidelines.</td></tr>
+    <tr><td>MyGate/big tech copy kare</td><td>Medium</td><td>Open colonies (unka market nahi), trusted worker data/reviews, RWA payment lock-in, AI knowledge base (time ke saath gehra), field relationships. Speed se density banana. Pilot mein measure karenge ki open colonies mein adoption alag aur zyada hai ya nahi.</td></tr>
+    <tr><td>Field ops costly at scale</td><td>Medium</td><td>Playbook standardise karke Tier 2 mein franchise/partner model; resident referrals se CAC kam.</td></tr>
+    <tr><td>Regulation (IT Rules, DPDP)</td><td>Low–Medium</td><td>Grievance officer, India data residency, legal advisor Day 1 se.</td></tr>
+    <tr><td>Global expansion mein galti (jaldi ya galat desh)</td><td>Medium</td><td>India mein unit economics prove hone ke baad hi bahar. Har desh mein pehle 50-neighbourhood pilot. Local GM, local brand, aur zaroorat ho toh local partner.</td></tr>
+  </table></div>
+</section>
+
+<section id="business-plan--faq">
+  <div class="secnum">17</div>
+  <h2>FAQs</h2>
+  <p>Investors, RWAs, residents aur team members ke sabse common sawaal.</p>
+
+  <div class="faqcat">Product &amp; users</div>
+  <details><summary>Log Instagram ya WhatsApp chhod kar Padosi par kyun aayenge?</summary><div class="a"><p>Unhe chhodna nahi padega. Instagram entertainment hai, Padosi utility hai, jaise koi bank app ke liye Instagram nahi chhodta. WhatsApp group mein baat-cheet chalti rahegi, lekin maintenance bharna, complaint karna, verified worker dhundhna, safety alert, ye sab kaam WhatsApp mein nahi hote. RWA jab official kaam app par le aati hai, toh resident ko aana padta hai. Wahan aakar use alerts, services aur AI assistant milta hai, aur woh ruk jaata hai.</p></div></details>
+  <details><summary>Resident ko app ke liye paisa dena padega?</summary><div class="a"><p>Nahi. Core app hamesha free hai. Padosi Plus (₹49/month) optional hai, sirf ad-free aur extra benefits ke liye.</p></div></details>
+  <details><summary>Kaun join kar sakta hai? Bahar ka koi aadmi colony mein ghus sakta hai?</summary><div class="a"><p>Sirf verified resident. Phone OTP ke saath teen mein se ek verification zaroori: RWA approval, address proof (bill/rent agreement), ya 2 verified padosiyon ka vouch. Tenants bhi join kar sakte hain. Ghar chhodne par account colony se hat jaata hai.</p></div></details>
+  <details><summary>Open colony mein jahan RWA nahi hai, wahan kaise chalega?</summary><div class="a"><p>Wahan "resident-led launch" hota hai. Pehle 10 verified residents "Founding Padosi" bante hain, woh doosron ko vouch karte hain. Safety alerts aur services RWA ke bina bhi poori tarah kaam karte hain. RWA tools tab activate hote hain jab koi committee bane.</p></div></details>
+  <details><summary>Buzurg aur kam tech-savvy log kaise use karenge?</summary><div class="a"><p>Hindi interface, bade buttons, voice se post aur voice se AI sawaal, aur daily summary voice mein. Har colony launch par "Padosi Camp" lagta hai jahan team khud phone mein setup karti hai. Family members kisi buzurg ka account "helper" ki tarah manage bhi kar sakte hain.</p></div></details>
+  <details><summary>Kaun-kaun si languages hongi?</summary><div class="a"><p>Launch par Hindi aur English. Month 13–18 mein Marathi, Kannada, Tamil, Telugu, Bengali. Har post auto-translate hoti hai, isliye alag bhasha bolne wale padosi bhi ek feed padh sakte hain.</p></div></details>
+  <details><summary>App ka MVP kab tak ready hoga aur usme kya hoga?</summary><div class="a"><p>3 mahine. MVP mein: feed, safety alerts + SOS, marketplace, khoya-paaya, service directory + reviews, notice board, resident verification, Padosi AI assistant, daily summary, auto-translate, fake-news filter, aur ads manager ka basic version.</p></div></details>
+
+  <div class="faqcat">Safety &amp; trust</div>
+  <details><summary>Agar koi fake safety alert daal de toh?</summary><div class="a"><p>Teen layers: (1) alert dene wala verified resident hai, naam ke saath accountable; (2) doosre padosi "Main bhi dekha" / "Galat hai" mark karte hain, 3+ confirmations par hi "Verified" badge; (3) AI purane viral forwards se match karta hai. Baar-baar galat alert dene wale ka alert access band.</p></div></details>
+  <details><summary>Kya police ke saath kaam karenge?</summary><div class="a"><p>Haan, Phase 2 mein. Har alert ke saath local beat/thana ka number dikhega. Baad mein city police ke saath partnership mein anonymized safety pattern reports share karenge. Kai state police pehle se community policing apps chala rahi hain, isliye yeh partnership natural hai.</p></div></details>
+  <details><summary>Colony politics, ladai-jhagde aur trolling ka kya?</summary><div class="a"><p>Community guidelines, report button, RWA ke chune hue moderators, aur AI jo gaali-galoch aur personal attacks ko pehle hi flag karta hai. Kyunki har account verified hai, trolling bahut kam hoti hai. Serious cases ke liye hamari trust &amp; safety team aur grievance officer hai.</p></div></details>
+  <details><summary>Service worker ne chori ya galat kaam kiya toh?</summary><div class="a"><p>"Verified" badge wale workers ka Aadhaar KYC aur police verification hota hai. App se book kiye kaam par 7 din ki guarantee hai. Shikayat aane par worker suspend, investigation, aur zaroorat ho toh police complaint mein help. Worker ki poori history padosiyon ko dikhti hai, isliye galat kaam karne wala platform par tik nahi sakta.</p></div></details>
+
+  <div class="faqcat">Privacy &amp; data</div>
+  <details><summary>Mera phone number aur flat number kaun dekh sakta hai?</summary><div class="a"><p>Koi nahi. Profile par sirf naam aur block/street level dikhta hai. Calls aur chat app ke andar masked hote hain. RWA ko flat details sirf maintenance aur official kaam ke liye dikhti hain.</p></div></details>
+  <details><summary>Kya aap hamara data bechoge?</summary><div class="a"><p>Nahi. Ads location (colony/radius) aur interest category par chalte hain. Advertiser ko kabhi kisi resident ka naam, number ya address nahi milta. Yeh hamari privacy policy ka hissa hai aur DPDP Act 2023 ke under legally binding hai.</p></div></details>
+  <details><summary>AI meri baatein doosri colony ko bata dega?</summary><div class="a"><p>Nahi. Har colony ka AI index alag hai. Personal info (phone, flat number) index mein jaane se pehle hata di jaati hai. AI sirf usi colony ke public posts, reviews aur RWA documents se jawab deta hai. Private chats AI mein nahi jaate.</p></div></details>
+  <details><summary>Data kahan store hota hai?</summary><div class="a"><p>India mein, AWS Mumbai region par, encrypted. User kabhi bhi apna account aur data delete karwa sakta hai.</p></div></details>
+
+  <div class="faqcat">Business model</div>
+  <details><summary>Jab users free hain toh paisa kahan se aayega?</summary><div class="a"><p>Chaar streams: RWA SaaS + maintenance-payment fee (sabse pehle prove karenge), worker verified-profile subscription/lead fee (+ 5–8% fee protected payment par), hyperlocal ads (100+ colonies ke baad), aur premium listings/Padosi Plus. Mature colony se base-case average ₹6,500/month, 80% contribution margin ke saath. Detail Section 07 aur 08 mein.</p></div></details>
+  <details><summary>Local dukaandaar ad ke liye paisa kyun dega? Woh toh digital nahi hain.</summary><div class="a"><p>Woh pehle se pamphlet, newspaper insert aur society banners par ₹2,000–10,000/month kharchte hain, bina result jaane. Hum unhe wahi paisa sirf 1–3 km ke logon tak, measurable result (views, calls, coupon redeem) ke saath dete hain. Field sales team unka ad khud set karti hai, unhe app chalana bhi nahi aana chahiye. Payment UPI se.</p></div></details>
+  <details><summary>Service worker app ke bahar deal kar lega toh commission kaise milega?</summary><div class="a"><p>Kuch log karenge, aur hum yeh maan kar chalte hain. Isliye hamara primary revenue commission nahi, worker ki verified-profile subscription (₹199–499/month) ya lead fee hai, jo leakage par depend nahi karti. Commission (5–8%) sirf app-protected payment par hai. App par rukne ke reason: payment protection, 7-din guarantee, insurance partner, reputation score aur digital income history (loan ke liye). Bahar deal karne par worker aur resident dono yeh kho dete hain.</p></div></details>
+  <details><summary>RWA software ke liye paisa kyun degi jab Excel free hai?</summary><div class="a"><p>Maintenance collection mein late payment 20–40% hoti hai. Reminders aur 1-tap UPI se yeh kaafi kam hoti hai, jo ₹2,000/month se kahin zyada ki bachat hai. Treasurer ka manual hisaab, receipts, defaulter follow-up sab automatic. Aur 3 mahine free trial ke baad switch karna mushkil hai kyunki saara record app par hai. Hum isko pilot mein test karenge (30–50 RWA interviews, 10-colony pilot) aur paid conversion 70% se kam hua toh offer badlenge.</p></div></details>
+  <details><summary>Revenue kab shuru hoga?</summary><div class="a"><p>Maintenance-payment fee aur RWA Pro paid conversion pilot ke 3 mahine free trial ke baad (lagbhag Month 6–7). Worker subscription/lead fee pilot mein test hogi. Ads 100+ colonies ke baad. Month 12 target: base ~₹12 lakh MRR (stretch ₹40 lakh).</p></div></details>
+  <details><summary>Break-even kab?</summary><div class="a"><p>Individual colony ~8–12 mahine mein CAC recover karti hai (base case). Company-level EBITDA break-even stretch case mein Month 34–36 (~12,000 mature colonies), base case mein Month 48–54 (Year 3 EBITDA ≈ −₹12 Cr). Tab tak ka loss naye cities mein expansion ka investment hai.</p></div></details>
+
+  <div class="faqcat">Market &amp; competition</div>
+  <details><summary>MyGate pehle se hai, phir hum kyun?</summary><div class="a"><p>MyGate gated societies ka security aur visitor management app hai. Hum community, services aur local commerce ka network hain jo gated societies ke saath open colonies, sectors aur mohallon mein bhi chalta hai, jahan MyGate ka guard-gate model kaam nahi karta. Hamara AI knowledge base aur area-level network unke paas nahi hai. Visitor management hum Phase 3 mein laayenge, jab colony pehle se hamare saath hogi.</p></div></details>
+  <details><summary>Agar MyGate ya koi bada player yeh features copy kar le toh?</summary><div class="a"><p>Features copy ho sakte hain, network aur data nahi. Ek colony mein 60% padosi ek jagah aa jaayein, toh doosre app par shift karna sabko ek saath karna padega, jo bahut mushkil hai. Hamara AI har mahine colony ki history se aur behtar hota hai. Aur community product banana security company ke DNA se alag hai. Speed se density banana hi hamari strategy hai. Agar koi bada player interest le, toh woh acquisition ka signal bhi hai.</p></div></details>
+  <details><summary>Nextdoor India mein kyun nahi aaya? Hum kyun safal honge?</summary><div class="a"><p>Nextdoor US suburbs ke liye bana hai jahan RWA, maintenance, maid, doodhwala, guard jaisi cheezein nahi hain. India mein colony life zyada organised (RWA) aur zyada service-heavy hai. Yeh hamare liye fayda hai: RWA ke through poori colony ek saath onboard hoti hai, aur services ka revenue Nextdoor ke paas jo nahi hai woh hamare paas hai.</p></div></details>
+  <details><summary>Market kitna bada hai?</summary><div class="a"><p>Teen segments milakar TAM lagbhag ₹70,000 Cr (local ads, home services, society software). Top 20 cities ka SAM ~₹12,000 Cr. Year 5 tak SOM ~₹600 Cr (40,000 colonies). Detail Section 06 mein; numbers estimates hain jinhe hum latest reports se validate karenge.</p></div></details>
+
+  <div class="faqcat">AI &amp; technology</div>
+  <details><summary>ChatGPT free hai, phir Padosi AI kyun?</summary><div class="a"><p>ChatGPT ko nahi pata ki aapki colony mein kaun sa plumber achha hai, paani kab band hota hai, ya society ke pet rules kya hain. Yeh data sirf aapke padosi bana sakte hain, aur woh sirf Padosi par hai. Hum LLM ko use karte hain, lekin value colony ke data mein hai.</p></div></details>
+  <details><summary>AI galat jawab de de toh?</summary><div class="a"><p>Padosi AI har jawab ke saath source dikhata hai (kaun si post, review ya notice). Agar colony data mein jawab nahi hai toh AI andaza nahi lagata, seedha bolta hai "pata nahi" aur sawaal padosiyon se poochne ka option deta hai. Legal ya medical sawaalon par disclaimer aur expert ki salah.</p></div></details>
+  <details><summary>AI ka kharcha kitna aayega?</summary><div class="a"><p>Estimate ₹1.5–3 per active user per month. Saste models summary/translation ke liye, bade models sirf complex sawaalon ke liye. Scale par open-source models self-host karke aur kam. Ad revenue per active user ₹8–15/month hai, isliye AI cost aaram se cover hota hai.</p></div></details>
+  <details><summary>Itne users ke liye tech scale hoga?</summary><div class="a"><p>Haan. Har colony ka data naturally alag hai (sharding by colony), isliye load colonies mein bant jaata hai. Standard stack (Node, Python, PostgreSQL, Redis, AWS) jo crores users par chalta hai. Safety alerts ke liye push + SMS fallback.</p></div></details>
+
+  <div class="faqcat">Go-to-market &amp; operations</div>
+  <details><summary>Pehli 100 colonies kaise milengi?</summary><div class="a"><p>Field team Gurgaon, Noida aur Pune ke chune hue sectors mein RWA presidents se directly milti hai. Offer: free onboarding, data migration, 3 mahine Pro free (signed agreement). RWA announcement ke baad weekend camp. Pehle 10 colonies pilot mein, gates pass hone par hi 100 tak. Hamare network ki societies se shuru karke referral se aage. Har colony launch ke liye ek fixed 2-week playbook hai.</p></div></details>
+  <details><summary>Ek colony onboard karne mein kitna kharcha aur time lagta hai?</summary><div class="a"><p>Planning assumption ₹40,000–60,000 aur lagbhag 3–5 hafte (RWA meeting se 40% households tak). Mature colony par payback 8–12 mahine. Pilot ke baad actual numbers se update hoga.</p></div></details>
+  <details><summary>Khaali app (cold start) ki problem kaise solve hogi?</summary><div class="a"><p>RWA tools pehle din se kaam ke hain chahe feed khaali ho. Launch se pehle hum colony ke notices aur top 20 workers khud daal dete hain. Safety alerts area-level par aate hain, isliye chhoti colony mein bhi content rehta hai. Aur hum cluster mein launch karte hain, ek sector ke saath bagal ke sectors bhi.</p></div></details>
+  <details><summary>Pehle kaun si cities aur kyun?</summary><div class="a"><p>Gurgaon, Noida, Pune. Active RWAs, dense colonies, high UPI use, aur local businesses ke paas ad budget. Inme jeetne ke baad Bangalore, Hyderabad, Mumbai, Delhi aur phir Tier 2.</p></div></details>
+  <details><summary>Service workers ko kaise onboard karenge? Woh smartphone use karte hain?</summary><div class="a"><p>Zyadatar ke paas Android aur UPI hai. Worker mode bahut simple hai: booking aaye toh accept, kaam ke baad payment. Voice aur Hindi. Residents jinhe recommend karte hain unhe field team call karke onboard karti hai. Worker ko fayda turant dikhta hai: roz ka kaam aur digital income record.</p></div></details>
+
+  <div class="faqcat">Funding &amp; team</div>
+  <details><summary>₹8 Cr kis cheez par kharch hoga?</summary><div class="a"><p>45% product/engineering team, 20% field team (RWA onboarding + ad sales), 15% marketing &amp; launch, 7.5% AI/infra, 5% legal/compliance, 7.5% contingency. Runway 15 mahine. Breakdown Section 13 mein.</p></div></details>
+  <details><summary>Series A ke liye kya milestone dikhayenge?</summary><div class="a"><p>Base case: 3 cities mein ~400+ colonies, ~1.2 lakh users, ~₹12 lakh MRR (stretch: 1,000+ colonies, ₹40 lakh MRR), colony-level 40%+ adoption, DAU/MAU 35%+, RWA paid conversion 70%+, aur proof ki ek colony ~8–12 mahine mein CAC recover karti hai.</p></div></details>
+  <details><summary>Team mein kya strength hai?</summary><div class="a"><p>Badi engineering team pehle se hai aur RAG/AI systems banane ka hands-on experience hai, jo is product ka core differentiator hai. Seed se field operations, ad sales aur trust &amp; safety leaders hire karenge, plus RWA aur safety advisors.</p></div></details>
+  <details><summary>Exit kya hai?</summary><div class="a"><p>Do raste: (1) strategic acquisition by a large consumer internet, telecom, fintech ya quick-commerce company jise hyperlocal network chahiye; (2) long-term mein IPO, jaise Nextdoor ka listing. Indian internet companies (Justdial, Info Edge, Zomato) ka listing track record dikhata hai ki yeh path real hai.</p></div></details>
+  <details><summary>Sabse bada risk kya hai?</summary><div class="a"><p>Adoption: kya residents roz app kholenge. Isliye hum RWA ke official kaam (maintenance, notices) ko anchor banate hain aur pehle 10 colonies ke pilot mein DAU/MAU aur 30-day adoption ko hi main metric rakhte hain. Agar pilot mein yeh numbers nahi aate, toh scale karne se pehle product theek karenge. Baaki risks Section 16 mein.</p></div></details>
+
+  <div class="faqcat">Global expansion</div>
+  <details><summary>Kya Padosi India ke bahar bhi chal sakta hai?</summary><div class="a"><p>Haan. Jin deshon mein log ghani aabadi mein rehte hain, resident associations hain, service workers par nirbhar hain aur colony ki baat WhatsApp par hoti hai (UAE, Indonesia, Philippines, Nigeria, Brazil), wahan yahi problem hai aur koi bada solution nahi. Nextdoor sirf developed markets mein hai.</p></div></details>
+  <details><summary>India ke bahar kab jaayenge?</summary><div class="a"><p>Year 4–5 mein, jab India mein unit economics prove ho jaaye aur company break-even ke kareeb ho. Pehle UAE, Saudi Arabia (bada Indian diaspora), Bangladesh, Sri Lanka, Nepal. Phir Southeast Asia, phir Africa aur Latin America. Detail Section 15 mein.</p></div></details>
+  <details><summary>"Padosi" naam bahar kaise chalega?</summary><div class="a"><p>Har desh mein local naam hoga jiska matlab "padosi" hi hai: Indonesia mein Tetangga, Philippines mein Kapitbahay, Arab deshon mein Jaar, Kenya mein Jirani, Brazil mein Vizinho. Upar ek global English parent brand. India mein Padosi hi rahega.</p></div></details>
+  <details><summary>Har desh ke liye app dobara banana padega?</summary><div class="a"><p>Nahi. Address hierarchy, language, payments, KYC, data storage aur features sab country-wise configuration se badalte hain, code wahi rehta hai. Yeh MVP mein hi design kar rahe hain. Naye desh mein localisation 1–2 mahine ka kaam hoga.</p></div></details>
+  <details><summary>Har desh ke data protection kanoon ka kya?</summary><div class="a"><p>Region-wise deployment: data usi region mein rahega jahan kanoon kehta hai (India DPDP, UAE PDPL, Indonesia PDP Law, Brazil LGPD, Nigeria NDPA, EU GDPR). Har desh mein launch se pehle local legal review hoga.</p></div></details>
+  <details><summary>Wahan local competitor ya local team ka kya?</summary><div class="a"><p>Har desh mein local Country GM aur local team hogi, product aur tech India se. Pehle 50-neighbourhood pilot, phir scale. Jahan local partner (telecom, bank, property developer) tez entry de sakta hai, wahan partnership ya joint venture.</p></div></details>
+</section>
+
+<footer class="foot">
+  Padosi · Business Plan v2 (global expansion added) · December 2026 · Confidential. Projections forward-looking estimates hain aur pilot data ke saath update honge.
+</footer>
+
+</div>
+</div>
+<!-- ===== pitch-deck ===== -->
+<div class="docview doc-pitch-deck" data-doc="pitch-deck">
+<main class="deck">
+<p class="hint">← → arrow keys se slides badlein · Ctrl+P se PDF (landscape)</p>
+
+<section class="slide title-slide" id="pitch-deck--s1">
+  <div class="kick">Seed Round · Confidential</div>
+  <h1>Padosi</h1>
+  <p class="sub">India's AI-powered neighbourhood network. Verified padosi, safety alerts, trusted local services aur RWA tools, ek app mein.</p>
+  <div class="grid3" style="max-width:720px">
+    <div class="stat"><div class="big">₹8 Cr</div><span>Seed ask</span></div>
+    <div class="stat"><div class="big">~400</div><span>Colonies by Month 12 (base case)</span></div>
+    <div class="stat"><div class="big">₹47 Cr</div><span>ARR, Month 36 (base case; stretch ₹180 Cr)</span></div>
+  </div>
+  <span class="no">01</span>
+</section>
+
+<section class="slide" id="pitch-deck--s2">
+  <div class="kick">Problem</div>
+  <h2>Colony life in India runs on chaos</h2>
+  <div class="grid3">
+    <div class="card"><h4>Residents</h4><p>Important messages dab jaate hain. Trusted plumber ya maid dhundhna mushkil. Bagal ki colony ka safety alert kabhi nahi milta. Fake forwards se panic.</p></div>
+    <div class="card"><h4>RWAs</h4><p>Maintenance Excel aur cash mein, 20–40% late payments. Complaints track nahi hote. Committee badle toh records gaayab.</p></div>
+    <div class="card"><h4>Local businesses</h4><p>Customers 1–2 km mein hain, par ads poore shehar mein jaate hain. Pamphlets ka result measure nahi hota.</p></div>
+  </div>
+  <span class="no">02</span>
+</section>
+
+<section class="slide" id="pitch-deck--s3">
+  <div class="kick">Today's reality</div>
+  <h2>3–10 WhatsApp groups per colony. None of them work.</h2>
+  <div class="vs">
+    <div class="card bad"><h4>WhatsApp group today</h4><ul>
+      <li>100+ messages a day, mostly forwards</li>
+      <li>"Plumber ka number kisi ke paas hai?" asked every month</li>
+      <li>No verification: anyone can be added</li>
+      <li>No payments, no tracking, no history for new residents</li>
+    </ul></div>
+    <div class="card good"><h4>Padosi</h4><ul>
+      <li>Structured: alerts, sawaal, sale, notices alag</li>
+      <li>AI answers from colony's own history</li>
+      <li>Verified residents only</li>
+      <li>Maintenance, bookings, complaints built in</li>
+    </ul></div>
+  </div>
+  <span class="no">03</span>
+</section>
+
+<section class="slide" id="pitch-deck--s4">
+  <div class="kick">Solution</div>
+  <h2>A verified network for every colony, in four layers</h2>
+  <div class="layers">
+    <div class="card"><h4>Community</h4><p>Feed, moderated safety alerts + SOS, Colony Status; later events, polls, marketplace</p></div>
+    <div class="card"><h4>Services</h4><p>Padosi-verified workers, reviews, Worker Pass; later protected booking, local shops</p></div>
+    <div class="card"><h4>AI (Phase 3)</h4><p>Colony assistant, daily summary, fake-news labels, translate</p></div>
+    <div class="card"><h4>RWA tools</h4><p>Notices, maintenance collection, complaints now; voting, records later</p></div>
+  </div>
+  <p class="foot-note">Free for residents. Hindi-first, voice-enabled. Works in gated societies and open colonies.</p>
+  <span class="no">04</span>
+</section>
+
+<section class="slide" id="pitch-deck--s5">
+  <div class="kick">Product · Lean v1 in ~3 months</div>
+  <h2>What ships first</h2>
+  <div class="grid3">
+    <div class="card"><h4>RWA notices + complaints</h4><p>Notices with read tracking; complaints with escalation and photo proof.</p></div>
+    <div class="card"><h4>Maintenance payments</h4><p>Bills, UPI, receipts, ledger. The revenue wedge we prove first.</p></div>
+    <div class="card"><h4>Verified services</h4><p>"23 padosi use this electrician." KYC + neighbour reviews, voice + Hindi.</p></div>
+    <div class="card"><h4>Safety alerts + SOS</h4><p>Moderated crime alerts; utility and SOS go instantly.</p></div>
+    <div class="card"><h4>Colony Status</h4><p>"Light kab aayegi?" answered in one tap. The daily-open reason.</p></div>
+    <div class="card"><h4>Verified residents</h4><p>RWA approval, document or 2-neighbour vouch. Works with or without an RWA.</p></div>
+  </div>
+  <p class="foot-note">Inside the pilot (Month 5–6) four experiments test daily habit and virality: Ghar ka Manager (helper attendance), Gaadi Hatao (vehicle QR), Worker Pass, WhatsApp share cards. Each has a success metric and a kill rule. AI, marketplace and ads follow only after the pilot gates pass.</p>
+  <span class="no">05</span>
+</section>
+<section class="slide" id="pitch-deck--s6">
+  <div class="kick">AI moat · Phase 3, after the pilot gates</div>
+  <h2>Every colony gets its own memory</h2>
+  <div class="grid2">
+    <div>
+      <p>Posts, reviews, notices, complaints and bylaws feed a <strong>private RAG index per colony</strong>. It gets deeper every month.</p>
+      <ul>
+        <li><strong>ChatGPT doesn't know</strong> which plumber is good in Sector 21. Only verified neighbours create that data, and it lives on Padosi.</li>
+        <li><strong>Compounding:</strong> a colony with 2 years of history won't switch.</li>
+        <li><strong>Private by design:</strong> isolated index per colony, PII stripped.</li>
+      </ul>
+    </div>
+    <div class="card"><h4>Cost</h4><p>₹1.5–3 per active user per month for AI, against ₹8–15 ad revenue per active user at maturity. Small models for summaries, large models only for complex questions.</p></div>
+  </div>
+  <span class="no">06</span>
+</section>
+
+<section class="slide" id="pitch-deck--s7">
+  <div class="kick">Why now</div>
+  <h2>Five shifts make this possible today</h2>
+  <div class="grid3">
+    <div class="card"><h4>UPI everywhere</h4><p>Maintenance, bookings and ads can be paid in one tap.</p></div>
+    <div class="card"><h4>Smartphones in every home</h4><p>Including buzurg residents and service workers.</p></div>
+    <div class="card"><h4>WhatsApp fatigue</h4><p>Groups have grown too big to be useful.</p></div>
+    <div class="card"><h4>LLM costs falling</h4><p>Per-colony AI is now affordable at ad-supported prices.</p></div>
+    <div class="card"><h4>Open colonies unserved</h4><p>Existing apps focus on gated-society security.</p></div>
+    <div class="card"><h4>DPDP Act 2023</h4><p>Clear privacy rules reward a verified, compliant platform.</p></div>
+  </div>
+  <span class="no">07</span>
+</section>
+
+<section class="slide" id="pitch-deck--s8">
+  <div class="kick">Market</div>
+  <h2>Three markets meet at the colony</h2>
+  <div class="funnel">
+    <div><span>TAM: local ads + home services + society software, urban India</span><b>~₹70,000 Cr</b></div>
+    <div><span>SAM: top 20 cities</span><b>~₹12,000 Cr</b></div>
+    <div><span>Bottom-up, Year 5: ~20,000 colonies × ₹78,000/year (planning number)</span><b>~₹150 Cr</b></div>
+  </div>
+  <p class="foot-note">TAM is a sum of three adjacent markets and overstates what Padosi can capture; use the bottom-up number. All figures are estimates from public sources, to be validated (RedSeer, KPMG, RWA registries) and replaced by pilot data.</p>
+  <span class="no">08</span>
+</section>
+
+<section class="slide" id="pitch-deck--s9">
+  <div class="kick">Business model</div>
+  <h2>Residents free. Four paying sides.</h2>
+  <div class="tbl"><table>
+    <tr><th>Stream</th><th>Who pays</th><th>Pricing</th><th class="n">Yr 3 share</th></tr>
+    <tr><td><strong>RWA SaaS + maintenance-payment fee</strong> (proved first)</td><td>Society committees</td><td>Free · ₹2,000 · ₹5,000/month; ₹5–10 per flat payment fee</td><td class="n hl">40%</td></tr>
+    <tr><td><strong>Worker subscription / lead fee</strong></td><td>Workers</td><td>₹199–499/month or ₹20–50 per lead; 5–8% on app-protected payments</td><td class="n hl">25%</td></tr>
+    <tr><td><strong>Hyperlocal ads</strong> (after 100+ colonies)</td><td>Shops, clinics, coaching</td><td>Packages ₹1,500–10,000/month (cluster packs)</td><td class="n hl">25%</td></tr>
+    <tr><td><strong>Listings + Plus</strong></td><td>Workers, shops, power users</td><td>₹49–1,999/month</td><td class="n hl">10%</td></tr>
+  </table></div>
+  <p class="foot-note" style="margin-top:14px">Workers stay on-app for payment protection, guarantee, insurance, Worker Pass and income history, so we do not rely on commission alone. Upside streams not in the base case: Family Care for NRI children (₹299–499/month), tenant verification, group deals and AMC commission, welcome-kit partner leads. They are assumptions until the pilot validates them. Free periods are short (3 months) and tied to a signed paid conversion.</p>
+  <span class="no">09</span>
+</section>
+
+<section class="slide" id="pitch-deck--s10">
+  <div class="kick">Unit economics · mature colony</div>
+  <h2>One mature colony pays back in 8–12 months</h2>
+  <div class="grid3">
+    <div class="stat"><div class="big">₹6,500</div><span>Revenue per colony per month, base case (400 households, 60% on app); stretch ₹10,000</span></div>
+    <div class="stat"><div class="big">80%</div><span>Contribution margin after AI, infra, payments, support</span></div>
+    <div class="stat"><div class="big">₹40–60k</div><span>Planning CAC per colony (field salary, travel, RWA meetings, camp)</span></div>
+  </div>
+  <p class="foot-note" style="margin-top:22px">Premium projects can reach ₹25,000–1 lakh/month. New colonies pay back in 14–18 months. All figures are model assumptions, to be replaced by data from the first 10 pilot colonies.</p>
+  <span class="no">10</span>
+</section>
+
+<section class="slide" id="pitch-deck--s11">
+  <div class="kick">Go-to-market</div>
+  <h2>We onboard whole colonies, not single users</h2>
+  <div class="grid2">
+    <div>
+      <ul>
+        <li><strong>Entry via RWA:</strong> 15-min demo, 3 months Pro free under a signed agreement that converts to paid, we migrate their data.</li>
+        <li><strong>Launch weekend:</strong> official announcement + "Padosi Camp" in the clubhouse.</li>
+        <li><strong>Supply first:</strong> top 20 recommended workers onboarded in week one.</li>
+        <li><strong>Growth loop:</strong> area-level safety alerts reach neighbouring colonies.</li>
+      </ul>
+    </div>
+    <div class="card"><h4>Clusters in 3 cities</h4><p>Gurgaon, Noida, Pune. 5–8 adjacent sectors per city, saturated before moving on. Validate first: 30–50 RWA interviews, then a 10-colony pilot. Scale only if gates pass (40%+ adoption, 70%+ paid conversion, CAC under ₹60k). Base case ~400 colonies by Month 12.</p></div>
+  </div>
+  <span class="no">11</span>
+</section>
+
+<section class="slide" id="pitch-deck--s12">
+  <div class="kick">Competition</div>
+  <h2>Nobody owns the open colony</h2>
+  <div class="tbl"><table>
+    <tr><th></th><th>Open colonies</th><th>Verified community</th><th>Local services</th><th>RWA tools</th><th>AI memory</th></tr>
+    <tr><td><strong>WhatsApp groups</strong></td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+    <tr><td><strong>MyGate</strong></td><td>No</td><td>Partial</td><td>Partial</td><td>Yes</td><td>No</td></tr>
+    <tr><td><strong>NoBroker Hood / ADDA</strong></td><td>No</td><td>Partial</td><td>Partial</td><td>Yes</td><td>No</td></tr>
+    <tr><td><strong>Urban Company</strong></td><td>n/a</td><td>No</td><td>Yes</td><td>No</td><td>No</td></tr>
+    <tr><td><strong>Nextdoor</strong></td><td>Not in India</td><td>Yes</td><td>Partial</td><td>No</td><td>No</td></tr>
+    <tr><td><strong class="hl">Padosi</strong></td><td class="hl">Yes</td><td class="hl">Yes</td><td class="hl">Yes</td><td class="hl">Yes</td><td class="hl">Yes</td></tr>
+  </table></div>
+  <p class="foot-note" style="margin-top:14px">Defence if MyGate adds community: open colonies and mohallas (no guard-and-gate), trusted worker data and reviews, RWA payment lock-in, colony AI memory. We will measure this in the pilot.</p>
+  <span class="no">12</span>
+</section>
+
+<section class="slide" id="pitch-deck--s13">
+  <div class="kick">Global vision</div>
+  <h2>Built in India, for the world's neighbourhoods</h2>
+  <div class="grid2">
+    <div class="tbl"><table>
+      <tr><th>When</th><th>Where</th></tr>
+      <tr><td>Year 1–3</td><td>India, 20 cities</td></tr>
+      <tr><td>Year 4–5</td><td>UAE, Saudi Arabia, Bangladesh, Sri Lanka, Nepal</td></tr>
+      <tr><td>Year 5–6</td><td>Indonesia, Philippines, Vietnam, Malaysia</td></tr>
+      <tr><td>Year 6–7</td><td>Nigeria, Kenya, Brazil, Mexico</td></tr>
+    </table></div>
+    <div>
+      <p>Local brands that all mean "neighbour": <strong>Tetangga</strong> (Indonesia), <strong>Kapitbahay</strong> (Philippines), <strong>Jaar</strong> (Gulf), <strong>Jirani</strong> (Kenya), <strong>Vizinho</strong> (Brazil).</p>
+      <p>Multi-language, multi-currency, country-configurable architecture from the MVP. Year 7 aim: 10+ countries, 1 lakh+ neighbourhoods.</p>
+    </div>
+  </div>
+  <span class="no">13</span>
+</section>
+
+<section class="slide" id="pitch-deck--s14">
+  <div class="kick">Roadmap &amp; milestones</div>
+  <h2>Validate first, then scale: base case to 6,000 colonies</h2>
+  <div class="tbl"><table>
+    <tr><th>When</th><th>Product</th><th class="n">Colonies (base)</th><th class="n">Revenue (base)</th></tr>
+    <tr><td>Month 0–3</td><td>Validation: 30–50 RWA interviews; lean v1 (notices, complaints, maintenance payments, worker directory)</td><td class="n">10 signed</td><td class="n">—</td></tr>
+    <tr><td>Month 6</td><td>10-colony pilot, measure gates</td><td class="n">10–30</td><td class="n">₹0.1–0.3 L MRR</td></tr>
+    <tr><td>Month 12</td><td>If gates pass: protected booking, document vault</td><td class="n">~400</td><td class="n hl">~₹12 L MRR</td></tr>
+    <tr><td>Month 24</td><td>10 cities, regional languages</td><td class="n">2,500</td><td class="n hl">₹1.25 Cr MRR</td></tr>
+    <tr><td>Month 36</td><td>National scale</td><td class="n">6,000</td><td class="n hl">~₹47 Cr ARR</td></tr>
+  </table></div>
+  <p class="foot-note" style="margin-top:14px">Stretch case: 1,000 colonies at Month 12, 15,000 at Month 36, ₹180 Cr ARR. Pessimistic: 3,000 colonies, ₹16 Cr ARR. The seed is sized to survive the pessimistic case.</p>
+  <span class="no">14</span>
+</section>
+
+<section class="slide" id="pitch-deck--s15">
+  <div class="kick">Team</div>
+  <h2>Engineering depth, with RAG built in-house</h2>
+  <div class="grid3">
+    <div class="card"><h4>[Founder name], CEO</h4><p>[Background]</p></div>
+    <div class="card"><h4>[Founder name], CTO</h4><p>AI/RAG systems builder. [Background]</p></div>
+    <div class="card"><h4>[Founder name], CPO</h4><p>[Background]</p></div>
+  </div>
+  <p style="margin-top:18px">[Add names, past companies and proof of the engineering and RAG track record before sharing.] Phase 0 runs lean (8–10 people). <strong>Key hires with this round:</strong> Head of City Launch, Trust &amp; Safety lead (Head of Ad Sales after 100+ colonies). <strong>Advisors sought:</strong> RWA federation leader, ex-police officer, marketplace operator, privacy lawyer.</p>
+  <span class="no">15</span>
+</section>
+
+<section class="slide title-slide" id="pitch-deck--s16">
+  <div class="kick">The ask</div>
+  <h2>₹8 Cr seed · 15-month runway</h2>
+  <div class="ask-row">
+    <div class="tbl"><table>
+      <tr><th>Use of funds</th><th class="n">%</th></tr>
+      <tr><td>Product &amp; engineering</td><td class="n">45%</td></tr>
+      <tr><td>Field team (RWA + ad sales)</td><td class="n">20%</td></tr>
+      <tr><td>Marketing &amp; launch</td><td class="n">15%</td></tr>
+      <tr><td>AI &amp; infra</td><td class="n">7.5%</td></tr>
+      <tr><td>Legal, compliance, security</td><td class="n">5%</td></tr>
+      <tr><td>Contingency</td><td class="n">7.5%</td></tr>
+    </table></div>
+    <div>
+      <p><strong>Staged deployment. Milestones to Series A (base case):</strong></p>
+      <ul>
+        <li>Gates passed on 10 pilot colonies (40%+ adoption, 70%+ paid conversion, CAC under ₹60k)</li>
+        <li>~400 colonies across Gurgaon, Noida, Pune, ~1.2 lakh users, ~₹12 L MRR (stretch: 1,000 colonies, ₹40 L MRR)</li>
+        <li>DAU/MAU 30%+, 50%+ of worker jobs paid in-app</li>
+        <li>Proof that a colony recovers its CAC in 8–12 months</li>
+      </ul>
+    </div>
+  </div>
+  <span class="no">16</span>
+</section>
+
+
+</main>
+</div>
+<!-- ===== gtm-playbook ===== -->
+<div class="docview doc-gtm-playbook" data-doc="gtm-playbook">
+<div class="page">
+
+<header class="cover">
+  <div class="eyebrow">Field Team · Sales · Growth</div>
+  <h1>GTM &amp; RWA Playbook</h1>
+  <p class="lede">Colony kaise chunein, RWA ko kaise pitch karein, 14 din mein colony kaise launch karein, workers aur local dukaanon ko kaise jodein. Har step, har script, har checklist.</p>
+  <div class="meta"><span><b>Version</b> 1.0</span><span><b>Cities</b> Gurgaon, Noida, Pune</span><span><b>Owner</b> Head of City Launch</span><span><b>Updated</b> December 2026</span></div>
+  <div class="kpis">
+    <div class="kpi"><b>10–30</b><span>Colonies by Month 6 (pilot; stretch 200)</span></div>
+    <div class="kpi"><b>~400</b><span>Colonies by Month 12 (base; stretch 1,000)</span></div>
+    <div class="kpi"><b>40%</b><span>Households in 30 days</span></div>
+    <div class="kpi"><b>₹40–60k</b><span>Planning CAC per colony (target ≤ ₹60k)</span></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#gtm-playbook--goals">Goals &amp; Metrics</a></li>
+    <li><a href="#gtm-playbook--cities">City &amp; Cluster Selection</a></li>
+    <li><a href="#gtm-playbook--team">Team Structure &amp; Incentives</a></li>
+    <li><a href="#gtm-playbook--prospecting">Colony Prospecting</a></li>
+    <li><a href="#gtm-playbook--pitch">RWA Pitch &amp; Objections</a></li>
+    <li><a href="#gtm-playbook--offer">Offer &amp; Agreement</a></li>
+    <li><a href="#gtm-playbook--launch">14-Day Launch Playbook</a></li>
+    <li><a href="#gtm-playbook--camp">Onboarding Camp</a></li>
+    <li><a href="#gtm-playbook--templates">Message Templates</a></li>
+    <li><a href="#gtm-playbook--supply">Workers (Supply Side)</a></li>
+    <li><a href="#gtm-playbook--seeding">Content Seeding</a></li>
+    <li><a href="#gtm-playbook--activation">Resident Activation</a></li>
+    <li><a href="#gtm-playbook--open">Open Colonies (No RWA)</a></li>
+    <li><a href="#gtm-playbook--ads">Ad Sales Playbook</a></li>
+    <li><a href="#gtm-playbook--growth">Growth Loops</a></li>
+    <li><a href="#gtm-playbook--review">Weekly Review</a></li>
+    <li><a href="#gtm-playbook--rules">Do's, Don'ts &amp; Legal</a></li>
+  </ol>
+</nav>
+<div class="note" id="gtm-playbook--goal"><p>Hamara ek goal: har launched colony <strong>activated</strong> ho (30 din mein 40%+ households verified aur DAU/MAU 30%+) aur uski RWA Padosi ke liye paise de. <a href="product.html#phase-features--goal">Detail</a></p></div>
+
+<section id="gtm-playbook--goals">
+  <div class="secnum">01</div>
+  <h2>Goals &amp; North-Star Metrics</h2>
+  <p>Field team ka kaam sirf "app install karwana" nahi hai. Hamara kaam hai <strong>poori colony ko ek saath active karna</strong>. Ek colony tab "launched" maani jaati hai jab 30 din mein 40% households join kar lein aur RWA ka koi official kaam (notice ya maintenance) app par aa jaaye.</p>
+  <h3>North-star metric</h3>
+  <div class="note"><p><strong>Activated colonies:</strong> woh colonies jahan launch ke 30 din mein 40%+ households verified ho gaye hain aur DAU/MAU 30%+ hai.</p></div>
+  <h3>Phase 0: Validation (Month 0–3), pehle yeh karo, scale baad mein</h3>
+  <ul>
+    <li><strong>30–50 RWA president/secretary interviews:</strong> maintenance kaise collect hota hai, sabse bada dard, kitna dene ko taiyaar, kaun decide karta hai. Har interview ka tracker mein note.</li>
+    <li><strong>20–30 worker interviews:</strong> kya app ke through kaam lenge, kitni fee dena theek, off-app kyun jaate hain.</li>
+    <li><strong>10 RWAs ka signed pilot LOI</strong> (Section 06). Aur "₹1,000/month denge?" par kam se kam 30% haan.</li>
+  </ul>
+  <h3>Phase 1 targets (go/no-go gates ke saath)</h3>
+  <p>Neeche ke numbers <strong>base case</strong> hain. 200/1,000 colonies stretch case hai, aur sirf tab chalega jab gates pass hon.</p>
+  <div class="tbl"><table>
+    <tr><th>Metric</th><th class="n">Month 3</th><th class="n">Month 6</th><th class="n">Month 12</th></tr>
+    <tr><td>Colonies launched (total)</td><td class="n">10 (pilot)</td><td class="n">10–30</td><td class="n">~400</td></tr>
+    <tr><td>Activated colonies (40% in 30 days)</td><td class="n">7</td><td class="n">8–24</td><td class="n">~280</td></tr>
+    <tr><td>Verified users</td><td class="n">3,000</td><td class="n">3,000–9,000</td><td class="n">~1,20,000</td></tr>
+    <tr><td>Verified workers listed</td><td class="n">200</td><td class="n">200–600</td><td class="n">~8,000</td></tr>
+    <tr><td>Paying advertisers</td><td class="n">0</td><td class="n">0 (ads 100+ colonies ke baad)</td><td class="n">~100</td></tr>
+    <tr><td>CAC per colony</td><td class="n">measure karo</td><td class="n">≤ ₹60,000</td><td class="n">≤ ₹50,000</td></tr>
+  </table></div>
+  <div class="note"><p><strong>Scale karne se pehle gates (Month 6):</strong> paanchon pilot gates <a href="product.html#phase-features--gates">Phase gates</a> mein hain. Koi gate fail ho toh hiring/spend rok kar pehle fix karo.</p></div>
+  <h3>Har colony ke health metrics</h3>
+  <ul>
+    <li><strong>Day 7 adoption:</strong> 20%+ households joined</li>
+    <li><strong>Day 30 adoption:</strong> 40%+ households joined</li>
+    <li><strong>Weekly active households:</strong> 30%+ of total households</li>
+    <li><strong>Workers listed:</strong> 20+ verified workers in first week</li>
+    <li><strong>RWA usage:</strong> pehle 30 din mein kam se kam 2 official notices app se</li>
+  </ul>
+</section>
+
+<section id="gtm-playbook--cities">
+  <div class="secnum">02</div>
+  <h2>City &amp; Cluster Selection</h2>
+  <p>Hum shehar mein bikhre hue colonies nahi lete. Ek <strong>cluster</strong> (5–8 adjacent sectors ya localities, lagbhag 3–5 km ka area) chunte hain aur use saturate karte hain. Safety alerts aur marketplace density se hi kaam karte hain: bagal ki colony app par hogi tabhi area-level alert ka fayda dikhega.</p>
+  <h3>Cluster scoring (har criteria 1–5 score)</h3>
+  <div class="tbl"><table>
+    <tr><th>Criteria</th><th class="n">Weight</th><th>5 kab milta hai</th></tr>
+    <tr><td>Colony density (colonies per sq km)</td><td class="n">20%</td><td>3 km ke andar 40+ colonies/societies</td></tr>
+    <tr><td>Active RWAs</td><td class="n">20%</td><td>Zyadatar colonies mein registered, regularly meet karne wali RWA</td></tr>
+    <tr><td>Household income / smartphone + UPI use</td><td class="n">15%</td><td>Middle aur upper-middle class, UPI common</td></tr>
+    <tr><td>Local business density</td><td class="n">15%</td><td>Har sector mein market, clinics, coaching, salons</td></tr>
+    <tr><td>Safety concern level</td><td class="n">10%</td><td>Recent news / RWA mein chori, snatching ki baat</td></tr>
+    <tr><td>Existing app penetration (MyGate etc.)</td><td class="n">10%</td><td>Kam penetration ya sirf gated societies mein</td></tr>
+    <tr><td>Hamara warm network (referrals)</td><td class="n">10%</td><td>Team/investors ke jaan-pehchaan wale RWA members</td></tr>
+  </table></div>
+  <p>Weighted score 3.5+ wale clusters hi Phase 1 mein lenge.</p>
+  <h3>Candidate clusters (validate karna baaki)</h3>
+  <div class="note warn"><p>Neeche ke areas sirf shuruaati candidates hain. City lead ko pehle 2 hafte mein ground visit karke scoring table bharni hai, uske baad hi final clusters lock honge.</p></div>
+  <div class="grid3">
+    <div class="card"><h4>Gurgaon</h4><ul><li>Sectors 45–57 (Golf Course Road ke aas-paas)</li><li>South City / Sushant Lok belt</li><li>DLF Phase 1–5</li><li>Sohna Road sectors</li></ul></div>
+    <div class="card"><h4>Noida</h4><ul><li>Sectors 15–62 ka purana belt (plotted colonies)</li><li>Sector 50, 51, 52 cluster</li><li>Noida Extension (high-rise societies)</li><li>Sector 76–79 societies</li></ul></div>
+    <div class="card"><h4>Pune</h4><ul><li>Baner / Balewadi / Aundh</li><li>Kharadi / Viman Nagar</li><li>Hinjewadi Phase 1–2</li><li>Kothrud</li></ul></div>
+  </div>
+  <h3>Rule: ek waqt mein kitne clusters</h3>
+  <ul>
+    <li>Har city mein pehle 2 clusters. Jab dono mein 60%+ target colonies launch ho jaayein, tab teesra cluster kholo.</li>
+    <li>Pilot (Month 4–6): sirf Gurgaon, 10 colonies, ek cluster. Playbook yahin test hoga.</li>
+  </ul>
+</section>
+
+<section id="gtm-playbook--team">
+  <div class="secnum">03</div>
+  <h2>Team Structure &amp; Incentives</h2>
+  <h3>Har city ki team (Month 6 tak)</h3>
+  <div class="tbl"><table>
+    <tr><th>Role</th><th class="n">Log</th><th>Kaam</th><th>Weekly target</th></tr>
+    <tr><td><strong>City Lead</strong></td><td class="n">1</td><td>Cluster planning, RWA federations se rishta, team hiring, weekly review</td><td>City-level colony aur CAC target</td></tr>
+    <tr><td><strong>Launch Associate</strong></td><td class="n">3–4</td><td>RWA meetings, demo, 14-day launch, onboarding camps</td><td>4 RWA meetings, 2 colonies signed, 2 launches running</td></tr>
+    <tr><td><strong>Supply Associate</strong></td><td class="n">1</td><td>Workers onboard, KYC, worker training</td><td>60 workers verified</td></tr>
+    <tr><td><strong>Ad Sales Executive</strong></td><td class="n">1–2 (100+ colonies ke baad)</td><td>Local dukaan, clinic, coaching ko ads bechna</td><td>25 shop visits, 6 new paying advertisers</td></tr>
+    <tr><td><strong>Community Support</strong></td><td class="n">1</td><td>WhatsApp/phone support, RWA admin training, moderation escalation</td><td>Response time &lt; 2 ghante</td></tr>
+  </table></div>
+  <h3>Incentive structure</h3>
+  <p>Fixed salary + monthly incentive. Incentive sirf <strong>activated</strong> colony par, sirf sign hone par nahi. Isse team quality par focus karti hai.</p>
+  <div class="tbl"><table>
+    <tr><th>Role</th><th>Incentive kis par</th><th>Amount (indicative)</th></tr>
+    <tr><td>Launch Associate</td><td>Har activated colony (30 din mein 40%+)</td><td>₹2,000 per colony; 60%+ adoption par ₹3,000</td></tr>
+    <tr><td>Launch Associate</td><td>Colony 90 din baad bhi DAU/MAU 30%+</td><td>₹1,000 retention bonus</td></tr>
+    <tr><td>Supply Associate</td><td>Verified worker jisne 30 din mein 3+ jobs/leads li</td><td>₹100 per worker</td></tr>
+    <tr><td>Ad Sales Executive</td><td>Pehle mahine ka ad revenue + renewal</td><td>10% of first month, 5% of month 2–3 renewals</td></tr>
+    <tr><td>City Lead</td><td>City targets (colonies, CAC, revenue)</td><td>Quarterly bonus, 15–25% of quarterly fixed</td></tr>
+  </table></div>
+  <p>Amounts indicative hain; HR aur finance final karenge. Rule same rahega: paisa result par, activity par nahi.</p>
+</section>
+
+<section id="gtm-playbook--prospecting">
+  <div class="secnum">04</div>
+  <h2>Colony Prospecting</h2>
+  <h3>Lead sources (priority order)</h3>
+  <ol>
+    <li><strong>Warm intros:</strong> team, investors, existing users ke RWA contacts. Conversion sabse zyada.</li>
+    <li><strong>RWA federations:</strong> city-level bodies (jaise Gurgaon/Noida ki federation of RWAs). Ek meeting se 20–50 RWA contacts.</li>
+    <li><strong>Inbound:</strong> app mein "Apni colony laayein" form, website, social media.</li>
+    <li><strong>Area referrals:</strong> launched colony ki RWA se bagal ki colonies ka intro (har launch ke baad zaroor maangein).</li>
+    <li><strong>Cold walk-in:</strong> society office, maintenance office, guard cabin se RWA office ka time aur number.</li>
+    <li><strong>Public lists:</strong> registrar of societies, municipal ward lists, Google Maps se colony list (sirf naam aur address; personal data scrape nahi karna).</li>
+  </ol>
+  <h3>RWA tracker (CRM) mein har colony ki entry</h3>
+  <div class="tbl"><table>
+    <tr><th>Field</th><th>Example</th></tr>
+    <tr><td>Colony / society naam, cluster</td><td>Sector 56 A-Block, Gurgaon Cluster 1</td></tr>
+    <tr><td>Type</td><td>Plotted colony / gated society / builder floor / mixed</td></tr>
+    <tr><td>Households (approx.)</td><td>420</td></tr>
+    <tr><td>RWA status</td><td>Registered, active, last elections 2025</td></tr>
+    <tr><td>Decision makers</td><td>President, Secretary, Treasurer (role only, number tabhi jab unhone khud diya)</td></tr>
+    <tr><td>Current tools</td><td>3 WhatsApp groups, Excel, MyGate (sirf gate)</td></tr>
+    <tr><td>Pain points heard</td><td>Late maintenance, paani ki complaints, chori</td></tr>
+    <tr><td>Stage</td><td>Lead → Meeting set → Demo done → Signed → Launching → Launched → Activated</td></tr>
+  </table></div>
+  <h3>Prioritisation</h3>
+  <ul>
+    <li><strong>A priority:</strong> 200+ households, active RWA, warm intro, cluster ke beech mein. Pehle inhe.</li>
+    <li><strong>B priority:</strong> active RWA, koi intro nahi, ya 100–200 households.</li>
+    <li><strong>C priority:</strong> RWA inactive ya jhagda chal raha hai. Inke liye "Founding Padosi" route (Section 13).</li>
+  </ul>
+  <p>Ek associate ke pipeline mein hamesha 15+ A/B leads hone chahiye.</p>
+</section>
+
+<section id="gtm-playbook--pitch">
+  <div class="secnum">05</div>
+  <h2>RWA Pitch &amp; Objection Handling</h2>
+  <h3>Meeting se pehle (prep checklist)</h3>
+  <ul class="checklist">
+    <li>Colony ke baare mein 3 baatein pata karo: households, kaunsi problem sabse zyada (maintenance, safety, paani), abhi kaunse tools use hote hain.</li>
+    <li>Demo phone mein us colony ka naam daal kar sample colony bana lo (sample notices, sample workers, ek sample alert).</li>
+    <li>Bagal ki launched colony ka naam aur uska ek result ready rakho ("Sector 55 mein 3 hafte mein 52% ghar jud gaye").</li>
+    <li>Leave-behind: 1-page Hindi brochure, offer letter, data migration form.</li>
+    <li>Meeting ideally President + Secretary + Treasurer teeno ke saath. Sirf ek ho toh committee meeting mein 10 minute ka slot maango.</li>
+  </ul>
+
+  <h3>15-minute demo flow</h3>
+  <div class="tbl"><table>
+    <tr><th>Minute</th><th>Kya karna hai</th><th>Goal</th></tr>
+    <tr><td>0–2</td><td>Introduction, unki problem poochho ("Aapko sabse zyada pareshani kis cheez mein hoti hai?")</td><td>Unki problem unke shabdon mein sunna</td></tr>
+    <tr><td>2–5</td><td>Unki problem ke hisaab se pehla feature dikhao: maintenance collection ya notice board "padha/nahi padha"</td><td>"Yeh toh hamara kaam aasaan karega"</td></tr>
+    <tr><td>5–8</td><td>Safety alert + SOS demo, area-level alert ka example</td><td>Emotional value</td></tr>
+    <tr><td>8–10</td><td>Verified workers + Padosi AI: "Is colony mein achha electrician kaun hai?"</td><td>Residents ke liye value</td></tr>
+    <tr><td>10–12</td><td>Offer: Pro 3 mahine free (signed agreement, trial ke baad paid), data migration hum karenge, camp hum lagayenge</td><td>Rukawat hatana</td></tr>
+    <tr><td>12–15</td><td>Sawaal, next step: launch date aur announcement ki date fix karo</td><td>Commitment</td></tr>
+  </table></div>
+
+  <h3>Pitch script (Hindi)</h3>
+  <div class="script">
+    <p><span class="who">Associate</span>Namaste sir, main [naam], Padosi se. Aapne time diya, shukriya. Shuru karne se pehle ek sawaal: abhi colony chalane mein sabse zyada sar-dard kis cheez ka hai? Maintenance collection, complaints, ya kuch aur?</p>
+    <p><span class="who">RWA</span>Maintenance. Aadhe log time par dete hi nahi.</p>
+    <p><span class="who">Associate</span>Samajh sakta hoon. Main aapko dikhata hoon ki Padosi mein yeh kaise hota hai. Har mahine har flat ko apne-aap bill jaata hai, resident ek tap mein UPI se bhar deta hai, paisa seedha society ke account mein jaata hai, aur receipt apne-aap ban jaati hai. Jo nahi bharta, use app khud reminder bhejta hai. Treasurer ko bas ek list dekhni hoti hai.</p>
+    <p><span class="who">Associate</span>Doosri cheez: notices. Abhi WhatsApp group mein notice daalte hain, 100 messages ke neeche dab jaata hai. Yahan notice alag tab mein pinned rehta hai aur aapko dikhta hai ki kitne logon ne padha. Jinhone nahi padha, unhe reminder jaata hai.</p>
+    <p><span class="who">Associate</span>Aur residents ke liye: koi chori ya snatching ho toh ek button se alert, jo aapki colony ke saath bagal ki colonies ko bhi jaata hai. Plumber, electrician, maid, sab verified, aur yeh bhi dikhta hai ki colony ke kitne logon ne unse kaam karwaya.</p>
+    <p><span class="who">Associate</span>Residents ke liye app hamesha free hai. RWA ke liye Pro plan 3 mahine bilkul free hai, uske baad aap decide karein. Aapka resident list, maintenance ka record, sab hamari team khud app mein daalegi. Aur launch ke weekend par hum clubhouse mein camp lagayenge, buzurgon ka phone hum khud set karenge.</p>
+    <p><span class="who">Associate</span>Bagal mein Sector 55 ne pichhle mahine shuru kiya, 3 hafte mein aadhe se zyada ghar jud gaye. Kya hum agle hafte aapke group mein announcement aur uske baad wale weekend par camp rakh sakte hain?</p>
+  </div>
+
+  <h3>Objection handling</h3>
+  <div class="tbl"><table>
+    <tr><th>Objection</th><th>Jawab</th></tr>
+    <tr><td><strong>"WhatsApp group hai na, kaafi hai."</strong></td><td>"WhatsApp group chalta rahega, hum use band nahi karwa rahe. Lekin maintenance, notice ka record, complaint tracking, verified workers, yeh WhatsApp mein nahi hota. Padosi colony ka official record hai, WhatsApp baat-cheet ke liye."</td></tr>
+    <tr><td><strong>"Hamara data safe hai?"</strong></td><td>"Data India mein rehta hai, encrypted. Phone number aur flat number kisi ko public nahi dikhta. Hum data kisi ko bechte nahi, yeh hamari privacy policy mein likha hai aur DPDP kanoon ke under binding hai. Aap jab chahein data delete karwa sakte hain."</td></tr>
+    <tr><td><strong>"Paisa kitna lagega? Baad mein charge karoge?"</strong></td><td>"Residents ke liye hamesha free. RWA ke liye Basic plan hamesha free. Pro 3 mahine free, uske baad ₹2,000 mahina (ya maintenance payment par ₹5–10 per flat fee), agar aapko faayda dikhe toh. Na lena ho toh Basic par wapas aa jaaiye, data wahi rahega."</td></tr>
+    <tr><td><strong>"Hamare paas MyGate hai."</strong></td><td>"MyGate gate aur visitors ke liye bahut achha hai, use chalne dijiye. Padosi gate ka kaam nahi karta, yeh padosiyon ke beech community, safety alerts, workers aur maintenance ke liye hai. Dono saath chalte hain."</td></tr>
+    <tr><td><strong>"Buzurg log app nahi chala payenge."</strong></td><td>"App poora Hindi mein hai, bol kar bhi post kar sakte hain. Camp mein hamari team khud unka phone set karegi. Ghar ka koi bachcha unka account 'helper' ki tarah bhi chala sakta hai."</td></tr>
+    <tr><td><strong>"Committee mein sab agree nahi karenge." (politics)</strong></td><td>"Bilkul, isliye main poori committee ke saamne 10 minute demo dena chahunga. Aap ek trial colony ki tarah 1 mahine chala kar dekhiye, phir committee decide kare." (Kabhi kisi ek group ka side mat lo.)</td></tr>
+    <tr><td><strong>"Pehle bhi apps aaye, koi use nahi karta."</strong></td><td>"Isliye hum sirf app nahi dete, launch khud karte hain: announcement, camp, data migration, workers list. 30 din mein 40% ghar nahi jude toh hum aapke saath baith kar dekhenge kya badalna hai."</td></tr>
+    <tr><td><strong>"Log galat alerts aur afwaah failayenge."</strong></td><td>"Sirf verified residents hi post kar sakte hain, naam ke saath. Alert 3 padosi confirm karein tabhi 'Verified' banta hai. AI purane fake forwards pakad leta hai. Aur RWA ke moderators bhi honge."</td></tr>
+    <tr><td><strong>"Tenants ko bhi add karna padega?"</strong></td><td>"Aap decide kariye. Tenants feed, alerts aur services use kar sakte hain. Official voting aur maintenance mein owner/tenant rules aap set kar sakte hain."</td></tr>
+    <tr><td><strong>"Isme ads aayenge toh residents naraz honge."</strong></td><td>"Ads bahut kam hain, aur sirf aas-paas ki dukaanon ke, jaise local medical ya tuition. Safety alerts aur notices mein kabhi ad nahi aata."</td></tr>
+    <tr><td><strong>"Hamare paas accounting software pehle se hai."</strong></td><td>"Accha hai. Hum year-end export dete hain jo aapke CA ke kaam aayega. Agar aap chahein toh sirf notices, complaints aur community ke liye Padosi use kariye, maintenance purane system mein."</td></tr>
+    <tr><td><strong>"Aap kaun ho, kal band ho gaye toh?"</strong></td><td>"Hum funded company hain, Gurgaon/Noida/Pune mein team hai. Aapka saara data aap kabhi bhi Excel/PDF mein download kar sakte hain, isliye aap kabhi phanse nahi rahenge."</td></tr>
+    <tr><td><strong>"Abhi time nahi hai, elections/festival ke baad."</strong></td><td>"Bilkul. Main aapke liye launch ki ek date block kar deta hoon. Tab tak kya main sirf notice board aur workers list set kar doon? Usme aapka koi kaam nahi lagega."</td></tr>
+    <tr><td><strong>"Workers verify kaun karega? Kuch hua toh zimmedari?"</strong></td><td>"Verified badge ke liye Aadhaar KYC aur police verification partner ke through hota hai. App se book kiye kaam par 7 din ki guarantee hai. Shikayat par worker turant suspend hota hai."</td></tr>
+  </table></div>
+  <p>Jo objection is list mein nahi hai, use tracker mein likho. Har hafte review mein naye objections aur best jawab is table mein jodte hain.</p>
+</section>
+
+<section id="gtm-playbook--offer">
+  <div class="secnum">06</div>
+  <h2>Offer &amp; Agreement</h2>
+  <div class="grid2">
+    <div class="card"><h4>RWA ko kya milta hai</h4><ul>
+      <li>Pro plan 3 mahine free (uske baad ₹2,000/month ya maintenance-payment fee; ya Basic free par wapas)</li>
+      <li>Resident list, maintenance records, notices ka data migration hamari team karegi</li>
+      <li>Launch weekend par onboarding camp</li>
+      <li>QR posters, standee, flyers (hamari taraf se)</li>
+      <li>2 committee members ki admin training</li>
+      <li>Dedicated support number</li>
+    </ul></div>
+    <div class="card"><h4>RWA kya karti hai</h4><ul>
+      <li>Official WhatsApp group mein announcement (hamara template)</li>
+      <li>Notice board par poster lagane ki permission</li>
+      <li>Camp ke liye clubhouse/common area</li>
+      <li>Residents ki verification approve karna (ya hum address proof se karein)</li>
+      <li>Pehle 30 din mein kam se kam 2 official notices app se bhejna</li>
+    </ul></div>
+  </div>
+  <h3>Agreement (1-page Letter of Intent)</h3>
+  <ul>
+    <li>Pilot period: 3 mahine, koi charge nahi, koi lock-in nahi. Trial ke baad RWA Pro plan (₹2,000/month) ya maintenance-payment fee choose karti hai, ya Basic free par rehti hai. Yeh choice LOI mein likhit hoti hai.</li>
+    <li>RWA kabhi bhi apna data export ya delete karwa sakti hai.</li>
+    <li>Padosi resident data kisi third party ko nahi bechega.</li>
+    <li>RWA ki taraf se sign: President ya Secretary (committee resolution ho toh behtar).</li>
+  </ul>
+  <h3>Data migration form</h3>
+  <div class="tbl"><table>
+    <tr><th>Data</th><th>Format</th><th>Consent rule</th></tr>
+    <tr><td>Flat/house list (number, block, owner/tenant)</td><td>Excel / photo of register</td><td>RWA ka record, sirf structure ke liye</td></tr>
+    <tr><td>Resident naam + phone</td><td>Excel</td><td>Sirf invite SMS ke liye. Resident ka account tabhi banega jab woh khud OTP se join kare. Join na kare toh 60 din mein number delete.</td></tr>
+    <tr><td>Maintenance amount per flat, pending dues</td><td>Excel</td><td>Sirf RWA admin aur us flat ka resident dekh sakta hai</td></tr>
+    <tr><td>Purane notices, bylaws, AGM minutes</td><td>PDF / photo</td><td>Residents ke liye document vault mein</td></tr>
+    <tr><td>RWA ke vendors aur trusted workers</td><td>List</td><td>Worker ka consent lekar hi directory mein</td></tr>
+  </table></div>
+  <div class="note danger"><p>Resident list sirf RWA se lo, written consent (LOI) ke saath. Kisi resident ka number kisi aur source se kabhi mat lo, aur kabhi bina join kiye profile mat banao.</p></div>
+</section>
+
+<section id="gtm-playbook--launch">
+  <div class="secnum">07</div>
+  <h2>14-Day Colony Launch Playbook</h2>
+  <p>LOI sign hone ke din ko <strong>Day 0</strong> maano. Launch Associate is table ko har colony ke liye follow karta hai aur tracker mein har din tick karta hai.</p>
+  <div class="tbl"><table>
+    <tr><th>Day</th><th>Kaam</th><th>Owner</th><th>Done kab maana jaaye</th></tr>
+    <tr><td>0</td><td>LOI sign, launch date + camp date fix, RWA WhatsApp group ke admin ka contact</td><td>Launch Associate</td><td>Tracker mein "Signed"</td></tr>
+    <tr><td>1–2</td><td>Data migration: flat list, maintenance records, notices, bylaws upload</td><td>Launch Associate + Ops</td><td>Colony app mein ready, RWA admin ne check kiya</td></tr>
+    <tr><td>2–3</td><td>2 RWA admins ka account, 30-minute admin training</td><td>Launch Associate</td><td>Admin ne khud ek test notice bheja</td></tr>
+    <tr><td>2–5</td><td>Top 20 workers ko onboard aur KYC (Section 10)</td><td>Supply Associate</td><td>20 workers listed, 10+ verified</td></tr>
+    <tr><td>3–4</td><td>Content seeding: welcome post, notices, first poll, local info (Section 11)</td><td>Launch Associate</td><td>Feed par 8–10 posts</td></tr>
+    <tr><td>4</td><td>Materials print + deliver: QR posters, standee, flyers</td><td>Ops</td><td>Posters lag gaye (gate, lift, notice board, clubhouse)</td></tr>
+    <tr><td>5</td><td>RWA ka WhatsApp announcement (template A), invite SMS sabhi residents ko</td><td>RWA + Launch Associate</td><td>Announcement gaya</td></tr>
+    <tr><td>5–6</td><td>Flyers har ghar ke darwaze par (guard/staff ke saath, RWA permission se)</td><td>Ops</td><td>Saare ghar cover</td></tr>
+    <tr><td>6–7</td><td><strong>Onboarding Camp #1</strong> (weekend, 10am–1pm + 5pm–8pm)</td><td>Launch Associate + 2 helpers</td><td>Target: 15–20% households joined</td></tr>
+    <tr><td>8</td><td>Reminder message (template B), RWA ka pehla official notice app se</td><td>RWA + Launch Associate</td><td>Notice read rate dikh raha hai</td></tr>
+    <tr><td>9–10</td><td>Block-wise follow-up: jin blocks mein adoption kam, wahan block volunteer pakdo</td><td>Launch Associate</td><td>Har block ka 1 volunteer</td></tr>
+    <tr><td>10</td><td>Pehla "win" share karo: koi worker booking, khoya-paaya mila, ya poll result</td><td>Launch Associate</td><td>WhatsApp group mein share hua</td></tr>
+    <tr><td>13–14</td><td><strong>Onboarding Camp #2</strong> + maintenance bill app se (agar cycle match kare)</td><td>Launch Associate</td><td>Target: 30% households</td></tr>
+    <tr><td>14</td><td>RWA ke saath 15-minute review: kya chal raha hai, kya nahi. Bagal ki colonies ke intro maango.</td><td>Launch Associate</td><td>2+ referrals, colony status "Launched"</td></tr>
+    <tr><td>15–30</td><td>Activation nudges (Section 12), weekly check-in RWA ke saath</td><td>Launch Associate + Support</td><td>Day 30 par 40%+ = "Activated"</td></tr>
+  </table></div>
+  <div class="note warn"><p><strong>Day 7 par 10% se kam households?</strong> Ruk jao. RWA ke saath baith kar wajah samjho (announcement nahi gaya, camp ka time galat tha, koi committee member virodh kar raha hai). City Lead ko escalate karo. Bina wajah samjhe aur paisa (materials, camp) mat lagao.</p></div>
+</section>
+
+<section id="gtm-playbook--camp">
+  <div class="secnum">08</div>
+  <h2>Onboarding Camp</h2>
+  <h3>Camp checklist</h3>
+  <div class="grid2">
+    <div class="card"><h4>Saamaan</h4><ul class="checklist">
+      <li>Padosi standee (6 ft) + table cover</li>
+      <li>2 tablets/phones demo ke liye, charged + power bank</li>
+      <li>Printed QR cards (200)</li>
+      <li>Flyers (house count + 20%)</li>
+      <li>Sign-up sheet (sirf un logon ke liye jo baad mein call chahte hain, consent ke saath)</li>
+      <li>Chai/biscuit (RWA ke saath share)</li>
+      <li>Small giveaway: fridge magnet with emergency numbers + QR</li>
+    </ul></div>
+    <div class="card"><h4>Process</h4><ul class="checklist">
+      <li>Camp se 1 din pehle aur camp ki subah RWA group mein reminder</li>
+      <li>Ek helper sirf buzurgon ke liye (sit-down setup)</li>
+      <li>Har signup par: OTP → colony → flat → profile photo optional → alerts ON check</li>
+      <li>Har naye user ko ek kaam karwao: notice padho ya ek worker save karo</li>
+      <li>Ghante-ghante signups count karo, RWA ko live update do</li>
+      <li>Camp ke baad tracker update + photo (RWA permission se) group mein share</li>
+    </ul></div>
+  </div>
+  <h3>Materials copy</h3>
+  <div class="card">
+    <div class="card-h"><h4>QR Poster (A3, lift + gate + notice board)</h4><span class="tag">Hindi + English</span></div>
+    <pre>PADOSI
+Hamari colony ab ek app par.
+
+✓ Society ke notices aur maintenance
+✓ Chori / emergency alert, turant
+✓ Bharosemand plumber, electrician, maid
+✓ Sirf hamare colony ke verified padosi
+
+[QR CODE]
+Scan karein · 2 minute mein judiye
+[Colony Naam] RWA ke saath
+
+Our colony, now on one app. Scan to join.</pre>
+  </div>
+  <div class="card">
+    <div class="card-h"><h4>Standee (camp)</h4></div>
+    <pre>PADOSI CAMP
+Aaj [samay] tak · Clubhouse
+
+Apna phone laaiye, hum set kar denge.
+Buzurgon ke liye alag help desk.
+
+[QR CODE]</pre>
+  </div>
+  <div class="card">
+    <div class="card-h"><h4>Door Flyer (A5)</h4></div>
+    <pre>Namaste padosi!
+
+[Colony Naam] RWA ab Padosi app par hai.
+Agle mahine se notices aur maintenance yahin aayenge.
+
+App mein kya hai:
+• Safety alert aur SOS
+• Colony ke verified workers aur unke reviews
+• Khareedo-becho, khoya-paaya, events
+
+Camp: [date], [time], [jagah]
+Ya abhi QR scan karein.
+
+Aapka number aur flat number kisi ko public nahi dikhta.
+Help: [support number]</pre>
+  </div>
+</section>
+
+<section id="gtm-playbook--templates">
+  <div class="secnum">09</div>
+  <h2>Message Templates</h2>
+  <p>RWA in templates ko apne naam se bhejti hai. [Brackets] wali jagah bharni hai. Message chhota rakho, link ek hi ho.</p>
+  <div class="card">
+    <div class="card-h"><h4>A. RWA announcement (Hindi)</h4><span class="tag">Day 5</span></div>
+    <pre>Namaste sabhi residents,
+
+[Colony Naam] RWA ab Padosi app par aa rahi hai.
+Ab se society ke notices, maintenance bill aur complaints app par honge.
+
+App mein:
+✓ Chori/emergency ka alert turant
+✓ Colony ke verified plumber, electrician, maid
+✓ Notices jo WhatsApp mein dabenge nahi
+
+Join karein (2 minute): [link]
+Camp: [date], [time], Clubhouse. Phone laaiye, team set kar degi.
+
+Aapka phone number kisi ko public nahi dikhta.
+– [Naam], Secretary, [Colony] RWA</pre>
+  </div>
+  <div class="card">
+    <div class="card-h"><h4>A. RWA announcement (English)</h4><span class="tag">Day 5</span></div>
+    <pre>Dear residents,
+
+[Colony Name] RWA is moving to the Padosi app.
+Notices, maintenance bills and complaints will now be on the app.
+
+What you get:
+✓ Instant safety and emergency alerts
+✓ Verified plumbers, electricians and maids used by your neighbours
+✓ Notices that don't get lost in WhatsApp
+
+Join in 2 minutes: [link]
+Help camp: [date], [time], Clubhouse.
+
+Your phone number is never shown publicly.
+– [Name], Secretary, [Colony] RWA</pre>
+  </div>
+  <div class="card">
+    <div class="card-h"><h4>B. Reminder</h4><span class="tag">Day 8</span></div>
+    <pre>[Colony] update: 140 ghar Padosi par jud chuke hain.
+Is mahine ka water tank cleaning notice app par hai: [link]
+Abhi tak nahi jude? 2 minute: [link] · Camp is Sunday 10–1, Clubhouse.</pre>
+  </div>
+  <div class="card">
+    <div class="card-h"><h4>C. In-app welcome message (naye user ko)</h4></div>
+    <pre>[Naam] ji, Padosi par swagat hai!
+Aap [Colony] ke [X] padosiyon ke saath jud gaye hain.
+
+Shuru karne ke 3 kaam:
+1. Alerts ON rakhiye, taaki emergency ki khabar turant mile
+2. "Workers" mein dekhiye, padosi kise use karte hain
+3. Padosi AI se kuch bhi poochhiye: "Yahan doodh kaun deta hai?"</pre>
+  </div>
+  <div class="card">
+    <div class="card-h"><h4>D. Notice board poster (RWA official)</h4></div>
+    <pre>SUCHNA
+
+[Date] se [Colony] RWA ke sabhi notices, maintenance bill
+aur complaints Padosi app par honge.
+
+WhatsApp group chalta rahega, lekin official record app par hoga.
+
+QR scan karein ya [link]
+Help: [support number] · Camp: [date]
+
+– Committee, [Colony] RWA</pre>
+  </div>
+</section>
+
+<section id="gtm-playbook--supply">
+  <div class="secnum">10</div>
+  <h2>Workers (Supply Side)</h2>
+  <p>Khaali directory se resident ka bharosa turant toot jaata hai. Isliye launch se pehle har colony mein <strong>top 20 workers</strong> listed hone chahiye.</p>
+  <h3>Top 20 kaise chunein</h3>
+  <ol>
+    <li>RWA se poochho: society ke regular vendors (plumber, electrician, carpenter, pest control).</li>
+    <li>Guard aur maintenance staff se poochho: kaun roz aata hai (maids, cooks, car cleaners, press-wala, doodhwala).</li>
+    <li>Camp mein residents se: "Aapka sabse bharosemand electrician kaun hai?" Naam + recommendation app mein.</li>
+    <li>Har category mein kam se kam 2: plumber, electrician, carpenter, AC repair, maid/cook agency, driver, pest control, painter, tutor, car cleaner.</li>
+  </ol>
+  <h3>Worker pitch script (Hindi)</h3>
+  <div class="script">
+    <p><span class="who">Supply Associate</span>Ramesh bhai, namaste. Main Padosi se hoon. [Colony] ki RWA ab hamari app par hai, aur kai logon ne aapka naam liya ki aap achha kaam karte ho.</p>
+    <p><span class="who">Supply Associate</span>Hum aapki ek free profile banayenge. Colony ke log app par aapko dekh kar seedha kaam ke liye bulayenge. Profile par dikhega ki kitne padosi aapse kaam karwate hain aur unhone kya rating di.</p>
+    <p><span class="who">Supply Associate</span>Iske liye koi paisa nahi lagta. Bas ek baar Aadhaar se verification karna hai, taaki "Verified" ka nishaan lage. Verified walon ko log zyada bulaate hain. Payment seedha aapke UPI mein aayega.</p>
+    <p><span class="who">Supply Associate</span>Abhi 5 minute mein aapka profile bana doon?</p>
+  </div>
+  <h3>Onboarding + KYC steps</h3>
+  <div class="tbl"><table>
+    <tr><th>Step</th><th>Kya</th><th>Time</th></tr>
+    <tr><td>1</td><td>Padosi app install, phone OTP, Hindi chuno, phir “मुझे घरों से काम चाहिए”</td><td>2 min</td></tr>
+    <tr><td>2</td><td>Profile: naam, photo, kaam ki category, kaun se areas, rate card (approx.)</td><td>3 min</td></tr>
+    <tr><td>3</td><td>Consent screen padh kar sunao: kya public dikhega (naam, photo, rating), kya nahi (number masked)</td><td>1 min</td></tr>
+    <tr><td>4</td><td>Aadhaar-based KYC (partner flow), UPI ID link</td><td>3 min</td></tr>
+    <tr><td>5</td><td>Police verification request (partner ke through, 7–15 din). Tab tak badge: "KYC done"</td><td>Background</td></tr>
+    <tr><td>6</td><td>Resident recommendations profile se link</td><td>Associate</td></tr>
+    <tr><td>7</td><td>Booking accept karne ka 2-minute demo</td><td>2 min</td></tr>
+  </table></div>
+  <p><strong>Badges:</strong> "Listed" (profile bana) → "KYC done" → "Verified" (police verification complete). Instant booking (Phase 2) sirf "Verified" workers ke liye.</p>
+  <h3>Workers ko app par kyun rakhna hai (leakage kam karna)</h3>
+  <ul>
+    <li><strong>Pehle 3–4 categories:</strong> maid, cook, plumber, electrician. Baaki baad mein.</li>
+    <li><strong>Worker ko value batao:</strong> payment protection (paisa fasna nahi), 7-din guarantee, accident/health insurance partner, repeat customers ka record, reputation score aur digital income history (loan ke liye).</li>
+    <li><strong>Fee:</strong> basic listing free. Verified profile ₹199–499/month ya ₹20–50 per lead. App-protected payment par 5–8%. Commission par poora bharosa nahi karna, kyunki kuch kaam app ke bahar jaayega.</li>
+    <li><strong>Pilot mein track karo:</strong> kitna % kaam in-app paid hota hai (gate: 50%+), aur worker fee dene ko taiyaar hai ya nahi.</li>
+  </ul>
+</section>
+
+<section id="gtm-playbook--seeding">
+  <div class="secnum">11</div>
+  <h2>Content Seeding (Launch se pehle)</h2>
+  <p>Pehla resident jab app khole, feed khaali nahi honi chahiye. Day 3–4 tak yeh sab app mein ho:</p>
+  <div class="tbl"><table>
+    <tr><th>Content</th><th>Kaun daalega</th><th>Example</th></tr>
+    <tr><td>Welcome post (pinned)</td><td>RWA President (account se, draft hum denge)</td><td>"Namaste padosiyon, ab hum Padosi par hain. Notices aur maintenance yahin milenge..."</td></tr>
+    <tr><td>3–5 official notices</td><td>RWA admin</td><td>Water tank cleaning schedule, parking rules, AGM date</td></tr>
+    <tr><td>Bylaws aur important documents</td><td>Launch Associate (RWA ke data se)</td><td>Bylaws PDF, emergency contacts, maintenance rates</td></tr>
+    <tr><td>Emergency contacts card</td><td>Launch Associate</td><td>Local thana, beat officer, nearest hospital, fire, RWA office, guard cabin</td></tr>
+    <tr><td>20 workers</td><td>Supply Associate</td><td>Section 10</td></tr>
+    <tr><td>Pehla poll</td><td>RWA</td><td>"Diwali mela kis weekend par?" ya "Park mein naye bench kahan lagein?"</td></tr>
+    <tr><td>Local info</td><td>Launch Associate</td><td>Nearest chemist (24x7), doodh booth timings, garbage pickup time</td></tr>
+  </table></div>
+  <div class="note"><p>Padosi AI isi seeded content se jawab deta hai. Seeding achhi hogi toh pehle din se "Yahan raat ko chemist kaun sa khula hai?" ka sahi jawab milega, aur yahi "wow" moment hai.</p></div>
+  <p><strong>Rule:</strong> fake resident posts ya fake reviews kabhi nahi. Sab content RWA ke naam se, Padosi team ke naam se, ya asli source se ho.</p>
+</section>
+
+<section id="gtm-playbook--activation">
+  <div class="secnum">12</div>
+  <h2>Resident Activation (Pehle 30 din)</h2>
+  <p>Join karna kaafi nahi. Resident ko pehle hafte mein kam se kam ek baar fayda dikhna chahiye, warna woh app bhool jaata hai.</p>
+  <h3>First-week "aha" actions (in mein se ek bhi ho jaaye toh retention 2x)</h3>
+  <ul>
+    <li>Ek notice padha aur "dekh liya" kiya</li>
+    <li>Ek worker ko save ya call kiya</li>
+    <li>Padosi AI se ek sawaal poochha</li>
+    <li>Poll mein vote diya</li>
+    <li>Maintenance app se bhara</li>
+  </ul>
+  <h3>Nudge calendar</h3>
+  <div class="tbl"><table>
+    <tr><th>Din (join ke baad)</th><th>Nudge</th><th>Channel</th></tr>
+    <tr><td>Day 0</td><td>Welcome message + 3 kaam (template C)</td><td>In-app</td></tr>
+    <tr><td>Day 1</td><td>Pehla daily summary subah 8 baje</td><td>Push</td></tr>
+    <tr><td>Day 2</td><td>"Aapke block ke 12 log is electrician ko use karte hain"</td><td>Push</td></tr>
+    <tr><td>Day 3</td><td>Poll vote karne ka nudge</td><td>Push</td></tr>
+    <tr><td>Day 5</td><td>"Family ko jodiye: ghar ke 3 log alert paa sakte hain"</td><td>Push + share to WhatsApp</td></tr>
+    <tr><td>Day 7</td><td>Agar 3 din se nahi khola: weekly colony summary</td><td>Push / SMS</td></tr>
+    <tr><td>Day 14</td><td>Marketplace: "Colony mein 6 cheezein bik rahi hain"</td><td>Push</td></tr>
+    <tr><td>Day 21–30</td><td>Maintenance bill via app (agar RWA cycle ho)</td><td>Push + SMS</td></tr>
+  </table></div>
+  <p>Daily push max 1 (alerts chhod kar). Zyada notification = uninstall.</p>
+</section>
+
+<section id="gtm-playbook--open">
+  <div class="secnum">13</div>
+  <h2>Open Colonies Without RWA: "Founding Padosi"</h2>
+  <p>Kai plotted colonies aur mohallon mein RWA nahi hoti ya inactive hoti hai. Wahan hum residents ke through launch karte hain.</p>
+  <ol>
+    <li><strong>Founding Padosi dhundho:</strong> 8–10 active residents (retired log, homemakers, local volunteers, jo pehle se WhatsApp group chalate hain). Source: bagal ki launched colony, inbound form, local temple/gurdwara/park committees.</li>
+    <li><strong>Unhe tools do:</strong> "Founding Padosi" badge, invite link, QR posters, aur 1-hour training.</li>
+    <li><strong>Verification:</strong> RWA approval ki jagah address proof ya 2 verified padosiyon ka vouch. Pehle 10 Founding Padosi ko team khud verify karti hai (address proof).</li>
+    <li><strong>Lead with safety + services:</strong> yahan maintenance nahi hota, isliye pitch alerts, SOS, verified workers aur khoya-paaya par.</li>
+    <li><strong>Mini-camp:</strong> park ya mandir ke paas Sunday morning, Founding Padosi ke saath.</li>
+    <li><strong>Target:</strong> 30 din mein 25% households (RWA colonies se kam, kyunki official kaam ka anchor nahi).</li>
+    <li><strong>Baad mein:</strong> jab colony active ho jaaye, Founding Padosi ko RWA tools (polls, notices) offer karo. Kai baar yahi group RWA ban jaata hai.</li>
+  </ol>
+  <p><strong>Founding Padosi ko kya milta hai:</strong> badge, Padosi Plus 1 saal free, colony events ke liye small budget (₹2,000–5,000), aur city meetups. Cash payment nahi (paisa dene se trust ki jagah "agent" wali image banti hai).</p>
+</section>
+
+<section id="gtm-playbook--ads">
+  <div class="secnum">14</div>
+  <h2>Ad Sales Playbook</h2>
+  <p>Ad sales tab shuru hoti hai jab 100+ colonies launched hon (kam se kam ek cluster mein 20+ colonies saturate hon). Tab tak ads core revenue nahi, bonus hain. Pehle density, phir ads. Hyperlocal ad ka paisa chhota hai, isliye flat monthly package bechein, aur ek shop ko multi-colony cluster pack ek saath dein.</p>
+  <h3>Target categories (priority)</h3>
+  <div class="tbl"><table>
+    <tr><th>Category</th><th>Kyun achha customer</th><th>Typical offer</th></tr>
+    <tr><td>Medical stores, clinics, diagnostic labs</td><td>Har ghar ki zaroorat, high repeat</td><td>Home delivery, free BP check</td></tr>
+    <tr><td>Coaching, tuition, activity classes (dance, music, abacus)</td><td>Parents colony ke andar, high ticket</td><td>Free demo class</td></tr>
+    <tr><td>Salons, spas, gyms</td><td>Local customers, offers ke liye open</td><td>First visit 20% off</td></tr>
+    <tr><td>Restaurants, cloud kitchens, bakeries</td><td>Frequent orders</td><td>Colony-special combo</td></tr>
+    <tr><td>Real estate brokers</td><td>High budget, hyperlocal</td><td>Rent/sale listings</td></tr>
+    <tr><td>Home services businesses (pest control, interiors, solar)</td><td>Badi ticket size</td><td>Free inspection</td></tr>
+    <tr><td>Pre-schools, day-care</td><td>Admission season mein bada budget</td><td>Open house invite</td></tr>
+  </table></div>
+  <h3>Pitch script for local shop (Hindi)</h3>
+  <div class="script">
+    <p><span class="who">Ad Sales</span>Sharma ji, namaste. Main Padosi se hoon. Aapke aas-paas ki [X] colonies, lagbhag [Y] parivaar, hamari app par roz society ke notices aur alerts dekhte hain.</p>
+    <p><span class="who">Ad Sales</span>Aap abhi pamphlet ya newspaper mein kitna kharch karte ho? Usme pata nahi chalta kitne log aaye. Padosi par aapka ad sirf 2 km ke andar ke logon ko dikhega, jo aapke customer ban sakte hain. Aur ek coupon code denge, taaki aapko pata chale ad se kitne log aaye.</p>
+    <p><span class="who">Ad Sales</span>Shuruaat ₹1,500 mahine se. Ad main abhi aapke saath bana deta hoon, aapko app chalana bhi nahi aana chahiye. Ek mahine try kariye, coupon count dekh kar decide kariye.</p>
+  </div>
+  <h3>Packages</h3>
+  <div class="tbl"><table>
+    <tr><th>Package</th><th class="n">Price / month</th><th>Kya milta hai</th></tr>
+    <tr><td>Starter</td><td class="n">₹1,500</td><td>1 sponsored post/week, 1 km radius, business listing, coupon tracking</td></tr>
+    <tr><td>Growth</td><td class="n">₹5,000</td><td>3 sponsored posts/week, 2 km radius, featured listing, daily-summary mention (1x/week)</td></tr>
+    <tr><td>Premium</td><td class="n">₹10,000</td><td>Daily presence, 3 km radius, top slot in category, event sponsorship option</td></tr>
+    <tr><td>Self-serve</td><td class="n">₹50/din se</td><td>Business khud app mein ad chalaye, UPI se pay kare</td></tr>
+  </table></div>
+  <p>Yeh prices business plan ke ₹2k–10k/month range ke andar hain. Starter launch offer hai. City Lead discount sirf 3-month prepay par de sakta hai (max 15%).</p>
+  <h3>Onboarding (shop par, 15 minute)</h3>
+  <ol>
+    <li>Business listing banao: naam, photo, timing, category, location pin.</li>
+    <li>Offer decide karo aur unique coupon code banao (jaise SHARMA10).</li>
+    <li>AI se Hindi/English ad copy, owner ko dikha kar approve.</li>
+    <li>Radius aur package choose, UPI se payment, GST invoice.</li>
+    <li>Counter par chhota "Padosi coupon accepted here" sticker.</li>
+  </ol>
+  <h3>ROI proof aur renewal</h3>
+  <ul>
+    <li>Owner ko weekly WhatsApp report: views, calls, coupon redemptions.</li>
+    <li>Day 25 par visit: "Is mahine 34 log coupon lekar aaye, average bill ₹600, matlab ₹20,000 ka business ₹1,500 mein."</li>
+    <li>Coupon redemptions 5 se kam? Offer ya category badlo, ek hafta free extend karo, phir renewal maango.</li>
+    <li>Target: 70%+ month-2 renewal.</li>
+  </ul>
+</section>
+
+<section id="gtm-playbook--growth">
+  <div class="secnum">15</div>
+  <h2>Growth Loops</h2>
+  <div class="grid2">
+    <div class="card"><h4>1. Area-level safety alerts</h4><p>Verified alert 1 km radius tak jaata hai. Jo colony abhi Padosi par nahi hai, uske paas ke users ko message: "Bagal ki [Colony] abhi Padosi par nahi hai. Unhe alert nahi mila. RWA ko invite karein." Invite link seedha hamare "Apni colony laayein" form par. Har lead associate ke pipeline mein.</p></div>
+    <div class="card"><h4>2. Share to WhatsApp</h4><p>Har alert, notice, event aur marketplace post ka "WhatsApp par share" button, jo app ka link saath le jaata hai. WhatsApp hamara competitor nahi, distribution channel hai.</p></div>
+    <div class="card"><h4>3. Family invite</h4><p>"Ghar ke 3 log alert paayein": spouse, parents, bachche. Ek household ke multiple users = zyada retention aur zyada ad reach.</p></div>
+    <div class="card"><h4>4. RWA-to-RWA referral</h4><p>Launched colony ki RWA bagal ki colony ko intro de aur woh colony launch ho, toh referring RWA ko Pro plan 3 mahine extra free.</p></div>
+    <div class="card"><h4>5. Gaadi Hatao QR sticker (v1.1)</h4><p>Har registered gaadi par free "Padosi QR" sticker. Koi bhi scan karke owner ko notify kare, app ke bina. Scan karne wale ko install prompt. Camp mein sticker table lagayein, aur sticker ke peeche local brand sponsorship. Owner ka data kabhi reveal nahi hota.</p></div>
+    <div class="card"><h4>6. Worker Pass (v1.1)</h4><p>Worker ko digital ID + laminated card. Employer QR scan karke 5 second mein confirm + rate kare. Worker 5–10 ghar mein kaam karta hai, isliye har worker 3+ naye households laata hai. "Apne 3 employers ko jodo" par worker ko free subscription mahina.</p></div>
+    <div class="card"><h4>7. WhatsApp share cards</h4><p>RWA ko sikhayein: notice app mein daalo, ek tap mein WhatsApp group mein card share. Group ke log link kholte hain, public-lite preview dekhte hain, aur "apni colony se judo" prompt. Target: 15%+ notices/alerts share hon.</p></div>
+    <div class="card"><h4>8. NRI / Family invite (Phase 3)</h4><p>Bahar rehte bachche Family Care (₹299–499/month) lete hain, papa-mummy ko check-in set karte hain aur colony ke padosiyon ko "caregiver" banate hain. NRI communities (UAE, US, UK groups) mein targeted ads.</p></div>
+    <div class="card"><h4>9. Colony Report Card (Phase 3)</h4><p>Mahine/saal ka shareable report card: complaints resolve %, maintenance collection %, events, helpers. RWA ko achha dikhta hai, isliye woh khud share karti hai; bagal ki colonies ke residents RWA se maangte hain. Inter-colony challenges sponsor prizes ke saath.</p></div>
+  </div>
+  <div class="note"><p><strong>Viral target (hypothesis):</strong> K-factor ≥ 0.4 (60 din mein har active household se 0.4 naya verified household). Pilot mein har loop ka alag track karo (sticker scans, worker-led joins, WhatsApp share → install), aur jo loop kaam na kare use band karo. Loops 5–7 RWA ke bina bhi chalte hain, isliye open colonies mein bhi.</p></div>
+  <h3>Resident referral program rules</h3>
+  <ul>
+    <li>Resident apni colony ke dusre ghar ko invite kare. Reward per verified household nahi (fake accounts ka risk), balki colony milestone par.</li>
+    <li>Colony 50% households tak pahunchi: poori colony ko Pro plan 3 mahine extra free + top 5 inviters ko Padosi Plus 6 mahine free.</li>
+    <li>Sirf verified accounts count honge. Ek phone = ek account. Fraud par reward cancel.</li>
+  </ul>
+  <h3>Content ideas (Shorts / Reels, Hindi + English)</h3>
+  <ul>
+    <li>"Gurgaon ki is colony ne 10 minute mein chor kaise pakda" (real story, RWA aur police permission se)</li>
+    <li>"Society ka maintenance collection 60% se 95% kaise hua" (treasurer ka interview)</li>
+    <li>"Ramesh electrician: 47 padosi, 4.8 rating" (worker stories)</li>
+    <li>"WhatsApp group vs Padosi" funny skits (good morning forwards ke neeche dabe hue notices)</li>
+    <li>"Padosi AI se poochha: yahan sabse achha samosa kahan?" (light, local, viral)</li>
+    <li>Buzurg resident ka pehli baar SOS use karne ka experience (consent ke saath)</li>
+  </ul>
+  <h3>PR stories</h3>
+  <ul>
+    <li>Safety pattern report: "Is mahine [cluster] mein snatching 40% kam" (police partnership ke saath, data anonymized).</li>
+    <li>"1 lakh households" jaise milestone, city-level press.</li>
+    <li>Workers ki income story: digital payment record se pehla loan.</li>
+    <li>RWA federation ke saath joint announcement.</li>
+  </ul>
+  <div class="note warn"><p>Kisi bhi real incident ki story sirf affected logon, RWA aur (jahan zaroori ho) police ki written permission se. Kisi ka naam, chehra ya ghar bina consent ke nahi.</p></div>
+</section>
+
+<section id="gtm-playbook--review">
+  <div class="secnum">16</div>
+  <h2>Weekly Review</h2>
+  <h3>Cadence</h3>
+  <div class="tbl"><table>
+    <tr><th>Meeting</th><th>Kab</th><th>Kaun</th><th>Kya</th></tr>
+    <tr><td>Daily huddle</td><td>Roz 9:30, 15 min</td><td>City team</td><td>Aaj ki meetings, launches, camps; koi blocker</td></tr>
+    <tr><td>City weekly review</td><td>Monday, 60 min</td><td>City Lead + team</td><td>Dashboard, colony-by-colony status, objections, next week plan</td></tr>
+    <tr><td>All-cities review</td><td>Friday, 45 min</td><td>Head of City Launch + City Leads + Growth</td><td>City comparison, playbook changes, budget</td></tr>
+    <tr><td>Monthly playbook update</td><td>Month end</td><td>Head of City Launch</td><td>Yeh document update: naye objections, scripts, kya kaam nahi kiya</td></tr>
+  </table></div>
+  <h3>Dashboard metrics</h3>
+  <div class="tbl"><table>
+    <tr><th>Funnel</th><th>Metric</th></tr>
+    <tr><td>Pipeline</td><td>Leads, meetings done, demo → signed conversion %</td></tr>
+    <tr><td>Launch</td><td>Colonies launching, Day 7 / Day 14 / Day 30 adoption % per colony</td></tr>
+    <tr><td>Engagement</td><td>Weekly active households %, notices read rate, AI questions per user</td></tr>
+    <tr><td>Supply</td><td>Workers listed / KYC / verified per colony, leads per worker</td></tr>
+    <tr><td>Revenue</td><td>Advertisers, MRR, renewal %, coupon redemptions</td></tr>
+    <tr><td>Cost</td><td>CAC per colony (salaries share + materials + camps + incentives)</td></tr>
+  </table></div>
+  <h3>Red flags aur kya karna hai</h3>
+  <div class="tbl"><table>
+    <tr><th>Red flag</th><th>Action</th></tr>
+    <tr><td>Demo → signed conversion &lt; 30%</td><td>Pitch recordings suno (permission se), objections table update, top associate ke saath shadowing</td></tr>
+    <tr><td>Day 7 adoption &lt; 10%</td><td>Launch pause, RWA meeting, wajah dhundho (Section 07 note)</td></tr>
+    <tr><td>Day 30 adoption 25–40%</td><td>Block volunteers, ek aur camp, maintenance bill app se shift karwao</td></tr>
+    <tr><td>Weekly active &lt; 20% after 60 days</td><td>Product team ko flag: notices/summary/workers mein kya missing hai; RWA ko zyada official kaam app par laane ko kaho</td></tr>
+    <tr><td>CAC &gt; ₹60,000</td><td>Hiring/spend rok do. Materials/camp cost cut, warm intros aur RWA referrals par focus, cluster density check</td></tr>
+    <tr><td>Pilot RWA trial ke baad paid conversion &lt; 70%</td><td>Offer/pricing badlo (payment fee vs Pro), RWA se wajah poochho, scale pause</td></tr>
+    <tr><td>Workers ka in-app payment share &lt; 50%</td><td>Worker value (protection, insurance, income history) dobara pitch karo, subscription/lead-fee model par shift</td></tr>
+    <tr><td>Advertiser renewal &lt; 50%</td><td>Category ya offer badlo, report quality check, chhote radius par shift</td></tr>
+    <tr><td>Safety/fake alert complaint</td><td>Trust &amp; Safety ko turant escalate (Section 17)</td></tr>
+  </table></div>
+</section>
+
+<section id="gtm-playbook--rules">
+  <div class="secnum">17</div>
+  <h2>Do's, Don'ts, Legal &amp; Escalation</h2>
+  <div class="grid2">
+    <div class="card"><h4>Do's</h4><ul>
+      <li>Har RWA promise likhit mein (LOI) aur tracker mein.</li>
+      <li>Residents se hamesha izzat se, Hindi ya unki bhasha mein.</li>
+      <li>Buzurgon ko time do, unka phone unki permission se hi chhuo.</li>
+      <li>Jo nahi pata, bolo "main check karke batata hoon", aur 24 ghante mein batao.</li>
+      <li>Har launch ke baad 2 referrals maango.</li>
+      <li>Har naya objection aur jawab tracker mein likho.</li>
+    </ul></div>
+    <div class="card"><h4>Don'ts</h4><ul>
+      <li>Kabhi jhootha vaada nahi ("hamesha free" sirf residents aur Basic plan ke liye bolo).</li>
+      <li>Fake accounts, fake reviews, fake posts kabhi nahi.</li>
+      <li>RWA politics mein kisi side ka saath nahi.</li>
+      <li>Kisi resident ka data WhatsApp/personal phone par save ya share nahi.</li>
+      <li>Workers se ya shops se cash/gift nahi.</li>
+      <li>Competitors ki burai nahi. Apni value batao.</li>
+    </ul></div>
+  </div>
+  <h3>Consent &amp; data rules (DPDP Act 2023)</h3>
+  <ul>
+    <li>Resident ka account sirf tab banta hai jab woh khud OTP se join kare aur consent screen accept kare.</li>
+    <li>RWA se mili phone list sirf invite ke liye. 60 din mein jo join na kare, unka number delete.</li>
+    <li>Camp sign-up sheet par sirf woh log jo khud call-back chahte hain, consent tick ke saath. Sheet 7 din mein shred, data CRM mein.</li>
+    <li>Workers ka Aadhaar/KYC data sirf KYC partner ke system mein. Field team photo ya copy apne phone mein nahi rakhegi.</li>
+    <li>Camp ki photos sirf permission se. Bachchon ki photo kabhi nahi.</li>
+    <li>Koi bhi resident data delete maange, usi din support ko ticket.</li>
+  </ul>
+  <h3>Escalation matrix</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Pehle kise</th><th>Time</th></tr>
+    <tr><td>Medical/safety emergency during camp ya SOS galat chala</td><td>112 / local emergency, phir City Lead + Trust &amp; Safety</td><td>Turant</td></tr>
+    <tr><td>Fake ya panic failane wala alert, harassment, abusive post</td><td>Trust &amp; Safety team</td><td>1 ghanta</td></tr>
+    <tr><td>Worker ke against chori/misconduct complaint</td><td>Trust &amp; Safety (worker suspend), City Lead</td><td>Same day</td></tr>
+    <tr><td>Data leak ya privacy complaint</td><td>Data Protection Officer + City Lead</td><td>Turant</td></tr>
+    <tr><td>RWA dispute, committee virodh</td><td>City Lead</td><td>24 ghante</td></tr>
+    <tr><td>Media/police enquiry</td><td>Founders / communications lead. Field team khud statement nahi deti.</td><td>Turant forward</td></tr>
+    <tr><td>Payment issue (maintenance, ads)</td><td>Support + Finance</td><td>24 ghante</td></tr>
+  </table></div>
+</section>
+
+<footer class="foot">
+  Padosi · GTM &amp; RWA Playbook v1.0 · December 2026 · Internal. Targets aur incentive amounts indicative hain; pilot (pehli 10 colonies) ke data ke baad update honge.
+</footer>
+
+</div>
+</div>
+<script>
+(function(){
+  var views=[].slice.call(document.querySelectorAll('.docview'));
+  var tabs=[].slice.call(document.querySelectorAll('.doctabs a'));
+  function show(jump){
+    var hash=decodeURIComponent(location.hash.slice(1)),key=hash.split('--')[0];
+    var view=views.filter(function(v){return v.dataset.doc===key})[0]||views[0];
+    views.forEach(function(v){v.hidden=v!==view});
+    tabs.forEach(function(t){if(t.getAttribute('href')==='#'+view.dataset.doc)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
+    var el=hash.indexOf('--')>0&&document.getElementById(hash);
+    if(el){if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView();}
+    else if(jump)window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',function(){show(true)});
+  views.forEach(function(view){
+    var q=view.querySelector('.f-q'),btn=view.querySelector('.f-openall'),open=false;
+    if(q)q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();view.querySelectorAll('details').forEach(function(d){d.hidden=v&&d.textContent.toLowerCase().indexOf(v)<0})});
+    if(btn)btn.addEventListener('click',function(){open=!open;view.querySelectorAll('details').forEach(function(d){if(!d.hidden)d.open=open})});
+  });
+  var deck=document.querySelector('[data-doc="pitch-deck"]');
+  if(deck)document.addEventListener('keydown',function(e){
+    if(deck.hidden||(e.target.closest&&e.target.closest('input,textarea')))return;
+    var slides=[].slice.call(deck.querySelectorAll('.slide')),i=0,best=Infinity;
+    slides.forEach(function(s,n){var d=Math.abs(s.getBoundingClientRect().top);if(d<best){best=d;i=n}});
+    if(e.key==='ArrowRight'||e.key==='PageDown')i=Math.min(i+1,slides.length-1);
+    else if(e.key==='ArrowLeft'||e.key==='PageUp')i=Math.max(i-1,0);
+    else return;
+    e.preventDefault();slides[i].scrollIntoView({block:'start'});
+  });
+  show(false);
+})();
+</script>
+</body>
+</html>

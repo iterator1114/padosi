@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Padosi Docs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/docs.css">
+<style>
+
+.doclist{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.doclist>*{min-width:0}
+@media (max-width:600px){.doclist{grid-template-columns:1fr}}
+.doc{display:block;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px 20px;text-decoration:none;color:inherit}
+.doc:hover{border-color:var(--accent)}
+.doc h3{margin:0 0 6px;font-size:18px;color:var(--fg)}
+.doc p{margin:0 0 10px;font-size:14px}
+.doc .for{font-size:12.5px;color:var(--fg3)}
+.group{font:600 12px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--fg3);margin:30px 0 4px}
+
+</style>
+</head>
+<body>
+<nav class="docnav" aria-label="Padosi documents">
+  <a class="brand" href="index.html" aria-current="page">Padosi Docs</a>
+  <a href="summary.html">Ek nazar mein</a>
+  <a href="business.html">Business</a>
+  <a href="product.html">Product</a>
+  <a href="design.html">Screens &amp; Flows</a>
+  <a href="engineering.html">Engineering</a>
+  <a href="development.html">Dev Tasks</a>
+</nav>
+<div class="page">
+  <header class="cover">
+    <div class="eyebrow">Confidential · Internal</div>
+    <h1>Padosi Docs</h1>
+    <p class="lede">Padosi ke saare documents ek jagah. India ka AI-powered neighbourhood app: verified padosi, safety alerts, local services aur RWA tools.</p>
+  </header>
+  <div class="note" id="goal"><p><strong>Hamara ek goal: har launched colony <strong>activated</strong> ho (30 din mein 40%+ households verified aur DAU/MAU 30%+) aur uski RWA Padosi ke liye paise de.</strong></p><p>Pilot tab pass: 10 mein se 7 colonies activated aur 70%+ RWAs trial ke baad paid. Har feature, screen aur ticket isi goal ke liye hai; jo is goal mein madad na kare, wo baad mein.</p></div>
+
+    <div class="group">Yahan se shuru karein</div>
+  <div class="doclist">
+    <a class="doc" href="summary.html"><h3>Padosi ek nazar mein</h3><p>2 page mein poora plan: kya bana rahe hain, pehla version, paisa, timeline, risks aur baaki faisle.</p><span class="for">Sab ke liye &middot; 5 minute</span></a>
+  </div>
+  <div class="group"><a href="business.html">Business</a></div>
+  <p>Investors aur founders ke liye: plan, pitch aur go-to-market.</p>
+  <div class="doclist">
+    <a class="doc" href="business.html#business-plan"><h3>Business Plan</h3><p>Problem, market, revenue, unit economics, financials, global expansion, risks aur FAQs.</p><span class="for">Investors, founders · 30 minute</span></a>
+    <a class="doc" href="business.html#pitch-deck"><h3>Pitch Deck</h3><p>Investor meeting ke liye 16 slides: problem se seed ask tak.</p><span class="for">Investors · 10 minute</span></a>
+    <a class="doc" href="business.html#gtm-playbook"><h3>GTM &amp; RWA Playbook</h3><p>Colony onboarding ka step-by-step process, scripts, checklists aur ad sales playbook.</p><span class="for">Field team, sales, growth</span></a>
+  </div>
+  <div class="group"><a href="product.html">Product</a></div>
+  <p>Kya banana hai: features aur requirements.</p>
+  <div class="doclist">
+    <a class="doc" href="product.html#phase-features"><h3>Phase-wise Features</h3><p>Har feature ki functionality phase-wise, 37 features ki list aur phase gates.</p><span class="for">Founders, product, design, engineering · 15 minute</span></a>
+    <a class="doc" href="product.html#prd"><h3>PRD (Product Spec)</h3><p>Goals, personas, MVP ke acceptance criteria, notifications, moderation aur pilot gates.</p><span class="for">Product, design, engineering</span></a>
+    <a class="doc" href="product.html#frd"><h3>FRD (Functional Requirements)</h3><p>Roles, business rules, state flows, feature specs, form fields aur error states.</p><span class="for">Product, QA, engineering</span></a>
+  </div>
+  <div class="group"><a href="design.html">Screens &amp; Flows</a></div>
+  <p>App kaise chalega: screens aur flows.</p>
+  <div class="doclist">
+    <a class="doc" href="design.html#screens-flows"><h3>Screens &amp; Flows</h3><p>Version-wise saari screens (Lean v1: 91, v1.1: 14, Phase 2&ndash;4: 70), har screen ke APIs aur user flows.</p><span class="for">Product, design, engineering &middot; 20 minute</span></a>
+  </div>
+  <div class="group"><a href="engineering.html">Engineering</a></div>
+  <p>Kaise banana hai: APIs, architecture aur technical requirements.</p>
+  <div class="doclist">
+    <a class="doc" href="engineering.html#api-docs"><h3>API Docs</h3><p>282 endpoints: request, response, errors aur rules, saare phases ke. Postman / Swagger ke liye openapi.json.</p><span class="for">Frontend, backend, QA &middot; Reference</span></a>
+    <a class="doc" href="engineering.html#tech-architecture"><h3>Tech Architecture</h3><p>System design, data model, AI/RAG pipeline, global-ready decisions, security aur infra.</p><span class="for">Engineering, AI/ML</span></a>
+    <a class="doc" href="engineering.html#trd"><h3>TRD (Technical Requirements)</h3><p>Database schema, auth, integrations, SLOs, monitoring, testing aur infra cost.</p><span class="for">Engineering, DevOps, QA</span></a>
+  </div>
+  <div class="group"><a href="development.html">Dev Tasks</a></div>
+  <p>Team ka kaam: detailed tickets.</p>
+  <div class="doclist">
+    <a class="doc" href="development.html#dev-backlog"><h3>Dev Backlog</h3><p>682 detailed tickets, kaam ka order, capacity, team rules aur risks. Excel sheet bhi.</p><span class="for">Engineering, design, QA, PM &middot; Developers ko dene ke liye</span></a>
+  </div>
+  <footer class="foot" style="margin-top:48px">Padosi · Internal documents · December 2026</footer>
+</div>
+
+</body>
+</html>
