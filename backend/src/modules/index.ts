@@ -1,0 +1,11 @@
+import type { FastifyPluginAsync } from 'fastify';
+import { identityModule } from './identity/routes.js';
+
+/**
+ * Every module is a Fastify plugin mounted under /v1. Modules never import each other's repos:
+ * they call another module's service or react to its events. That keeps each module extractable
+ * into its own service at Stage 2 (alerts, payments, notifications first).
+ */
+export const registerModules: FastifyPluginAsync = async (app) => {
+  await app.register(identityModule);
+};

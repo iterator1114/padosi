@@ -1,0 +1,2 @@
+# Keep LF everywhere: migrations are checksummed, so CRLF would look like an edited file.
+* text=auto eol=lf

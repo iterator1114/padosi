@@ -1,0 +1,50 @@
+# Move to <repo-root>/.github/workflows/ once the repo is on GitHub (paths below assume backend/ is a subfolder).
+name: backend-ci
+
+on:
+  pull_request:
+    paths: ['backend/**']
+  push:
+    branches: [main]
+    paths: ['backend/**']
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: padosi
+          POSTGRES_PASSWORD: padosi
+          POSTGRES_DB: padosi
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U padosi" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run setup:env
+      - name: App role with a login
+        run: PGPASSWORD=padosi psql -h localhost -U padosi -d padosi -c "CREATE ROLE padosi_app LOGIN PASSWORD 'padosi_app'"
+      - run: npm run migrate
+      - name: Migrations are re-runnable
+        run: npm run migrate
+      - run: npm run test:integration
+      - run: npm run build
