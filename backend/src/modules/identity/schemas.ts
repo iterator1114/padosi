@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LocalText } from '@/modules/colony/schemas.js';
 
 /** Request bodies, matching openapi.json (tag "Auth & session" and "Profile, consent, privacy"). */
 
@@ -121,10 +122,16 @@ export const MeResult = z.object({
   badges: z.array(z.string()).describe('Always empty for now'),
   memberships: z.array(
     z.object({
+      id: z.uuid().describe('Use it to cancel a pending request'),
       neighbourhood_id: z.uuid(),
+      colony: LocalText,
+      area: LocalText.nullable(),
+      city: LocalText.nullable(),
+      block: LocalText.nullable(),
       unit_label: z.string().nullable().describe('Flat or house number'),
       role: MembershipRole,
       status: MembershipStatus.describe('Only verified gives access to the colony'),
+      requested_at: z.iso.datetime(),
     }),
   ),
   roles: z.array(Role).describe('Roles this user has. Empty until chosen'),
