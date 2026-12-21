@@ -46,5 +46,6 @@ jobs:
       - run: npm run migrate
       - name: Migrations are re-runnable
         run: npm run migrate
+      - run: npm run seed
       - run: npm run test:integration
       - run: npm run build

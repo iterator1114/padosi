@@ -150,6 +150,7 @@ export async function registerDocs(app: FastifyInstance): Promise<void> {
       tags: [
         { name: 'Auth', description: 'OTP login, token refresh, logout' },
         { name: 'Profile', description: 'The signed-in user' },
+        { name: 'Colony', description: 'Find and join a colony' },
         { name: 'Sessions', description: 'Signed-in devices' },
         { name: 'Health', description: 'For monitoring, not for the app' },
       ],

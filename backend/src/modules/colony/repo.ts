@@ -1,0 +1,148 @@
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import type { DbOrTx, Tx } from '@/platform/db/client.js';
+import { foundingRequests, memberships, neighbourhoods, places, units } from '@/platform/db/schema.js';
+
+const OPEN_COLONY = ['pilot', 'live'] as const;
+const OPEN_MEMBERSHIP = ['pending', 'verified'] as const;
+
+const parent = alias(places, 'parent');
+const grandparent = alias(places, 'grandparent');
+const block = alias(places, 'block');
+
+/** Every word must appear in the colony, area or city name (either language). */
+export function searchColonies(db: DbOrTx, words: string[], limit: number) {
+  const haystack = sql`concat_ws(' ', ${places.name}->>'en', ${places.name}->>'hi',
+    ${parent.name}->>'en', ${parent.name}->>'hi', ${grandparent.name}->>'en', ${grandparent.name}->>'hi')`;
+  return db
+    .select({
+      id: neighbourhoods.id,
+      name: places.name,
+      parent: { level: parent.level, name: parent.name },
+      grandparent: { level: grandparent.level, name: grandparent.name },
+    })
+    .from(neighbourhoods)
+    .innerJoin(places, eq(places.id, neighbourhoods.placeId))
+    .leftJoin(parent, eq(parent.id, places.parentId))
+    .leftJoin(grandparent, eq(grandparent.id, parent.parentId))
+    .where(
+      and(
+        inArray(neighbourhoods.status, [...OPEN_COLONY]),
+        ...words.map((w) => sql`${haystack} ilike ${`%${w.replace(/[\\%_]/g, '\\$&')}%`}`),
+      ),
+    )
+    .orderBy(sql`${places.name}->>'en'`, neighbourhoods.id)
+    .limit(limit);
+}
+
+/** The user's pending or verified home, with names for the screens. RLS: needs app.user_id. */
+export function listHomes(tx: Tx, userId: string) {
+  return tx
+    .select({
+      id: memberships.id,
+      neighbourhoodId: memberships.neighbourhoodId,
+      role: memberships.role,
+      status: memberships.status,
+      createdAt: memberships.createdAt,
+      unitLabel: units.label,
+      block: block.name,
+      name: places.name,
+      parent: { level: parent.level, name: parent.name },
+      grandparent: { level: grandparent.level, name: grandparent.name },
+    })
+    .from(memberships)
+    .innerJoin(neighbourhoods, eq(neighbourhoods.id, memberships.neighbourhoodId))
+    .innerJoin(places, eq(places.id, neighbourhoods.placeId))
+    .leftJoin(parent, eq(parent.id, places.parentId))
+    .leftJoin(grandparent, eq(grandparent.id, parent.parentId))
+    .leftJoin(units, eq(units.id, memberships.unitId))
+    .leftJoin(block, eq(block.id, units.blockPlaceId))
+    .where(and(eq(memberships.userId, userId), inArray(memberships.status, [...OPEN_MEMBERSHIP])))
+    .orderBy(memberships.createdAt);
+}
+
+/** Totals only. RLS: the transaction must be scoped to these colonies. */
+export function colonyTotals(tx: Tx, ids: string[]) {
+  return tx
+    .select({
+      id: memberships.neighbourhoodId,
+      families: sql<number>`count(distinct ${memberships.unitId})::int`,
+      rwaActive: sql<boolean>`bool_or(cardinality(${memberships.adminRoles}) > 0)`,
+    })
+    .from(memberships)
+    .where(and(inArray(memberships.neighbourhoodId, ids), eq(memberships.status, 'verified')))
+    .groupBy(memberships.neighbourhoodId);
+}
+
+export async function getOpenColony(db: DbOrTx, id: string) {
+  const [row] = await db
+    .select({ id: neighbourhoods.id, placeId: neighbourhoods.placeId })
+    .from(neighbourhoods)
+    .where(and(eq(neighbourhoods.id, id), inArray(neighbourhoods.status, [...OPEN_COLONY])))
+    .limit(1);
+  return row;
+}
+
+export function listBlocks(db: DbOrTx, colonyPlaceId: string) {
+  return db
+    .select({ id: places.id, name: places.name })
+    .from(places)
+    .where(and(eq(places.parentId, colonyPlaceId), eq(places.level, 'block')));
+}
+
+/** RLS: the transaction must be scoped to this colony. */
+export function listUnits(tx: Tx, neighbourhoodId: string, blockId: string | null) {
+  return tx
+    .select({ id: units.id, label: units.label })
+    .from(units)
+    .where(
+      and(
+        eq(units.neighbourhoodId, neighbourhoodId),
+        blockId ? eq(units.blockPlaceId, blockId) : isNull(units.blockPlaceId),
+      ),
+    );
+}
+
+/** False when the user already has an open membership (unique index). */
+export async function insertMembership(tx: Tx, m: typeof memberships.$inferInsert): Promise<boolean> {
+  const rows = await tx.insert(memberships).values(m).onConflictDoNothing().returning({ id: memberships.id });
+  return rows.length === 1;
+}
+
+export async function getOpenMembership(tx: Tx, userId: string, id: string) {
+  const [row] = await tx
+    .select({ id: memberships.id, status: memberships.status, neighbourhoodId: memberships.neighbourhoodId })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.id, id),
+        eq(memberships.userId, userId),
+        inArray(memberships.status, [...OPEN_MEMBERSHIP]),
+      ),
+    )
+    .for('update');
+  return row;
+}
+
+export async function endMembership(tx: Tx, id: string): Promise<void> {
+  await tx.update(memberships).set({ status: 'ended', endedAt: new Date() }).where(eq(memberships.id, id));
+}
+
+export function openFoundingRequests(tx: Tx, userId: string) {
+  return tx
+    .select({ id: foundingRequests.id, name: foundingRequests.name, pincode: foundingRequests.pincode })
+    .from(foundingRequests)
+    .where(and(eq(foundingRequests.userId, userId), eq(foundingRequests.status, 'new')));
+}
+
+export async function insertFoundingRequest(
+  tx: Tx,
+  r: typeof foundingRequests.$inferInsert,
+): Promise<boolean> {
+  const rows = await tx
+    .insert(foundingRequests)
+    .values(r)
+    .onConflictDoNothing()
+    .returning({ id: foundingRequests.id });
+  return rows.length === 1;
+}

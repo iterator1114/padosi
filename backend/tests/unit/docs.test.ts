@@ -56,7 +56,7 @@ describe('api docs', () => {
       Object.entries(methods).map(([method, op]) => ({ name: `${method} ${path}`, path, op })),
     );
     const v1 = ops.filter((o) => o.path.startsWith('/v1/'));
-    assert.equal(v1.length, 8);
+    assert.equal(v1.length, 13);
     for (const { name, op } of v1) {
       assert.ok(op.tags?.length && op.summary && op.description, `${name} needs tags, summary, description`);
       assert.ok(

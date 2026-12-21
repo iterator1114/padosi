@@ -6,7 +6,12 @@ import { outbox } from '@/platform/db/schema.js';
  * Add a topic here when a module starts publishing it, so consumers can find every event in one place.
  */
 export type Topic =
-  'identity.session_created' | 'identity.refresh_reuse_detected' | 'identity.role_added' | (string & {});
+  | 'identity.session_created'
+  | 'identity.refresh_reuse_detected'
+  | 'identity.role_added'
+  | 'colony.join_requested'
+  | 'colony.founding_requested'
+  | (string & {});
 
 /**
  * Write an event in the SAME transaction as the data change. The relay publishes it to SQS afterwards.

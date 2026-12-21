@@ -1,0 +1,91 @@
+import { z } from 'zod';
+
+export const SearchQuery = z.object({
+  q: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .describe('Colony, area or city name, in English or Hindi. At least 2 letters')
+    .meta({ examples: ['Sushant'] }),
+});
+
+export const NeighbourhoodParams = z.object({
+  id: z.uuid().describe('Colony id from GET /v1/places/search'),
+});
+
+export const MembershipParams = z.object({
+  id: z.uuid().describe('Membership id from the join response or GET /v1/me'),
+});
+
+export const FoundingRequestBody = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2)
+    .max(100)
+    .describe('Colony or society name')
+    .meta({ examples: ['Green Park Extension'] }),
+  city: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .meta({ examples: ['New Delhi'] }),
+  pincode: z
+    .string()
+    .regex(/^[1-9]\d{5}$/, 'must be a 6-digit pincode')
+    .meta({ examples: ['110016'] }),
+  requester_role: z.enum(['resident', 'rwa_member']).describe('"I am": a resident or an RWA member'),
+});
+
+export const JoinBody = z.object({
+  neighbourhood_id: z.uuid().describe('Colony id from the search'),
+  block_id: z
+    .uuid()
+    .optional()
+    .describe('From GET /v1/neighbourhoods/{id}/blocks. Leave out only if that list is empty'),
+  flat_no: z
+    .string()
+    .trim()
+    .min(1)
+    .max(20)
+    .describe('As the user types it: 204, C-204 and c 204 all work')
+    .meta({ examples: ['204'] }),
+  role: z.enum(['owner', 'tenant', 'family']).describe('"I am": owner, tenant or family member'),
+  consent: z
+    .literal(true, 'must be accepted')
+    .describe('The "I agree to share these details with my RWA" tick. Must be true'),
+});
+
+/** Responses (API docs). */
+
+export const LocalText = z
+  .object({ en: z.string(), hi: z.string().optional() })
+  .describe('Show hi when the app is in Hindi and it is present, otherwise en');
+
+export const SearchResult = z.object({
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      name: LocalText,
+      area: LocalText.nullable(),
+      city: LocalText.nullable(),
+      families: z.int().describe('Homes with at least one verified resident'),
+      rwa_active: z.boolean().describe('The RWA already uses Padosi here'),
+    }),
+  ),
+});
+
+export const BlocksResult = z.object({ items: z.array(z.object({ id: z.uuid(), name: LocalText })) });
+
+export const FoundingRequestResult = z.object({ id: z.uuid() });
+
+export const JoinResult = z.object({
+  id: z.uuid().describe('Membership id'),
+  status: z.literal('pending'),
+  unit_label: z.string().describe('The flat we matched'),
+});
+
+export type FoundingRequestInput = z.infer<typeof FoundingRequestBody>;
+export type JoinInput = z.infer<typeof JoinBody>;

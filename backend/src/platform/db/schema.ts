@@ -72,6 +72,19 @@ export const sessions = pgTable('sessions', {
 });
 
 // ---------- Colony ----------
+/** A name in both app languages. */
+export interface LocalText {
+  en: string;
+  hi?: string;
+}
+
+export const places = pgTable('places', {
+  id: uuid('id').primaryKey(),
+  parentId: uuid('parent_id'),
+  level: text('level').$type<'city' | 'area' | 'neighbourhood' | 'block'>().notNull(),
+  name: jsonb('name').$type<LocalText>().notNull(),
+});
+
 export const neighbourhoods = pgTable('neighbourhoods', {
   id: uuid('id').primaryKey(),
   placeId: uuid('place_id').notNull(),
@@ -91,6 +104,17 @@ export const units = pgTable('units', {
   ...timestamps,
 });
 
+export const foundingRequests = pgTable('founding_requests', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  name: text('name').notNull(),
+  city: text('city').notNull(),
+  pincode: char('pincode', { length: 6 }).notNull(),
+  requesterRole: text('requester_role').$type<'resident' | 'rwa_member'>().notNull(),
+  status: text('status').$type<'new' | 'contacted' | 'done' | 'rejected'>().notNull().default('new'),
+  ...timestamps,
+});
+
 export const memberships = pgTable('memberships', {
   id: uuid('id').primaryKey(),
   userId: uuid('user_id').notNull(),
@@ -104,6 +128,7 @@ export const memberships = pgTable('memberships', {
   status: text('status').$type<MembershipStatus>().notNull(),
   verificationMethod: text('verification_method'),
   verifiedAt: ts('verified_at'),
+  consentAt: ts('consent_at'),
   endedAt: ts('ended_at'),
   ...timestamps,
 });

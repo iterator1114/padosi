@@ -1,3 +1,4 @@
+import { ColonyService } from '@/modules/colony/service.js';
 import type { Container } from '@/platform/container.js';
 import { auditLog, type AppRole } from '@/platform/db/schema.js';
 import { setTenant, withTenantTx, withTx } from '@/platform/db/tx.js';
@@ -23,9 +24,11 @@ interface RequestMeta {
 
 export class IdentityService {
   private readonly otp: OtpStore;
+  private readonly colony: ColonyService;
 
   constructor(private readonly c: Container) {
     this.otp = new OtpStore(c.redis);
+    this.colony = new ColonyService(c);
   }
 
   // ---------------------------------------------------------------- OTP
@@ -227,13 +230,13 @@ export class IdentityService {
   // ---------------------------------------------------------------- profile
 
   async getMe(auth: AuthContext) {
-    const { user, ms } = await withTenantTx(
+    const { user, homes } = await withTenantTx(
       this.c.db,
       { userId: auth.userId, nbhdIds: auth.nbhdIds },
       async (tx) => {
         const user = await repo.getUser(tx, auth.userId);
         if (!user) throw new AppError('TOKEN_INVALID');
-        return { user, ms: await repo.listMemberships(tx, auth.userId) };
+        return { user, homes: await this.colony.homes(tx, auth.userId) };
       },
     );
     return {
@@ -243,12 +246,7 @@ export class IdentityService {
       locale: user.locale,
       photo_url: null, // set once the uploads module serves CDN URLs
       badges: [] as string[],
-      memberships: ms.map((m) => ({
-        neighbourhood_id: m.neighbourhoodId,
-        unit_label: m.unitLabel,
-        role: m.role,
-        status: m.status,
-      })),
+      memberships: homes,
       roles: user.roles,
       active_mode: user.activeMode,
     };

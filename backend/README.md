@@ -26,15 +26,15 @@ Local login: `POST /v1/auth/otp/request` bhejo. `SMS_PROVIDER=console` ho to OTP
 
 ## Commands
 
-| Command                                                 | Kaam                                                                                |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `npm run dev`                                           | API, file badalne pe restart                                                        |
-| `npm test`                                              | Unit tests (DB nahi chahiye)                                                        |
-| `npm run test:integration`                              | Asli Postgres + Redis pe login flow (`.env` wale database me nakli user banata hai) |
-| `npm run typecheck` · `npm run lint` · `npm run format` | Code quality                                                                        |
-| `npm run build`                                         | `dist/` banata hai (production)                                                     |
-| `npm run migrate`                                       | Naye SQL migrations chalata hai                                                     |
-| `npm run job <name>`                                    | Ek scheduled job, jaise `cleanup-idempotency-keys`                                  |
+| Command                                                 | Kaam                                                                                                      |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                           | API, file badalne pe restart                                                                              |
+| `npm test`                                              | Unit tests (DB nahi chahiye)                                                                              |
+| `npm run test:integration`                              | Asli Postgres + Redis pe login flow (`npm run seed` pehle; `.env` wale database me nakli user banata hai) |
+| `npm run typecheck` · `npm run lint` · `npm run format` | Code quality                                                                                              |
+| `npm run build`                                         | `dist/` banata hai (production)                                                                           |
+| `npm run migrate`                                       | Naye SQL migrations chalata hai                                                                           |
+| `npm run job <name>`                                    | Ek scheduled job, jaise `cleanup-idempotency-keys`                                                        |
 
 ## Folder structure
 
@@ -59,7 +59,8 @@ backend/
 │   │   ├── realtime/         # WebSocket hub, Redis pub/sub
 │   │   └── providers/        # SMS (aage: push, payments, storage)
 │   ├── modules/              # har feature ek module, /v1 ke neeche
-│   │   └── identity/         # OTP login, refresh, logout, /me, sessions (reference module)
+│   │   ├── identity/         # OTP login, refresh, logout, /me, sessions (reference module)
+│   │   └── colony/           # colony search, blocks, join request, nayi colony ki request
 │   ├── workers/              # queue handlers (topic → function)
 │   └── jobs/                 # scheduled jobs
 ├── migrations/               # 0001_init.sql … (source of truth)
@@ -120,11 +121,11 @@ Environment me `.env` ki values daalo, `APP_ENV=dev` aur `NODE_ENV=production` k
 
 ## Kya ho gaya, kya baaki
 
-Ho gaya: platform layer, identity module (8 endpoints), migrations (identity + colony tables, RLS, grants), outbox + relay, queue consumer, WebSocket hub, cleanup jobs, CI, Swagger docs, unit + integration tests.
+Ho gaya: platform layer, identity module (8 endpoints), colony search + join (5 endpoints), migrations (identity + colony tables, RLS, grants), outbox + relay, queue consumer, WebSocket hub, cleanup jobs, CI, Swagger docs, unit + integration tests.
 
 Agla kaam (dev-backlog ke order me):
 
-- **Colony module:** places search, membership join, RWA approval.
+- **Verification:** 2 neighbours ka vouch, RWA approval, 30 din me pending request expire.
 - **Notices, complaints:** inke saath notifications module aur push provider (FCM).
 - **Billing + payments:** Razorpay adapter, webhooks, ledger, recon job.
 - **Workers, alerts/SOS:** fan-out handlers.
