@@ -1,0 +1,161 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigserial,
+  char,
+  customType,
+  inet,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/**
+ * Typed view of the tables, for queries only.
+ * The SQL files in /migrations are the source of truth (constraints, RLS, PostGIS, partitions).
+ * When you add a migration, mirror the columns you query here.
+ */
+
+export const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+const timestamps = {
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+};
+
+export type AppRole = 'resident' | 'worker';
+export type Platform = 'android' | 'ios' | 'web';
+export type MembershipRole = 'owner' | 'tenant' | 'family';
+export type MembershipStatus = 'pending' | 'verified' | 'rejected' | 'ended';
+
+// ---------- Identity ----------
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey(),
+  phoneHash: bytea('phone_hash').notNull(),
+  phoneEnc: bytea('phone_enc').notNull(),
+  countryCode: char('country_code', { length: 2 }).notNull(),
+  name: text('name'),
+  about: text('about'),
+  locale: text('locale').notNull().default('hi-IN'),
+  photoKey: text('photo_key'),
+  status: text('status').$type<'active' | 'restricted' | 'banned' | 'deleting'>().notNull().default('active'),
+  roles: text('roles')
+    .array()
+    .$type<AppRole[]>()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  activeMode: text('active_mode').$type<AppRole>(),
+  restrictedUntil: ts('restricted_until'),
+  ...timestamps,
+  deletedAt: ts('deleted_at'),
+});
+
+export const sessions = pgTable('sessions', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  deviceId: text('device_id').notNull(),
+  platform: text('platform').$type<Platform>().notNull(),
+  appVersion: text('app_version'),
+  model: text('model'),
+  refreshHash: bytea('refresh_hash').notNull(),
+  familyId: uuid('family_id').notNull(),
+  ver: integer('ver').notNull().default(1),
+  pushTokenEnc: bytea('push_token_enc'),
+  lastSeenAt: ts('last_seen_at'),
+  expiresAt: ts('expires_at').notNull(),
+  revokedAt: ts('revoked_at'),
+  ...timestamps,
+});
+
+// ---------- Colony ----------
+export const neighbourhoods = pgTable('neighbourhoods', {
+  id: uuid('id').primaryKey(),
+  placeId: uuid('place_id').notNull(),
+  status: text('status').$type<'setup' | 'pilot' | 'live' | 'paused'>().notNull(),
+  kind: text('kind').$type<'gated' | 'open'>().notNull(),
+  plan: text('plan').$type<'basic' | 'pro' | 'enterprise'>().notNull().default('basic'),
+  settings: jsonb('settings').$type<Record<string, unknown>>().notNull().default({}),
+  ...timestamps,
+});
+
+export const units = pgTable('units', {
+  id: uuid('id').primaryKey(),
+  neighbourhoodId: uuid('neighbourhood_id').notNull(),
+  blockPlaceId: uuid('block_place_id'),
+  label: text('label').notNull(),
+  type: text('type').$type<'flat' | 'house' | 'shop' | 'plot'>().notNull(),
+  ...timestamps,
+});
+
+export const memberships = pgTable('memberships', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  neighbourhoodId: uuid('neighbourhood_id').notNull(),
+  unitId: uuid('unit_id'),
+  role: text('role').$type<MembershipRole>().notNull(),
+  adminRoles: text('admin_roles')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  status: text('status').$type<MembershipStatus>().notNull(),
+  verificationMethod: text('verification_method'),
+  verifiedAt: ts('verified_at'),
+  endedAt: ts('ended_at'),
+  ...timestamps,
+});
+
+// ---------- Platform ----------
+export const outbox = pgTable('outbox', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  topic: text('topic').notNull(),
+  key: text('key').notNull(),
+  payload: jsonb('payload').notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  publishedAt: ts('published_at'),
+});
+
+export const idempotencyKeys = pgTable(
+  'idempotency_keys',
+  {
+    scope: text('scope').notNull(),
+    key: uuid('key').notNull(),
+    requestHash: bytea('request_hash').notNull(),
+    status: text('status').$type<'processing' | 'done'>().notNull(),
+    responseStatus: integer('response_status'),
+    responseBody: jsonb('response_body'),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.scope, t.key] })],
+);
+
+export const processedEvents = pgTable(
+  'processed_events',
+  {
+    consumer: text('consumer').notNull(),
+    eventId: text('event_id').notNull(),
+    processedAt: ts('processed_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.consumer, t.eventId] })],
+);
+
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: uuid('id').notNull(),
+    actorId: uuid('actor_id'),
+    actorType: text('actor_type').$type<'user' | 'admin' | 'system'>().notNull(),
+    action: text('action').notNull(),
+    targetType: text('target_type'),
+    targetId: uuid('target_id'),
+    before: jsonb('before'),
+    after: jsonb('after'),
+    reason: text('reason'),
+    ip: inet('ip'),
+    at: ts('at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.id, t.at] })],
+);
