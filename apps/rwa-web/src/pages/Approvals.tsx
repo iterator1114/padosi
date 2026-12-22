@@ -5,7 +5,7 @@ import checkGreen from '../assets/icons/check-circle-green.svg'
 import { DecideMessage, RejectDialog, useDecide } from '../decide'
 import { initials, requestedAgo, roleLabel, useI18n } from '../i18n'
 import { useColony } from '../session'
-import { Avatar, Button, Checkbox, Chip, ErrorText, Icon, Spinner } from '../ui'
+import { Avatar, Button, Checkbox, Chip, ErrorText, Icon, Spinner, useMedia } from '../ui'
 
 /** RWA-04 Approvals: pending join requests, bulk approve, reject with a reason, details on the right. */
 export function Approvals() {
@@ -16,6 +16,9 @@ export function Approvals() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [openId, setOpenId] = useState<string | null>(null)
+  const [sheetId, setSheetId] = useState<string | null>(null)
+  // Table + right panel need about 1280 px; smaller screens get cards.
+  const wide = useMedia('(min-width: 1280px)')
   const [rejectIds, setRejectIds] = useState<string[] | null>(null)
 
   const fetchPage = useCallback(
@@ -90,6 +93,64 @@ export function Approvals() {
     })
   // The backend takes at most 50 ids in one call.
   const selected = [...checked].slice(0, 50)
+  const sheet = page.items.find((m) => m.id === sheetId) ?? null
+
+  // Details of one request: the right panel on a wide screen, a sheet on a phone.
+  const details = (m: MemberRow) => (
+    <>
+      <div className="flex items-center justify-between">
+        <h2 className="text-h2">{t('details')}</h2>
+        {!wide && (
+          <button
+            onClick={() => setSheetId(null)}
+            aria-label={t('close')}
+            className="text-h2 text-ink-2 cursor-pointer leading-none"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+      <div className="flex items-center gap-3">
+        <Avatar text={initials(m.name)} size={40} />
+        <div className="min-w-0">
+          <p className="text-body-strong truncate">{m.name ?? '—'}</p>
+          <p className="text-caption text-ink-2">
+            {m.unit_label ?? '—'} · {roleLabel(m.role, lang)}
+          </p>
+        </div>
+      </div>
+      <p className="text-caption bg-accent-subtle text-accent-ink rounded-[10px] px-3 py-2">
+        {t('no_document')}
+      </p>
+      <ul className="flex flex-col gap-2">
+        <li className="text-label flex items-center gap-2">
+          <Icon src={checkGreen} />
+          {t('check_phone')}
+        </li>
+        <li className="text-label flex items-center gap-2">
+          <Icon src={checkGreen} />
+          {t('check_flat')}
+        </li>
+        {m.vouch_count > 0 && (
+          <li className="text-label flex items-center gap-2">
+            <Icon src={checkGreen} />
+            {m.vouch_count}/2 {t('check_vouch')}
+          </li>
+        )}
+      </ul>
+      <Button
+        full
+        busy={busy === `approve:${m.id}`}
+        disabled={busy !== null}
+        onClick={() => void decide([m.id], 'approve', undefined, `approve:${m.id}`)}
+      >
+        {t('approve')}
+      </Button>
+      <Button full kind="danger" disabled={busy !== null} onClick={() => setRejectIds([m.id])}>
+        {t('reject_with_reason')}
+      </Button>
+    </>
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -101,7 +162,7 @@ export function Approvals() {
       </header>
 
       {checked.size > 0 && (
-        <div className="bg-brand-subtle flex items-center gap-4 rounded-[14px] px-4 py-2.5">
+        <div className="bg-brand-subtle sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] px-4 py-2.5">
           <Checkbox checked onChange={() => setChecked(new Set())} label={t('clear')} />
           <p className="text-label text-brand-ink flex-1">
             {checked.size} {t('selected')}
@@ -133,84 +194,131 @@ export function Approvals() {
       ) : (
         <div className="flex items-start gap-6">
           <div className="min-w-0 flex-1">
-            <div className="bg-surface border-line overflow-hidden rounded-2xl border">
-              <table className="w-full table-fixed border-collapse text-left">
-                <thead className="bg-muted text-label text-ink-2">
-                  <tr>
-                    <th className="w-[56px] px-4 py-2.5">
-                      <Checkbox
-                        checked={allChecked}
-                        onChange={() =>
-                          setChecked(allChecked ? new Set() : new Set(page.items.map((m) => m.id)))
-                        }
-                        label={t('selected')}
-                      />
-                    </th>
-                    <th className="px-4 py-2.5 font-medium">{t('col_resident')}</th>
-                    <th className="w-[96px] px-4 py-2.5 font-medium">{t('col_flat')}</th>
-                    <th className="w-[124px] px-4 py-2.5 font-medium">{t('col_type')}</th>
-                    <th className="w-[170px] px-4 py-2.5 font-medium">{t('col_proof')}</th>
-                    <th className="w-[210px] px-4 py-2.5 font-medium">{t('col_actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {page.items.map((m) => {
-                    const isChecked = checked.has(m.id)
-                    return (
-                      <tr
-                        key={m.id}
-                        onClick={() => setOpenId(m.id)}
-                        className={`border-line cursor-pointer border-t transition-colors ${isChecked || m.id === open?.id ? 'bg-brand-subtle' : 'hover:bg-canvas'}`}
-                      >
-                        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                          <Checkbox
-                            checked={isChecked}
-                            onChange={() => toggle(m.id)}
-                            label={m.name ?? m.id}
-                          />
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            <Avatar text={initials(m.name)} />
-                            <div className="min-w-0">
-                              <p className="text-body-strong truncate">{m.name ?? '—'}</p>
-                              <p className="text-caption text-ink-2 truncate">
-                                {requestedAgo(m.requested_at, lang)}
-                              </p>
+            {wide ? (
+              <div className="bg-surface border-line overflow-hidden rounded-2xl border">
+                <table className="w-full table-fixed border-collapse text-left">
+                  <thead className="bg-muted text-label text-ink-2">
+                    <tr>
+                      <th className="w-[56px] px-4 py-2.5">
+                        <Checkbox
+                          checked={allChecked}
+                          onChange={() =>
+                            setChecked(allChecked ? new Set() : new Set(page.items.map((m) => m.id)))
+                          }
+                          label={t('selected')}
+                        />
+                      </th>
+                      <th className="px-4 py-2.5 font-medium">{t('col_resident')}</th>
+                      <th className="w-[96px] px-4 py-2.5 font-medium">{t('col_flat')}</th>
+                      <th className="w-[124px] px-4 py-2.5 font-medium">{t('col_type')}</th>
+                      <th className="w-[170px] px-4 py-2.5 font-medium">{t('col_proof')}</th>
+                      <th className="w-[210px] px-4 py-2.5 font-medium">{t('col_actions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {page.items.map((m) => {
+                      const isChecked = checked.has(m.id)
+                      return (
+                        <tr
+                          key={m.id}
+                          onClick={() => setOpenId(m.id)}
+                          className={`border-line cursor-pointer border-t transition-colors ${isChecked || m.id === open?.id ? 'bg-brand-subtle' : 'hover:bg-canvas'}`}
+                        >
+                          <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={isChecked}
+                              onChange={() => toggle(m.id)}
+                              label={m.name ?? m.id}
+                            />
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-3">
+                              <Avatar text={initials(m.name)} />
+                              <div className="min-w-0">
+                                <p className="text-body-strong truncate">{m.name ?? '—'}</p>
+                                <p className="text-caption text-ink-2 truncate">
+                                  {requestedAgo(m.requested_at, lang)}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="text-body px-4 py-3">{m.unit_label ?? '—'}</td>
-                        <td className="px-4 py-3">
-                          <Chip tone={m.role === 'owner' ? 'brand' : 'muted'}>{roleLabel(m.role, lang)}</Chip>
-                        </td>
-                        <td className="text-caption text-ink-2 px-4 py-3">
-                          <Proof m={m} />
-                        </td>
-                        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex gap-2">
-                            <Button
-                              kind="secondary"
-                              disabled={busy !== null}
-                              onClick={() => setRejectIds([m.id])}
-                            >
-                              {t('reject')}
-                            </Button>
-                            <Button
-                              busy={busy === `approve:${m.id}`}
-                              disabled={busy !== null}
-                              onClick={() => void decide([m.id], 'approve', undefined, `approve:${m.id}`)}
-                            >
-                              {t('approve')}
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          </td>
+                          <td className="text-body px-4 py-3">{m.unit_label ?? '—'}</td>
+                          <td className="px-4 py-3">
+                            <Chip tone={m.role === 'owner' ? 'brand' : 'muted'}>
+                              {roleLabel(m.role, lang)}
+                            </Chip>
+                          </td>
+                          <td className="text-caption text-ink-2 px-4 py-3">
+                            <Proof m={m} />
+                          </td>
+                          <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex gap-2">
+                              <Button
+                                kind="secondary"
+                                disabled={busy !== null}
+                                onClick={() => setRejectIds([m.id])}
+                              >
+                                {t('reject')}
+                              </Button>
+                              <Button
+                                busy={busy === `approve:${m.id}`}
+                                disabled={busy !== null}
+                                onClick={() => void decide([m.id], 'approve', undefined, `approve:${m.id}`)}
+                              >
+                                {t('approve')}
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {page.items.map((m) => (
+                  <li
+                    key={m.id}
+                    onClick={() => setSheetId(m.id)}
+                    className={`border-line flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 ${checked.has(m.id) ? 'bg-brand-subtle' : 'bg-surface'}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="pt-2.5" onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          checked={checked.has(m.id)}
+                          onChange={() => toggle(m.id)}
+                          label={m.name ?? m.id}
+                        />
+                      </span>
+                      <Avatar text={initials(m.name)} size={40} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-body-strong truncate">{m.name ?? '—'}</p>
+                        <p className="text-caption text-ink-2">
+                          {m.unit_label ?? '—'} · {requestedAgo(m.requested_at, lang)}
+                        </p>
+                      </div>
+                      <Chip tone={m.role === 'owner' ? 'brand' : 'muted'}>{roleLabel(m.role, lang)}</Chip>
+                    </div>
+                    <p className="text-caption text-ink-2">
+                      {t('col_proof')}: <Proof m={m} />
+                    </p>
+                    <div className="flex gap-2 *:flex-1" onClick={(e) => e.stopPropagation()}>
+                      <Button kind="secondary" disabled={busy !== null} onClick={() => setRejectIds([m.id])}>
+                        {t('reject')}
+                      </Button>
+                      <Button
+                        busy={busy === `approve:${m.id}`}
+                        disabled={busy !== null}
+                        onClick={() => void decide([m.id], 'approve', undefined, `approve:${m.id}`)}
+                      >
+                        {t('approve')}
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
             {page.next_cursor && (
               <div className="mt-4 flex justify-center">
                 <Button kind="secondary" busy={loadingMore} onClick={() => void loadMore()}>
@@ -220,54 +328,28 @@ export function Approvals() {
             )}
           </div>
 
-          <aside className="bg-surface border-line sticky top-0 flex w-[320px] shrink-0 flex-col gap-4 rounded-2xl border p-5">
-            {open ? (
-              <>
-                <h2 className="text-h2">{t('details')}</h2>
-                <div className="flex items-center gap-3">
-                  <Avatar text={initials(open.name)} size={40} />
-                  <div className="min-w-0">
-                    <p className="text-body-strong truncate">{open.name ?? '—'}</p>
-                    <p className="text-caption text-ink-2">
-                      {open.unit_label ?? '—'} · {roleLabel(open.role, lang)}
-                    </p>
-                  </div>
-                </div>
-                <p className="text-caption bg-accent-subtle text-accent-ink rounded-[10px] px-3 py-2">
-                  {t('no_document')}
-                </p>
-                <ul className="flex flex-col gap-2">
-                  <li className="text-label flex items-center gap-2">
-                    <Icon src={checkGreen} />
-                    {t('check_phone')}
-                  </li>
-                  <li className="text-label flex items-center gap-2">
-                    <Icon src={checkGreen} />
-                    {t('check_flat')}
-                  </li>
-                  {open.vouch_count > 0 && (
-                    <li className="text-label flex items-center gap-2">
-                      <Icon src={checkGreen} />
-                      {open.vouch_count}/2 {t('check_vouch')}
-                    </li>
-                  )}
-                </ul>
-                <Button
-                  full
-                  busy={busy === `approve:${open.id}`}
-                  disabled={busy !== null}
-                  onClick={() => void decide([open.id], 'approve', undefined, `approve:${open.id}`)}
-                >
-                  {t('approve')}
-                </Button>
-                <Button full kind="danger" disabled={busy !== null} onClick={() => setRejectIds([open.id])}>
-                  {t('reject_with_reason')}
-                </Button>
-              </>
-            ) : (
-              <p className="text-body text-ink-2">{t('pick_row')}</p>
-            )}
-          </aside>
+          {wide && (
+            <aside className="bg-surface border-line sticky top-0 flex w-[320px] shrink-0 flex-col gap-4 rounded-2xl border p-5">
+              {open ? details(open) : <p className="text-body text-ink-2">{t('pick_row')}</p>}
+            </aside>
+          )}
+        </div>
+      )}
+
+      {/* Phone and tablet: the details open as a sheet over the list. */}
+      {!wide && sheet && (
+        <div
+          className="bg-scrim fixed inset-0 z-40 flex items-end justify-center sm:items-center sm:p-6"
+          onClick={() => setSheetId(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="bg-surface shadow-drawer flex max-h-[90%] w-full flex-col gap-4 overflow-y-auto rounded-t-3xl p-6 sm:w-[440px] sm:rounded-3xl"
+          >
+            {details(sheet)}
+          </div>
         </div>
       )}
 

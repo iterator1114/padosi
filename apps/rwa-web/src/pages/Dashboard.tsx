@@ -90,29 +90,34 @@ export function Dashboard() {
         ) : (
           <ul className="divide-line flex flex-col divide-y">
             {approvals.items.map((m) => (
-              <li key={m.id} className="flex items-center gap-4 py-3">
+              <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3">
                 <Avatar text={initials(m.name)} size={40} />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-40">
                   <p className="text-body-strong truncate">{m.name ?? '—'}</p>
                   <p className="text-caption text-ink-2 truncate">
                     {m.unit_label ?? '—'} · {roleLabel(m.role, lang)} · {requestedAgo(m.requested_at, lang)}
                   </p>
                 </div>
                 {m.requested_method && (
-                  <Chip tone={m.requested_method === 'vouch' ? 'brand' : 'accent'}>
-                    {t(m.requested_method === 'vouch' ? 'asked_neighbours' : 'asked_rwa')}
-                  </Chip>
+                  <span className="max-md:hidden">
+                    <Chip tone={m.requested_method === 'vouch' ? 'brand' : 'accent'}>
+                      {t(m.requested_method === 'vouch' ? 'asked_neighbours' : 'asked_rwa')}
+                    </Chip>
+                  </span>
                 )}
-                <Button kind="secondary" onClick={() => setRejecting(m)} disabled={busy !== null}>
-                  {t('reject')}
-                </Button>
-                <Button
-                  busy={busy === `approve:${m.id}`}
-                  disabled={busy !== null}
-                  onClick={() => void decide([m.id], 'approve', undefined, `approve:${m.id}`)}
-                >
-                  {t('approve')}
-                </Button>
+                {/* On a phone the two buttons go on their own line, full width. */}
+                <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
+                  <Button kind="secondary" onClick={() => setRejecting(m)} disabled={busy !== null}>
+                    {t('reject')}
+                  </Button>
+                  <Button
+                    busy={busy === `approve:${m.id}`}
+                    disabled={busy !== null}
+                    onClick={() => void decide([m.id], 'approve', undefined, `approve:${m.id}`)}
+                  >
+                    {t('approve')}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>

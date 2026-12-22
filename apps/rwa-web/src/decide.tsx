@@ -75,7 +75,10 @@ export function RejectDialog({
   const [reason, setReason] = useState('')
   const ok = reason.trim().length >= 3
   return (
-    <div className="bg-scrim fixed inset-0 z-40 flex items-center justify-center p-6" onClick={onCancel}>
+    <div
+      className="bg-scrim fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6"
+      onClick={onCancel}
+    >
       <form
         role="dialog"
         aria-modal="true"
@@ -86,7 +89,7 @@ export function RejectDialog({
           e.preventDefault()
           if (ok) onReject(reason.trim())
         }}
-        className="bg-surface shadow-drawer flex w-[440px] flex-col gap-4 rounded-3xl p-7"
+        className="bg-surface shadow-drawer flex w-full flex-col gap-4 rounded-t-3xl p-6 sm:w-[440px] sm:rounded-3xl sm:p-7"
       >
         <h2 id="reject-title" className="text-h2">
           {t('reject_title')}

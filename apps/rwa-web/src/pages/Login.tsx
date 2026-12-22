@@ -9,8 +9,9 @@ import { AppIcon, Button, ErrorText, Icon } from '../ui'
 export function Login() {
   const { t, lang, setLang } = useI18n()
   return (
-    <div className="flex h-full min-w-[1000px]">
-      <section className="bg-brand flex w-[600px] shrink-0 flex-col px-16 py-14 text-white">
+    <div className="flex min-h-full">
+      {/* The brand panel only fits on a desktop; phones get the logo above the card. */}
+      <section className="bg-brand hidden w-[600px] shrink-0 flex-col px-16 py-14 text-white lg:flex">
         <div className="flex items-center gap-3">
           <AppIcon />
           <p className="text-h2">Padosi</p>
@@ -29,14 +30,18 @@ export function Login() {
         <p className="text-caption text-white/70">{t('made_for')}</p>
       </section>
 
-      <section className="relative flex flex-1 items-center justify-center p-8">
+      <section className="relative flex flex-1 flex-col items-center justify-center gap-6 px-4 py-16 sm:p-8">
         <button
           onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}
-          className="text-label text-brand-ink absolute top-6 right-8 cursor-pointer"
+          className="text-label text-brand-ink absolute top-5 right-4 cursor-pointer sm:top-6 sm:right-8"
         >
           {lang === 'en' ? 'हिंदी' : 'English'}
         </button>
-        <div className="bg-surface border-line shadow-card flex w-[440px] flex-col gap-5 rounded-3xl border p-9">
+        <div className="flex items-center gap-3 lg:hidden">
+          <AppIcon />
+          <p className="text-h2 text-brand-ink">Padosi</p>
+        </div>
+        <div className="bg-surface border-line shadow-card flex w-full max-w-[440px] flex-col gap-5 rounded-3xl border p-6 sm:p-9">
           <LoginForm />
           <div className="border-line border-t" />
           <p className="text-caption text-ink-2">{t('resident_hint')}</p>

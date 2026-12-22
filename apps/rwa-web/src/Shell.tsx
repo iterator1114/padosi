@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import bellIcon from './assets/icons/bell-topbar.svg'
 import billsIcon from './assets/icons/bills.svg'
 import checkIcon from './assets/icons/check-circle-white.svg'
@@ -27,29 +27,45 @@ const NAV: NavItem[] = [
   { path: '/soon/settings', label: 'nav_settings', icon: userIcon },
 ]
 
-/** Sidebar + top bar around every signed-in page (Figma RWA-03 … RWA-05). */
+/**
+ * Sidebar + top bar around every signed-in page (Figma RWA-03 … RWA-05).
+ * Desktop (lg+): full sidebar as in Figma. Tablet (md): icons only. Phone: the sidebar opens from ☰.
+ */
 export function Shell({ path, children }: { path: string; children: ReactNode }) {
+  const [navOpen, setNavOpen] = useState(false)
+  useEffect(() => setNavOpen(false), [path])
   return (
-    <div className="flex h-full min-w-[1100px]">
-      <Sidebar path={path} />
+    <div className="flex h-full">
+      <Sidebar path={path} className="hidden md:flex" />
+      {navOpen && (
+        <div className="bg-scrim fixed inset-0 z-40 md:hidden" onClick={() => setNavOpen(false)}>
+          <div className="h-full w-[280px] max-w-[85%]" onClick={(e) => e.stopPropagation()}>
+            <Sidebar path={path} drawer className="flex h-full" />
+          </div>
+        </div>
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar />
-        <main className="flex-1 overflow-y-auto px-8 py-7">{children}</main>
+        <Topbar onMenu={() => setNavOpen(true)} />
+        <main className="flex-1 overflow-y-auto px-4 py-5 md:px-8 md:py-7">{children}</main>
       </div>
     </div>
   )
 }
 
-function Sidebar({ path }: { path: string }) {
+function Sidebar({ path, drawer = false, className }: { path: string; drawer?: boolean; className: string }) {
   const { t } = useI18n()
   const { dash } = useColony()
   const pending = dash?.approvals.pending ?? 0
   const active = (p: string) => (p === '/' ? path === '/' : path.startsWith(p))
+  // On a tablet the sidebar shows icons only; the drawer on a phone always shows the labels.
+  const compactHide = drawer ? '' : 'md:max-lg:sr-only'
   return (
-    <nav className="bg-brand flex w-[248px] shrink-0 flex-col gap-1 px-4 pt-6 pb-5">
-      <div className="flex items-center gap-3 pb-6 pl-2">
+    <nav
+      className={`bg-brand shrink-0 flex-col gap-1 overflow-y-auto px-4 pt-6 pb-5 ${drawer ? 'w-full' : 'w-[76px] max-lg:px-3 lg:w-[248px]'} ${className}`}
+    >
+      <div className={`flex items-center gap-3 pb-6 ${drawer ? 'pl-2' : 'max-lg:justify-center lg:pl-2'}`}>
         <AppIcon />
-        <div className="text-white">
+        <div className={`text-white ${compactHide}`}>
           <p className="text-h2">Padosi</p>
           <p className="text-caption">{t('brand_sub')}</p>
         </div>
@@ -63,14 +79,22 @@ function Sidebar({ path }: { path: string }) {
             navigate(item.path)
           }}
           aria-current={active(item.path) ? 'page' : undefined}
-          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-white transition-colors ${active(item.path) ? 'text-body-strong bg-white/16' : 'text-body hover:bg-white/8'}`}
+          title={t(item.label)}
+          className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-white transition-colors ${drawer ? '' : 'max-lg:justify-center'} ${active(item.path) ? 'text-body-strong bg-white/16' : 'text-body hover:bg-white/8'}`}
         >
           <Icon src={item.icon} />
-          <span className="flex-1">{t(item.label)}</span>
+          <span className={`flex-1 ${compactHide}`}>{t(item.label)}</span>
           {item.path === '/approvals' && pending > 0 && (
-            <span className="text-caption bg-accent-subtle text-accent-ink rounded-full px-2.5 py-1">
-              {pending}
-            </span>
+            <>
+              <span
+                className={`text-caption bg-accent-subtle text-accent-ink rounded-full px-2.5 py-1 ${drawer ? '' : 'md:max-lg:hidden'}`}
+              >
+                {pending}
+              </span>
+              {!drawer && (
+                <span className="bg-accent absolute top-2 right-2 hidden size-2 rounded-full md:max-lg:block" />
+              )}
+            </>
           )}
         </a>
       ))}
@@ -78,7 +102,7 @@ function Sidebar({ path }: { path: string }) {
   )
 }
 
-function Topbar() {
+function Topbar({ onMenu }: { onMenu: () => void }) {
   const { t, lang, setLang, local } = useI18n()
   const { state, setColony, logout } = useSession()
   const { dash } = useColony()
@@ -90,13 +114,20 @@ function Topbar() {
   const place = [local(home?.area), local(home?.city)].filter(Boolean).join(', ')
 
   return (
-    <header className="bg-surface border-line flex items-center gap-4 border-b px-8 py-3.5">
-      <div className="min-w-0">
+    <header className="bg-surface border-line flex items-center gap-3 border-b px-4 py-3 md:gap-4 md:px-8 md:py-3.5">
+      <button
+        onClick={onMenu}
+        aria-label={t('menu')}
+        className="text-h2 text-ink -ml-1 cursor-pointer px-1 leading-none md:hidden"
+      >
+        ☰
+      </button>
+      <div className="min-w-0 flex-1 lg:flex-none">
         {colonies.length > 1 ? (
           <select
             value={colonyId ?? ''}
             onChange={(e) => setColony(e.target.value)}
-            className="text-body-strong text-ink -ml-1 cursor-pointer bg-transparent"
+            className="text-body-strong text-ink -ml-1 max-w-full cursor-pointer truncate bg-transparent"
           >
             {colonies.map((c) => (
               <option key={c.neighbourhood_id} value={c.neighbourhood_id}>
@@ -105,21 +136,21 @@ function Topbar() {
             ))}
           </select>
         ) : (
-          <p className="text-body-strong text-ink">{local(home?.colony)}</p>
+          <p className="text-body-strong text-ink truncate">{local(home?.colony)}</p>
         )}
-        <p className="text-caption text-ink-2">
+        <p className="text-caption text-ink-2 truncate max-sm:hidden">
           {place}
           {dash && ` · ${dash.colony.families} ${t('families')}`}
         </p>
       </div>
-      <div className="flex-1" />
+      <div className="hidden flex-1 lg:block" />
       <form
         role="search"
         onSubmit={(e) => {
           e.preventDefault()
           navigate(`/members${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`)
         }}
-        className="bg-canvas border-line text-body text-ink-2 flex h-10 w-[380px] items-center gap-3 rounded-xl border px-3.5"
+        className="bg-canvas border-line text-body text-ink-2 hidden h-10 w-[240px] items-center gap-3 rounded-xl border px-3.5 md:flex xl:w-[380px]"
       >
         <span aria-hidden>⌕</span>
         <input
@@ -141,14 +172,16 @@ function Topbar() {
           </button>
         ))}
       </div>
-      <Icon src={bellIcon} />
+      <span className="max-sm:hidden">
+        <Icon src={bellIcon} />
+      </span>
       <div className="relative">
         <button
           onClick={() => setMenu((m) => !m)}
           className="flex cursor-pointer items-center gap-3 text-left"
         >
           <Avatar text={initials(me.name)} size={36} />
-          <span className="text-caption">
+          <span className="text-caption max-lg:hidden">
             <span className="text-label text-ink block">{me.name ?? '—'}</span>
             <span className="text-ink-2 block">{adminRoleLabel(home?.admin_roles[0], lang)}</span>
           </span>

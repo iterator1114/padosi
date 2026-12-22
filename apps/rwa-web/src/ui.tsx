@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import logoDot from './assets/icons/logo-dot.svg'
 
 /** Small building blocks matching the Figma components. Tokens come from index.css (@theme). */
@@ -122,4 +122,17 @@ export function ErrorText({ children }: { children: ReactNode }) {
       {children}
     </p>
   )
+}
+
+/** True while the CSS media query matches, e.g. useMedia('(min-width: 1280px)'). */
+export function useMedia(query: string) {
+  const [match, setMatch] = useState(() => matchMedia(query).matches)
+  useEffect(() => {
+    const mq = matchMedia(query)
+    const on = () => setMatch(mq.matches)
+    on()
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [query])
+  return match
 }
