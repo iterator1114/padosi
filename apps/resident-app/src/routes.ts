@@ -92,11 +92,12 @@ export const screens = {
   W12: 'Me|मैं',
   W13: 'Worker Pass|वर्कर पास',
   W14: 'Share your pass|अपना पास साझा करें',
+  devices: 'Signed-in devices|लॉग इन डिवाइस',
   index: 'Screen index|सभी स्क्रीन',
 } as const
 export type Route = keyof typeof screens
 export const ids = (Object.keys(screens) as Route[])
-  .filter((id) => id !== 'index')
+  .filter((id) => id !== 'index' && id !== 'devices')
   .sort((a, b) => a.localeCompare(b, 'en'))
 export const code = (id: Route) =>
   id.startsWith('W') ? 'WRK-' + id.slice(1) : /^\d/.test(id) ? 'RES-' + id : 'Permission'

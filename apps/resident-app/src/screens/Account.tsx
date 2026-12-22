@@ -1,3 +1,4 @@
+import { useSession, homeLabel, currentHome } from '../api/session'
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import {
@@ -108,6 +109,9 @@ const groups = [
   ],
 ] as const
 export default function Account() {
+  const live = useSession(),
+    me = live?.me,
+    home = currentHome(me)
   const { id, toast, back, lang, hi, size, setSize } = useApp()
   const [tab, select] = useState(0),
     [reason, choose] = useState(2),
@@ -116,39 +120,85 @@ export default function Account() {
   if (id === '23')
     return (
       <Page title tab={4} hideBack>
-        <Card on="12" raised>
-          <Row>
-            <Avatar name="AS" size={58} />
-            <Stack style={{ gap: 4 }}>
-              <H>Anita Sharma|अनीता शर्मा</H>
-              <Sub>C-204 · Shanti Nagar, Jaipur|C-204 · शांति नगर, जयपुर</Sub>
-              <Badge text="✓ Verified resident|✓ सत्यापित निवासी" color={c.green} bg={c.mint} />
-            </Stack>
-          </Row>
-        </Card>
+        {live && me ? (
+          <>
+            <Card raised on="12">
+              <Item
+                avatar={me.name?.slice(0, 1) || '•'}
+                title={me.name || 'Set up your profile|प्रोफ़ाइल बनाएँ'}
+                sub={me.about || 'Edit profile|प्रोफ़ाइल बदलें'}
+              />
+            </Card>
+            <Card>
+              <Item
+                icon={House}
+                title={homeLabel(me, hi)}
+                sub={
+                  home?.status === 'verified'
+                    ? 'Verified resident|सत्यापित निवासी'
+                    : home
+                      ? 'Verification in progress|सत्यापन जारी है'
+                      : undefined
+                }
+                on={home ? '10' : '04'}
+              />
+              <Item icon={Lock} title="Signed-in devices|लॉग इन डिवाइस" on="devices" />
+              <Link
+                label="Refresh profile|प्रोफ़ाइल रीफ़्रेश करें"
+                on={() => live.run(async () => live.apply(await live.api.me()))}
+              />
+            </Card>
+          </>
+        ) : (
+          <>
+            {' '}
+            <Card on="12" raised>
+              <Row>
+                <Avatar name="AS" size={58} />
+                <Stack style={{ gap: 4 }}>
+                  <H>Anita Sharma|अनीता शर्मा</H>
+                  <Sub>C-204 · Shanti Nagar, Jaipur|C-204 · शांति नगर, जयपुर</Sub>
+                  <Badge text="✓ Verified resident|✓ सत्यापित निवासी" color={c.green} bg={c.mint} />
+                </Stack>
+              </Row>
+            </Card>
+          </>
+        )}
         {groups.map((group, i) => (
           <Card key={i} raised>
-            {group.map(([on, I, title, sub], j) => (
-              <React.Fragment key={on}>
-                {j > 0 && <Line />}
-                <Item
-                  title={title}
-                  sub={sub || undefined}
-                  icon={I}
-                  on={on}
-                  bg={[c.lilac, c.lilac, c.rose, c.cream, c.mint, c.lilac][j]}
-                  color={[c.brand, c.brand, c.red, c.amber, c.green, c.brand][j]}
-                />
-              </React.Fragment>
-            ))}
+            {group
+              .filter(([on]) => !live || on !== 'index')
+              .map(([on, I, title, sub], j) => (
+                <React.Fragment key={on}>
+                  {j > 0 && <Line />}
+                  <Item
+                    title={title}
+                    sub={
+                      me && on === 'W09' && !me.roles.includes('worker')
+                        ? 'Adds worker to your account permanently|खाते में कारीगर की भूमिका स्थायी रूप से जुड़ेगी'
+                        : live && ['22', '48', '45', '53'].includes(on)
+                          ? 'Demo|डेमो'
+                          : sub || undefined
+                    }
+                    icon={I}
+                    on={live && on === 'W09' ? () => live.mode('worker') : on}
+                    bg={[c.lilac, c.lilac, c.rose, c.cream, c.mint, c.lilac][j]}
+                    color={[c.brand, c.brand, c.red, c.amber, c.green, c.brand][j]}
+                  />
+                </React.Fragment>
+              ))}
           </Card>
         ))}
-        <Btn kind="outline" label="Log out|लॉग आउट" on="01b" />
+        <Btn
+          kind="outline"
+          label="Log out|लॉग आउट"
+          on={live ? () => live.run(() => live.api.logout()) : '01b'}
+        />
       </Page>
     )
   if (id === '24')
     return (
-      <Page title tab={4}>
+      <Page title tab={me?.active_mode === 'worker' ? undefined : 4}>
         <Sub>Language|भाषा</Sub>
         <Seg items={['English', 'हिंदी']} active={Number(hi)} change={(i) => lang(Boolean(i))} />
         <Sub>Text size|अक्षर का आकार</Sub>
@@ -220,7 +270,7 @@ export default function Account() {
     )
   if (id === '26')
     return (
-      <Page title tab={4}>
+      <Page title tab={me?.active_mode === 'worker' ? undefined : 4}>
         <Seg items={['Guidelines|नियम', 'Privacy|गोपनीयता', 'Terms|शर्तें']} active={tab} change={select} />
         <H>{['Community guidelines|समुदाय के नियम', 'Privacy|गोपनीयता', 'Terms of use|उपयोग की शर्तें'][tab]}</H>
         <Sub>Last updated 1 Oct 2025|अंतिम अपडेट 1 अक्टूबर 2025</Sub>
@@ -315,7 +365,7 @@ export default function Account() {
   }
   if (id === '46')
     return (
-      <Page title tab={4}>
+      <Page title tab={me?.active_mode === 'worker' ? undefined : 4}>
         <Card raised>
           <Item title="Download my data|मेरा डेटा डाउनलोड करें" icon={Download} bg={c.mint} color={c.green} />
           <Sub>Get a copy of your profile, posts and bills.|प्रोफ़ाइल, पोस्ट और बिल की प्रति लें।</Sub>

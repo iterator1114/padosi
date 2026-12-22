@@ -1,3 +1,4 @@
+import { useSession } from '../api/session'
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import {
@@ -87,7 +88,9 @@ const menu = [
   ['26', Lock, 'Terms and privacy|शर्तें और गोपनीयता', ''],
 ] as const
 export default function Worker() {
-  const { id, toast } = useApp(),
+  const live = useSession(),
+    me = live?.me
+  const { id, toast, t } = useApp(),
     [option, set] = useState(0)
   const demo = () => toast()
   const next = (on: Action, label = 'Save and continue|सेव करके आगे बढ़ें') => <Btn on={on} label={label} />
@@ -307,10 +310,16 @@ export default function Worker() {
       return (
         <Page tab={0}>
           <Row>
-            <Avatar name="RK" color="white" bg={c.brand} size={50} />
+            <Avatar name={me ? me.name?.slice(0, 1) || '•' : 'RK'} color="white" bg={c.brand} size={50} />
             <Stack style={{ flex: 1, gap: 4 }}>
-              <H>Namaste, Ramesh|नमस्ते, रमेश</H>
-              <Badge text="✓ Verified|✓ सत्यापित" color={c.green} bg={c.mint} />
+              <H>
+                {me ? [t('Namaste|नमस्ते'), me.name].filter(Boolean).join(', ') : 'Namaste, Ramesh|नमस्ते, रमेश'}
+              </H>
+              {me ? (
+                <Sub>Demo jobs and earnings|काम और कमाई डेमो हैं</Sub>
+              ) : (
+                <Badge text="✓ Verified|✓ सत्यापित" color={c.green} bg={c.mint} />
+              )}
             </Stack>
             <Tap on="W13" label="Pass|पास">
               <FileText color={c.ink} />
@@ -346,7 +355,7 @@ export default function Worker() {
             <Txt bold>Profile 80% complete|प्रोफ़ाइल 80% पूरी</Txt>
             <Progress fraction={0.8} />
             <Sub>Add 2 photos of your work to get more calls|ज़्यादा कॉल के लिए काम की 2 फ़ोटो जोड़ें</Sub>
-            <Btn kind="outline" on="W04" label="Add photos|फ़ोटो जोड़ें" />
+            <Btn kind="outline" on="W04" label={me ? 'Edit profile|प्रोफ़ाइल बदलें' : 'Add photos|फ़ोटो जोड़ें'} />
           </Card>
           <Tap on="W08">
             <Note text="Free trial · 18 days left|मुफ़्त ट्रायल · 18 दिन बाकी" bg={c.cream} color={c.amber} />
@@ -447,19 +456,22 @@ export default function Worker() {
         <Page title tab={4} hideBack>
           <Card>
             <Row>
-              <Avatar name="RK" size={58} color="white" bg={c.brand} />
+              <Avatar name={me ? me.name?.slice(0, 1) || '•' : 'RK'} size={58} color="white" bg={c.brand} />
               <View style={s.grow}>
-                <H>{name}</H>
-                <Sub>{skills}</Sub>
+                <H>{me ? me.name || t('Your profile|आपकी प्रोफ़ाइल') : name}</H>
+                <Sub>{me ? me.about || 'Worker|कारीगर' : skills}</Sub>
                 <Link label="Edit profile|प्रोफ़ाइल बदलें" on="W04" />
               </View>
             </Row>
           </Card>
+          {me && !me.roles.includes('resident') && (
+            <Sub>Switching adds the resident role permanently.|बदलने पर निवासी की भूमिका स्थायी रूप से जुड़ेगी।</Sub>
+          )}
           <Btn
             kind="outline"
             label="Switch to resident mode|निवासी मोड में जाएँ"
             icon={ArrowLeftRight}
-            on="14"
+            on={live ? () => live.mode('resident') : '14'}
           />
           <Card>
             {menu.map(([on, I, v, sub], i) => (
@@ -469,13 +481,18 @@ export default function Worker() {
               </React.Fragment>
             ))}
           </Card>
-          <Link label="Log out|लॉग आउट" on="01b" />
+          {live && <Item icon={Lock} title="Signed-in devices|लॉग इन डिवाइस" on="devices" />}
+          <Link label="Log out|लॉग आउट" on={live ? () => live.run(() => live.api.logout()) : '01b'} />
         </Page>
       )
     case 'W13':
       return (
         <Page title hideBack tab={3} footer={next('W14', 'Share pass|पास साझा करें')}>
-          <Sub>Show this at the gate or to a new home|गेट पर या नए घर में दिखाएँ</Sub>
+          <Sub>
+            {me
+              ? 'Sample pass only. This does not verify your identity.|डेमो पास। पहचान का प्रमाण नहीं है।'
+              : 'Show this at the gate or to a new home|गेट पर या नए घर में दिखाएँ'}
+          </Sub>
           <Card tone={c.brand} style={{ padding: 20, gap: 16, borderWidth: 0 }}>
             <Row>
               <Avatar name="RK" bg="white" size={54} />

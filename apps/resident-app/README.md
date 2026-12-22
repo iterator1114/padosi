@@ -1,12 +1,13 @@
 # Padosi · Lean v1
 
-Static React Native prototype for the [Padosi Figma mobile app](https://www.figma.com/design/0HZDm909yOxVt4kTiMRq1d/Padosi-%E2%80%93-Lean-v1?node-id=5-3). The app has English and Hindi interfaces, a resident experience and an in-app worker mode.
+React Native client for the [Padosi Figma mobile app](https://www.figma.com/design/0HZDm909yOxVt4kTiMRq1d/Padosi-%E2%80%93-Lean-v1?node-id=5-3). The app has English and Hindi interfaces, a resident experience and an in-app worker mode.
 
 ## Run locally
 
-Use Node 24 LTS (24.3 or later) and npm. From the extracted Padosi directory run
+Use Node 24 LTS (24.3 or later) and npm. From the repository root run
 
 ```sh
+cd apps/resident-app
 npm ci
 npm start
 ```
@@ -15,7 +16,36 @@ Open the Expo QR code with an Expo Go build compatible with SDK 58 on the same W
 
 This is a managed Expo project. Local native project files are generated when needed. The dependency lockfile is included. The source ZIP excludes installed dependencies and build outputs.
 
-## Review the prototype
+## Connect to the API
+
+The app has two modes. Leave `EXPO_PUBLIC_API_URL` blank to use the offline walkthrough below. Set it for real API requests. If the configured server is unreachable, the app reports an error and keeps the demo login disabled.
+
+1. Start the [backend](../../backend/README.md) with local PostgreSQL, PostGIS and Redis. Migrate and seed the local database. Use `SMS_PROVIDER=console` to read test codes from the local server log. A configured SMS provider can send actual messages.
+2. Copy `.env.example` to `.env.local` in `apps/resident-app`. Set the URL to the API origin. A trailing `/v1` is optional. Expo embeds this public value in the app. Keep secrets and credentials out of it.
+3. Restart Metro with `npx expo start --clear`. Rebuild an installed binary when changing its bundled configuration. The earlier offline APK cannot connect to the API.
+
+| Target | Example value |
+| --- | --- |
+| Android emulator in development | `http://10.0.2.2:3000` |
+| iOS simulator or local browser in development | `http://localhost:3000` |
+| Physical phone or release build | An HTTPS URL reachable from the device |
+
+For Expo Web, include the exact web origin in the server's `CORS_ORIGINS`, for example `http://localhost:8081`. The server allows profile edits and cancellations from configured origins. Development builds also accept local network HTTP where the device permits it. Use only test data on local HTTP.
+
+On the phone screen, **Check server connection** checks liveness and readiness. Enter your test number and the six-digit code. Choose Resident and search for **Sushant**. With the default seed, select **Sushant Lok Phase 2**, **Block C**, flat **201**, and confirm consent. Tap the address on Home to refresh or cancel a pending request.
+
+### Connected features
+
+- SMS login and signup, resend cooldown, attempt feedback, session restoration, token rotation and logout.
+- Profile name, about, English/Hindi preference, role selection and mode switching. Adding a role is permanent on the current backend.
+- Signed-in devices under Profile or Me, individual revocation and logout on all devices.
+- Colony and block lookup, founding requests, joining a flat with consent, membership status and pending cancellation. The status screen subscribes to `/v1/rt` and re-reads the profile after events or foregrounding. Manual refresh remains available. Verification is decided by the server.
+
+The native app keeps a device ID and rotating refresh credentials in Expo SecureStore. The bearer token stays in memory. The web preview uses in-memory sessions, so reloading requires sign-in. Token rotation is shared by simultaneous requests. A lost POST response is retried with its original idempotency key.
+
+Other screens still use sample data. Worker jobs, verification documents, payments, notices, posts, complaints and emergency actions have no corresponding mobile modules registered on this backend revision. The screen index is available in offline mode only.
+
+## Review the offline prototype
 
 - **All screens** — Tap the Padosi logo on any welcome slide, long-press a bottom tab, or open Profile → Screen index. Filter by name or ID. The index includes 92 routes counting alternate states and permission prompts. Its review header lets you return to the list. The welcome carousel, OTP and loading timers pause when opened directly from the index.
 - **Resident** — Get started → Send code → My home is in a colony. Keep the example number. The six-digit code fills automatically. Confirm Shanti Nagar, select a verification method and follow the bottom button. From the pending screen, either open Home or set up the profile and household.
@@ -30,6 +60,9 @@ This is a managed Expo project. Local native project files are generated when ne
 | File | Responsibility |
 | --- | --- |
 | App.tsx | Font setup, screen dispatch, stack, Android back, review index and transient states |
+| src/api/client.ts | Typed REST calls, retry and token rotation, WebSocket subscription |
+| src/api/session.tsx | Device storage, sign-in state, roles, localized errors |
+| src/screens/Connected.tsx | Connected onboarding, profiles, colony requests, devices |
 | src/routes.ts | Screen IDs, English and Hindi names, tab destinations and navigation rules |
 | src/ui.tsx | Colors, text, inputs, buttons, sheets, cards, safe areas and tab bars |
 | src/screens/Onboarding.tsx | Launch, introductions, sign-in, choice of role, verification, consent and permissions |
@@ -46,9 +79,9 @@ See [SCREENS.md](SCREENS.md) for all IDs. Consent RES-11 is part of RES-06 in th
 
 ## Implementation notes
 
-The UI is built from native components with flexible spacing and scrollable content based on the 360 × 800 frames. Figma was reviewed visually. Plus Jakarta Sans, Hind, Lucide icons, gradients, illustrations and sample copy are approximations. Some Hindi wording and the contents of secondary states were adapted. The design contains different example identities and places across frames. Data here is local and illustrative, and different rows can share one static detail screen. Toggles and editable fields are local to each screen. Nothing is submitted.
+The UI is built from native components with flexible spacing and scrollable content based on the 360 × 800 frames. Figma was reviewed visually. Plus Jakarta Sans, Hind, Lucide icons, gradients, illustrations and sample copy are approximations. Some Hindi wording and the contents of secondary states were adapted. The design contains different example identities and places across frames. In offline mode, data is illustrative and nothing is submitted. Some sample rows share a static detail screen.
 
-Use the shared navigation context to connect future screens. Each feature module currently owns its placeholder data. Replace it with typed services and persistent state when real interactions are ready. Bilingual strings use English and Hindi separated by a vertical bar. The index and navigation tests use the route catalog.
+Use the shared navigation context to connect future screens. Extend the typed API client as new backend modules become available. Bilingual strings use English and Hindi separated by a vertical bar. The index and navigation tests use the route catalog.
 
 ## Checks
 
@@ -59,3 +92,12 @@ npx expo export --platform web
 ```
 
 The tests run strict TypeScript checks and Node tests for coverage of the numbered screens, tab history, repeated actions, transient states and role switches. Expo exports produce application bundles. Installable signed binaries require a separate native build.
+
+
+### Optional backend integration test
+
+Use a disposable local database and Redis with the backend migrations and seed applied. This test creates sample accounts and records. It launches Fastify on loopback with an in-memory SMS provider, exercises all 13 mobile REST endpoints and checks both health routes. It waits for the actual OTP cooldown. Run from `backend/` with the backend dependencies installed and local configuration in `.env`.
+
+```sh
+NODE_ENV=test APP_ENV=local node --env-file=.env --import tsx ../apps/resident-app/tests/backend.integration.mjs
+```

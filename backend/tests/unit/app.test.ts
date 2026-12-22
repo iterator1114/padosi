@@ -25,6 +25,7 @@ describe('http app', () => {
   before(async () => {
     const env = loadEnv({
       NODE_ENV: 'test',
+      CORS_ORIGINS: 'http://localhost:8081',
       LOG_LEVEL: 'silent',
       DATABASE_URL: 'postgres://unused',
       SQS_DEFAULT_QUEUE_URL: 'http://unused/default',
@@ -59,6 +60,28 @@ describe('http app', () => {
   });
 
   after(() => app.close());
+
+  it('allows profile and membership writes only for configured browser origins', async () => {
+    const preflight = (origin: string, method: string) =>
+      app.inject({
+        method: 'OPTIONS',
+        url: '/v1/me',
+        headers: {
+          origin,
+          'access-control-request-method': method,
+          'access-control-request-headers': 'authorization,content-type,idempotency-key',
+        },
+      });
+    for (const method of ['PATCH', 'DELETE']) {
+      const origin = 'http://localhost:8081';
+      const ok = await preflight(origin, method);
+      assert.equal(ok.statusCode, 204);
+      assert.equal(ok.headers['access-control-allow-origin'], origin);
+      assert.ok(String(ok.headers['access-control-allow-methods']).includes(method));
+      const other = await preflight('https://example.invalid', method);
+      assert.equal(other.headers['access-control-allow-origin'], undefined);
+    }
+  });
 
   it('liveness is public', async () => {
     const res = await app.inject({ method: 'GET', url: '/health/live' });
