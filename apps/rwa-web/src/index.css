@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+
+/* Fonts from the Figma file: Mukta for text, Baloo 2 for headings and numbers. Both cover Devanagari. */
+@import '@fontsource/mukta/400.css';
+@import '@fontsource/mukta/500.css';
+@import '@fontsource/mukta/600.css';
+@import '@fontsource/baloo-2/600.css';
+
+/*
+ * Design tokens, copied from the Figma variables (name in the comment).
+ * Use these classes, never raw hex values: bg-brand, text-ink-2, border-line …
+ */
+@theme {
+  --font-body: 'Mukta', system-ui, sans-serif;
+  --font-display: 'Baloo 2', 'Mukta', system-ui, sans-serif;
+
+  --color-canvas: #f7f7fa; /* color-bg-canvas */
+  --color-surface: #ffffff; /* color-bg-surface */
+  --color-muted: #e7e7ee; /* color-bg-muted */
+  --color-brand: #3530a8; /* color-bg-brand */
+  --color-brand-subtle: #eeeefb; /* color-bg-brand-subtle */
+  --color-accent: #f7b866; /* color-bg-accent */
+  --color-accent-subtle: #fff3e2; /* color-bg-accent-subtle */
+  --color-success: #2e7d32; /* color-bg-success */
+  --color-success-subtle: #e8f5ec; /* color-bg-success-subtle */
+  --color-danger-subtle: #fdecec; /* color-bg-danger-subtle */
+  --color-marigold: #f4a340; /* marigold-500 */
+  --color-scrim: #14123359; /* Members drawer scrim */
+
+  --color-ink: #16161f; /* color-text-primary */
+  --color-ink-2: #55556a; /* color-text-secondary, color-icon-secondary */
+  --color-brand-ink: #2a2688; /* color-text-brand */
+  --color-accent-ink: #9a5a0b; /* color-text-accent */
+  --color-success-ink: #1f5e23; /* color-text-success */
+  --color-danger: #a11d1d; /* color-text-danger */
+
+  --color-line: #d6d6e0; /* color-border-default */
+  --color-line-strong: #9b9baa; /* color-border-strong */
+
+  --shadow-card: 0 6px 18px 0 #14241f12, 0 1px 2px 0 #14241f0a; /* Shadow/Card */
+  --shadow-drawer: 0 14px 32px 0 #14241f29, 0 4px 8px 0 #14241f14;
+}
+
+/* Figma text styles. */
+@utility text-caption {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+}
+@utility text-label {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+}
+@utility text-body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 26px;
+  font-weight: 400;
+}
+@utility text-body-strong {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 26px;
+  font-weight: 600;
+}
+@utility text-button {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+@utility text-h1 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+@utility text-h2 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+@utility text-hero {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+@utility text-amount {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  @apply bg-canvas text-body text-ink antialiased;
+}

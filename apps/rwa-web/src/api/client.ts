@@ -1,0 +1,149 @@
+import type { Tokens } from './types'
+
+/** Backend error codes (Swagger, "Errors"). NETWORK = no answer from the server. */
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    readonly details: { retry_after_s?: number; issues?: { path: string; message: string }[] } = {},
+  ) {
+    super(code)
+  }
+}
+
+const BASE = (import.meta.env.VITE_API_URL || 'https://padosi-api-dev.onrender.com').replace(/\/+$/, '')
+const APP_VERSION = '0.1.0'
+const REFRESH_KEY = 'padosi.rwa.refresh'
+const DEVICE_KEY = 'padosi.rwa.device'
+
+/** One id per browser, sent at login and on every refresh (the backend ties the session to it). */
+function deviceId() {
+  let id = localStorage.getItem(DEVICE_KEY)
+  if (!id) {
+    id = crypto.randomUUID()
+    localStorage.setItem(DEVICE_KEY, id)
+  }
+  return id
+}
+
+// The access token lives only in memory. The refresh token is kept in localStorage so a reload keeps
+// the admin signed in. TODO(security): move it to an httpOnly cookie once the backend supports that.
+let access: string | null = null
+let refreshing: Promise<void> | null = null
+let onSignedOut: () => void = () => {}
+
+export const hasSession = () => Boolean(localStorage.getItem(REFRESH_KEY))
+export const whenSignedOut = (fn: () => void) => {
+  onSignedOut = fn
+}
+
+async function send<T>(
+  method: string,
+  path: string,
+  body?: object,
+  token?: string | null,
+  key?: string,
+): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`${BASE}/v1${path}`, {
+      method,
+      credentials: 'omit',
+      headers: {
+        Accept: 'application/json',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(key ? { 'Idempotency-Key': key } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new ApiError('NETWORK')
+  }
+  if (res.status === 204) return undefined as T
+  const json = await res.json().catch(() => null)
+  if (!res.ok) throw new ApiError(json?.error?.code ?? 'SERVER', json?.error?.details ?? {})
+  return json as T
+}
+
+/** POST with an Idempotency-Key. If the answer is lost, the same request is sent once more, safely. */
+async function post<T>(path: string, body: object, token?: string | null): Promise<T> {
+  const key = crypto.randomUUID()
+  try {
+    return await send<T>('POST', path, body, token, key)
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 'NETWORK') return send<T>('POST', path, body, token, key)
+    throw e
+  }
+}
+
+function keep(tokens: Tokens) {
+  access = tokens.access_token
+  localStorage.setItem(REFRESH_KEY, tokens.refresh_token)
+}
+
+export function signOutLocally() {
+  access = null
+  localStorage.removeItem(REFRESH_KEY)
+  onSignedOut()
+}
+
+/** New tokens from the saved refresh token. Only one refresh runs at a time. */
+export function refresh(): Promise<void> {
+  refreshing ??= (async () => {
+    const saved = localStorage.getItem(REFRESH_KEY)
+    if (!saved) throw new ApiError('TOKEN_INVALID')
+    try {
+      keep(await post<Tokens>('/auth/token/refresh', { refresh_token: saved, device_id: deviceId() }))
+    } catch (e) {
+      if (e instanceof ApiError && ['TOKEN_INVALID', 'USER_RESTRICTED'].includes(e.code)) signOutLocally()
+      throw e
+    }
+  })().finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
+/** Signed-in call. An expired access token is refreshed once and the call repeated. */
+export async function api<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: object): Promise<T> {
+  if (!access) await refresh()
+  const run = () =>
+    method === 'POST' ? post<T>(path, body ?? {}, access) : send<T>(method, path, body, access)
+  try {
+    return await run()
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e
+    if (e.code === 'TOKEN_EXPIRED') {
+      await refresh()
+      return run()
+    }
+    if (['TOKEN_INVALID', 'USER_RESTRICTED'].includes(e.code)) signOutLocally()
+    throw e
+  }
+}
+
+export const auth = {
+  requestOtp: (phone: string) =>
+    post<{ otp_session_id: string; resend_after_s: number }>('/auth/otp/request', {
+      phone,
+      country_code: 'IN',
+      channel: 'sms',
+    }),
+  async verifyOtp(otpSessionId: string, code: string) {
+    keep(
+      await post<Tokens>('/auth/otp/verify', {
+        otp_session_id: otpSessionId,
+        code,
+        device: { device_id: deviceId(), platform: 'web', app_version: APP_VERSION },
+      }),
+    )
+  },
+  async logout() {
+    try {
+      if (access || hasSession()) await api('POST', '/auth/logout', { all_devices: false })
+    } catch {
+      // Signed out on this browser either way.
+    }
+    signOutLocally()
+  },
+}
