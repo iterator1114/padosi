@@ -35,6 +35,12 @@ export const jobs: Record<string, Job> = {
     return { affected: r.rowCount ?? 0 };
   },
 
+  // BR-03: a join request nobody verified in 30 days expires; the user can join again. Run daily.
+  'expire-pending-memberships': async (c) => {
+    const r = await c.db.execute<{ n: number }>(sql`select expire_pending_memberships('30 days') as n`);
+    return { affected: Number(r.rows[0]?.n ?? 0) };
+  },
+
   // Lean v1 jobs added by their modules: 'monthly-invoices' (1st, 06:00 IST), 'payment-reminders' (daily),
   // 'razorpay-reconciliation' (02:00 IST), 'audit-log-partitions' (monthly).
 };

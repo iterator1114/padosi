@@ -64,9 +64,29 @@ export class ColonyService {
       block: r.block,
       unit_label: r.unitLabel,
       role: r.role,
+      admin_roles: r.adminRoles,
       status: r.status,
       requested_at: r.createdAt.toISOString(),
     }));
+  }
+
+  /**
+   * Every RWA admin route starts here. Checks the database, not only the token: a removed admin
+   * loses access at once. Returns the admin's roles. Call inside a transaction with app.user_id set.
+   */
+  async requireAdmin(tx: Tx, userId: string, neighbourhoodId: string): Promise<string[]> {
+    const roles = await repo.adminRoles(tx, userId, neighbourhoodId);
+    if (roles.length === 0)
+      throw new AppError('ROLE_FORBIDDEN', 'Only the RWA admins of this colony can do this.');
+    return roles;
+  }
+
+  /** Name, area, city and member totals. RLS: scope the transaction to this colony. */
+  async summary(tx: Tx, neighbourhoodId: string) {
+    const header = await repo.colonyHeader(tx, neighbourhoodId);
+    if (!header) throw new AppError('NOT_FOUND');
+    const counts = await repo.memberCounts(tx, neighbourhoodId);
+    return { id: header.id, name: header.name, ...areaAndCity(header), ...counts };
   }
 
   async blocks(neighbourhoodId: string) {

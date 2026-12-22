@@ -1,6 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { colonyModule } from './colony/routes.js';
 import { identityModule } from './identity/routes.js';
+import { rwaModule } from './rwa/routes.js';
+import { verificationModule } from './verification/routes.js';
 
 /**
  * Every module is a Fastify plugin mounted under /v1. Modules never import each other's repos:
@@ -10,4 +12,6 @@ import { identityModule } from './identity/routes.js';
 export const registerModules: FastifyPluginAsync = async (app) => {
   await app.register(identityModule);
   await app.register(colonyModule);
+  await app.register(verificationModule);
+  await app.register(rwaModule);
 };

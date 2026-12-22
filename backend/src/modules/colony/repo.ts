@@ -42,6 +42,7 @@ export function listHomes(tx: Tx, userId: string) {
       id: memberships.id,
       neighbourhoodId: memberships.neighbourhoodId,
       role: memberships.role,
+      adminRoles: memberships.adminRoles,
       status: memberships.status,
       createdAt: memberships.createdAt,
       unitLabel: units.label,
@@ -145,4 +146,52 @@ export async function insertFoundingRequest(
     .onConflictDoNothing()
     .returning({ id: foundingRequests.id });
   return rows.length === 1;
+}
+
+/** Colony name with area and city. */
+export async function colonyHeader(db: DbOrTx, id: string) {
+  const [row] = await db
+    .select({
+      id: neighbourhoods.id,
+      name: places.name,
+      parent: { level: parent.level, name: parent.name },
+      grandparent: { level: grandparent.level, name: grandparent.name },
+    })
+    .from(neighbourhoods)
+    .innerJoin(places, eq(places.id, neighbourhoods.placeId))
+    .leftJoin(parent, eq(parent.id, places.parentId))
+    .leftJoin(grandparent, eq(grandparent.id, parent.parentId))
+    .where(eq(neighbourhoods.id, id))
+    .limit(1);
+  return row;
+}
+
+/** Verified members by role. RLS: scope to the colony. */
+export async function memberCounts(tx: Tx, neighbourhoodId: string) {
+  const [row] = await tx
+    .select({
+      families: sql<number>`count(distinct ${memberships.unitId})::int`,
+      people: sql<number>`count(*)::int`,
+      owners: sql<number>`count(distinct ${memberships.unitId}) filter (where ${memberships.role} = 'owner')::int`,
+      tenants: sql<number>`count(distinct ${memberships.unitId}) filter (where ${memberships.role} = 'tenant')::int`,
+    })
+    .from(memberships)
+    .where(and(eq(memberships.neighbourhoodId, neighbourhoodId), eq(memberships.status, 'verified')));
+  return row ?? { families: 0, people: 0, owners: 0, tenants: 0 };
+}
+
+/** The user's admin roles in this colony; empty if not a verified admin. RLS: needs app.user_id. */
+export async function adminRoles(tx: Tx, userId: string, neighbourhoodId: string): Promise<string[]> {
+  const [row] = await tx
+    .select({ roles: memberships.adminRoles })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.userId, userId),
+        eq(memberships.neighbourhoodId, neighbourhoodId),
+        eq(memberships.status, 'verified'),
+      ),
+    )
+    .limit(1);
+  return row?.roles ?? [];
 }

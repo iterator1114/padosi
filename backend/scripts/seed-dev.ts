@@ -72,8 +72,35 @@ try {
       }
     }
   }
+  // Sample neighbours, verified 40 days ago, so "Pick verified neighbours" and the RWA option show up.
+  // They have no real phone number and cannot log in. To approve or vouch yourself: npm run dev:make-admin.
+  const neighbours: [string, string, string, string[]][] = [
+    ['01900000-0000-7000-8000-000000000201', 'Anita Verma', 'C-202', []],
+    ['01900000-0000-7000-8000-000000000202', 'Rohit Gupta', 'C-302', []],
+    ['01900000-0000-7000-8000-000000000203', 'Sunil Sharma', 'A-201', []],
+    ['01900000-0000-7000-8000-000000000204', 'Rakesh Mehta', 'A-401', ['secretary']],
+  ];
+  for (const [id, name, flat, adminRoles] of neighbours) {
+    await client.query(
+      `INSERT INTO users (id, phone_hash, phone_enc, country_code, name, roles, active_mode)
+       VALUES ($1::uuid, sha256(convert_to('padosi-sample:' || $1::text, 'UTF8')), convert_to('sample', 'UTF8'), 'IN', $2,
+         '{resident}', 'resident')
+       ON CONFLICT DO NOTHING`,
+      [id, name],
+    );
+    await client.query(
+      `INSERT INTO memberships (id, user_id, neighbourhood_id, unit_id, role, admin_roles, status,
+         verification_method, verified_at, consent_at, created_at)
+       SELECT $1, $1, $2, u.id, 'owner', $4, 'verified', 'founding', now() - interval '40 days',
+         now() - interval '40 days', now() - interval '41 days'
+       FROM units u WHERE u.neighbourhood_id = $2 AND u.label = $3
+       ON CONFLICT DO NOTHING`,
+      [id, ID.nbhd, flat, adminRoles],
+    );
+  }
+
   await client.query('COMMIT');
-  console.log(`seeded: India config, 1 colony, ${n} flats`);
+  console.log(`seeded: India config, 1 colony, ${n} flats, ${neighbours.length} sample neighbours`);
 } catch (err) {
   await client.query('ROLLBACK');
   console.error((err as Error).message);

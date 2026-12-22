@@ -80,7 +80,7 @@ export const SessionIdParams = z.object({ id: z.uuid().describe('Session id from
 
 const Role = z.enum(['resident', 'worker']);
 const MembershipRole = z.enum(['owner', 'tenant', 'family']);
-const MembershipStatus = z.enum(['pending', 'verified', 'rejected', 'ended']);
+const MembershipStatus = z.enum(['pending', 'verified', 'rejected', 'expired', 'ended']);
 
 export const OtpRequestResult = z.object({
   otp_session_id: z.uuid().describe('Send this back when verifying the code'),
@@ -130,6 +130,11 @@ export const MeResult = z.object({
       block: LocalText.nullable(),
       unit_label: z.string().nullable().describe('Flat or house number'),
       role: MembershipRole,
+      admin_roles: z
+        .array(z.string())
+        .describe(
+          'RWA committee roles, like secretary. Not empty = can open the RWA dashboard for this colony',
+        ),
       status: MembershipStatus.describe('Only verified gives access to the colony'),
       requested_at: z.iso.datetime(),
     }),

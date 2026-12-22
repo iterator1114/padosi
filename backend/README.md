@@ -18,7 +18,8 @@ npm run dev              # API → http://localhost:3000, docs → /docs
 - `DATABASE_URL`: wahi URL, par user `padosi_app.<project-ref>`. Pehle `npm run migrate` ke baad Supabase SQL Editor me ek baar: `ALTER ROLE padosi_app LOGIN PASSWORD '<naya password>';`
 - `DATABASE_POOL_MAX=3`: free plan me connections kam milte hain.
 - `REDIS_URL`: Upstash ka `rediss://` URL.
-- `npm run seed` (optional): Gurgaon ki ek sample colony.
+- `npm run seed` (optional): Gurgaon ki ek sample colony (Block A aur C, flat 101 se 402) aur 4 sample verified padosi. Ye padosi login nahi kar sakte.
+- `npm run dev:make-admin -- <mobile>` (optional): aapke account ko us colony ka verified RWA admin bana deta hai, jisme aapne app se join kiya hai. Phir app me dobara login karo. Sirf local/dev ke liye.
 
 `dev:relay`, `dev:worker` aur `dev:alerts` ko SQS chahiye. Login aur profile ke liye inki zaroorat nahi.
 
@@ -65,7 +66,7 @@ backend/
 │   └── jobs/                 # scheduled jobs
 ├── migrations/               # 0001_init.sql … (source of truth)
 ├── tests/unit · tests/integration
-└── scripts/                  # setup-env, seed-dev
+└── scripts/                  # setup-env, seed-dev, make-dev-admin
 ```
 
 ## Naya module kaise banayein
