@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { createApi, apiBase, indianPhone } from '../src/api/client.ts'
+import { createApi, apiBase, apiTarget, indianPhone } from '../src/api/client.ts'
 
 const base = 'https://example.invalid'
 const device = { device_id: randomUUID(), platform: 'android', app_version: '0.1.0' }
@@ -34,6 +34,13 @@ function harness(handler) {
   })
   return { api, calls, saved, expired: () => expirations }
 }
+
+test('Render is the default, explicit overrides win and an empty value keeps the demo offline', () => {
+  assert.equal(apiBase(apiTarget(undefined), false), 'https://padosi-api-dev.onrender.com')
+  assert.equal(apiBase(apiTarget(' https://example.invalid/v1 '), false), base)
+  assert.equal(apiTarget(''), '')
+  assert.equal(apiTarget('   '), '')
+})
 
 test('base URLs support development and strip duplicate v1 prefixes', () => {
   assert.equal(apiBase('https://example.invalid/v1/', false), base)

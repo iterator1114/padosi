@@ -68,6 +68,11 @@ export class ApiError extends Error {
     this.details = details
   }
 }
+// An explicitly empty override selects the offline demo, even in a bundled app.
+export function apiTarget(override: string | undefined) {
+  return (override ?? 'https://padosi-api-dev.onrender.com').trim()
+}
+
 export function apiBase(value: string, development: boolean) {
   const url = new URL(value.trim())
   const local =

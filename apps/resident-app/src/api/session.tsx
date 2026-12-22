@@ -4,6 +4,7 @@ import { randomUUID } from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import {
   apiBase,
+  apiTarget,
   createApi,
   ApiError,
   type Api,
@@ -15,7 +16,7 @@ import {
 import type { Route } from '../routes'
 import config from '../../app.json'
 
-const target = process.env.EXPO_PUBLIC_API_URL?.trim()
+const target = apiTarget(process.env.EXPO_PUBLIC_API_URL)
 export const configured = !!target
 export const local = (value: LocalText | null | undefined, hi: boolean) =>
   (hi && value?.hi) || value?.en || ''
@@ -74,7 +75,7 @@ export function explain(e: unknown) {
 async function initialize(expired: () => void) {
   let base: string
   try {
-    base = apiBase(target!, __DEV__)
+    base = apiBase(target, __DEV__)
   } catch {
     throw new ApiError('CONFIG')
   }

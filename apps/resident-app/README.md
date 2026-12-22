@@ -18,21 +18,23 @@ This is a managed Expo project. Local native project files are generated when ne
 
 ## Connect to the API
 
-The app has two modes. Leave `EXPO_PUBLIC_API_URL` blank to use the offline walkthrough below. Set it for real API requests. If the configured server is unreachable, the app reports an error and keeps the demo login disabled.
+By default the app connects to [Padosi’s Render development API](https://padosi-api-dev.onrender.com). No local server or environment file is required. Use **Check server connection** on the phone number screen to check liveness and readiness without sending an SMS. Sending a code or completing signup can send an actual SMS or create an account on the selected backend.
 
-1. Start the [backend](../../backend/README.md) with local PostgreSQL, PostGIS and Redis. Migrate and seed the local database. Use `SMS_PROVIDER=console` to read test codes from the local server log. A configured SMS provider can send actual messages.
-2. Copy `.env.example` to `.env.local` in `apps/resident-app`. Set the URL to the API origin. A trailing `/v1` is optional. Expo embeds this public value in the app. Keep secrets and credentials out of it.
-3. Restart Metro with `npx expo start --clear`. Rebuild an installed binary when changing its bundled configuration. The earlier offline APK cannot connect to the API.
+To override this default, copy `.env.example` to `.env.local` in `apps/resident-app` and set `EXPO_PUBLIC_API_URL` as shown below. A trailing `/v1` is optional. Expo includes this public value in the bundle. Keep credentials out of it.
 
-| Target | Example value |
+| Target | Configuration |
 | --- | --- |
-| Android emulator in development | `http://10.0.2.2:3000` |
-| iOS simulator or local browser in development | `http://localhost:3000` |
-| Physical phone or release build | An HTTPS URL reachable from the device |
+| Render development API | Remove the variable or set `EXPO_PUBLIC_API_URL=https://padosi-api-dev.onrender.com` |
+| Offline walkthrough | Set `EXPO_PUBLIC_API_URL=` with an empty value |
+| Android emulator with a local server | `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000` |
+| iOS simulator or browser with a local server | `EXPO_PUBLIC_API_URL=http://localhost:3000` |
+| Another server on a phone or release build | Use an HTTPS origin reachable from the device |
 
-For Expo Web, include the exact web origin in the server's `CORS_ORIGINS`, for example `http://localhost:8081`. The server allows profile edits and cancellations from configured origins. Development builds also accept local network HTTP where the device permits it. Use only test data on local HTTP.
+Restart Metro with `npx expo start --clear` after changing the setting. Rebuild installed binaries to change their bundled configuration. The earlier offline APK cannot connect to the API. An unreachable server produces an error and never enables demo login.
 
-On the phone screen, **Check server connection** checks liveness and readiness. Enter your test number and the six-digit code. Choose Resident and search for **Sushant**. With the default seed, select **Sushant Lok Phase 2**, **Block C**, flat **201**, and confirm consent. Tap the address on Home to refresh or cancel a pending request.
+For local testing, start the [backend](../../backend/README.md) with PostgreSQL, PostGIS and Redis. Migrate and seed a local database. With `SMS_PROVIDER=console`, read the six-digit test code from the server log. Choose Resident, search for **Sushant**, select **Sushant Lok Phase 2**, **Block C**, flat **201**, and confirm consent. Tap the address on Home to refresh or cancel a pending request. The hosted database may have different data.
+
+For Expo Web, include the exact browser origin in the deployed server’s `CORS_ORIGINS`, for example `http://localhost:8081`, and deploy the backend change that allows PATCH and DELETE. Native mobile clients do not use browser CORS. Development builds accept local network HTTP where the device permits it. Use only test data on local HTTP.
 
 ### Connected features
 
