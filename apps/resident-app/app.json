@@ -1,0 +1,9 @@
+{
+ "expo": {
+   "name":"Padosi", "slug":"padosi-mobile", "version":"0.1.0", "orientation":"portrait",
+   "userInterfaceStyle":"light", "icon":"./assets/icon.png",
+   "ios":{"supportsTablet":true,"bundleIdentifier":"com.padosi.prototype"},
+   "android":{"package":"com.padosi.prototype","adaptiveIcon":{"foregroundImage":"./assets/foreground.png","backgroundColor":"#F9A943"}},
+   "web":{"bundler":"metro","favicon":"./assets/icon.png"}
+ }
+}
