@@ -1,3 +1,4 @@
+import { useSession, homeLabel, currentHome } from '../api/session'
 import React, { useState, useEffect } from 'react'
 import { View, Animated } from 'react-native'
 import {
@@ -113,7 +114,9 @@ function Pulse() {
   )
 }
 function Home() {
-  const { go, id } = useApp()
+  const { go, id, hi, t } = useApp()
+  const me = useSession()?.me,
+    home = currentHome(me)
   const actions = [
     ['Ask|पूछें', Mic, '15', c.lilac, c.brand],
     ['Find help|मदद', CircleHelp, '35', c.cream, c.amber],
@@ -124,14 +127,16 @@ function Home() {
     <Hero style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0, borderRadius: 26, gap: 20 }}>
       <Row>
         <Tap on="23" long={() => go('index')}>
-          <Avatar name="P|प्र" bg="#ffffff25" color="white" size={44} />
+          <Avatar name={me ? me.name?.slice(0, 1) || '•' : 'P|प्र'} bg="#ffffff25" color="white" size={44} />
         </Tap>
         <Tap on="04" style={s.grow}>
           <Txt bold size={17} color="white">
-            Good morning, Priya|सुप्रभात, प्रिया
+            {me
+              ? [t('Namaste|नमस्ते'), me.name].filter(Boolean).join(', ')
+              : 'Good morning, Priya|सुप्रभात, प्रिया'}
           </Txt>
           <Txt color="white" size={13}>
-            Shanti Nagar · Block C ⌄|शांति नगर · ब्लॉक C ⌄
+            {me ? homeLabel(me, hi) : 'Shanti Nagar · Block C ⌄|शांति नगर · ब्लॉक C ⌄'}
           </Txt>
         </Tap>
         <Tap label="Notifications|सूचनाएँ" on="21">
@@ -173,16 +178,38 @@ function Home() {
         <Skeleton on="14" />
       ) : (
         <>
-          <Card on="10" tone={c.cream} style={{ borderWidth: 0, padding: 12 }}>
-            <Item
-              title="Verification in progress|सत्यापन जारी है"
-              sub="1 of 2 neighbours confirmed|2 में से 1 पड़ोसी ने पुष्टि की"
-              icon={Clock}
-              bg="white"
-              color={c.amber}
-              end={<ChevronRight size={18} />}
-            />
-          </Card>
+          {me ? (
+            <>
+              <Card on={home ? '10' : '04'}>
+                <Item
+                  icon={House}
+                  title={homeLabel(me, hi)}
+                  sub={
+                    home?.status === 'verified'
+                      ? 'Verified resident|सत्यापित निवासी'
+                      : home
+                        ? 'Verification in progress|सत्यापन जारी है'
+                        : 'Enter your address to join|जुड़ने के लिए अपना पता डालें'
+                  }
+                />
+              </Card>
+              <Sub>Local updates, bills and services show sample data.|खबरें, बिल और सेवाएँ डेमो हैं।</Sub>
+            </>
+          ) : (
+            <>
+              {' '}
+              <Card on="10" tone={c.cream} style={{ borderWidth: 0, padding: 12 }}>
+                <Item
+                  title="Verification in progress|सत्यापन जारी है"
+                  sub="1 of 2 neighbours confirmed|2 में से 1 पड़ोसी ने पुष्टि की"
+                  icon={Clock}
+                  bg="white"
+                  color={c.amber}
+                  end={<ChevronRight size={18} />}
+                />
+              </Card>
+            </>
+          )}
           <Row style={{ gap: 4 }}>
             {actions.map(([name, I, on, bg, color]) => (
               <Tap on={on} key={on} style={[s.grow, s.center, { gap: 8 }]}>

@@ -6,3 +6,5 @@ ios/
 *.log
 .env*
 .DS_Store
+
+!.env.example

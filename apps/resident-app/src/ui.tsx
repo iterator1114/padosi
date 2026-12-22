@@ -208,6 +208,7 @@ export function Btn({
   icon: Icon,
   style,
   small = false,
+  disabled = false,
 }: {
   label: string
   on: Action
@@ -215,17 +216,19 @@ export function Btn({
   icon?: LucideIcon
   style?: StyleProp<ViewStyle>
   small?: boolean
+  disabled?: boolean
 }) {
   const fill = kind === 'primary' || kind === 'danger'
   const color = fill ? 'white' : c.purple
   return (
     <Tap
-      on={on}
+      on={disabled ? undefined : on}
       label={label}
       style={[
         s.row,
         s.center,
         {
+          opacity: disabled ? 0.45 : 1,
           borderRadius: small ? 24 : 12,
           minHeight: small ? 39 : kind === 'link' ? 42 : 52,
           paddingVertical: 9,
@@ -361,6 +364,8 @@ export function Field({
   change,
   numeric = false,
   error = false,
+  limit,
+  controlled = false,
 }: {
   label?: string
   value?: string
@@ -369,6 +374,8 @@ export function Field({
   change?: (v: string) => void
   numeric?: boolean
   error?: boolean
+  limit?: number
+  controlled?: boolean
 }) {
   const { t, hi } = useApp()
   return (
@@ -380,7 +387,9 @@ export function Field({
       )}
       <TextInput
         accessibilityLabel={t(label || placeholder || 'Input')}
-        defaultValue={value ? t(value) : undefined}
+        maxLength={limit}
+        value={controlled ? value : undefined}
+        defaultValue={controlled ? undefined : value ? t(value) : undefined}
         onChangeText={change}
         placeholder={t(placeholder || '')}
         placeholderTextColor={c.muted}
@@ -490,10 +499,24 @@ export function Lang() {
     </View>
   )
 }
-export function Tick({ label, initial = true }: { label: string; initial?: boolean }) {
+export function Tick({
+  label,
+  initial = true,
+  change,
+}: {
+  label: string
+  initial?: boolean
+  change?: (value: boolean) => void
+}) {
   const [yes, set] = useState(initial)
   return (
-    <Tap on={() => set(!yes)} style={s.row}>
+    <Tap
+      on={() => {
+        set(!yes)
+        change?.(!yes)
+      }}
+      style={s.row}
+    >
       <View
         style={[
           s.center,

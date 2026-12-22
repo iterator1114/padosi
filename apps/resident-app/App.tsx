@@ -1,5 +1,7 @@
+import { useConnection, SessionContext, useSession, configured } from './src/api/session'
+import { ConnectedScreen } from './src/screens/Connected'
 import React, { useState, useEffect, useRef } from 'react'
-import { BackHandler, View, Animated, Keyboard, ScrollView } from 'react-native'
+import { ActivityIndicator, BackHandler, View, Animated, Keyboard, ScrollView } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { useFonts } from 'expo-font'
@@ -68,6 +70,13 @@ function Index() {
 }
 function Screen() {
   const { id } = useApp()
+  const live = useSession()
+  if (
+    live &&
+    !id.startsWith('01') &&
+    (!live.me || !live.me.roles.length || ['04', '05', '06', '10', '12', 'W04', 'devices'].includes(id))
+  )
+    return <ConnectedScreen />
   if (id === 'index') return <Index />
   if (id.startsWith('W')) return <Worker />
   if (['location', 'notifications', 'contacts'].includes(id)) return <Onboarding />
@@ -129,24 +138,47 @@ export default function App() {
     timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const id = stack[stack.length - 1],
     preview = stack[stack.length - 2] === 'index'
+  const reset = (next: Route) => {
+    Keyboard.dismiss()
+    show('')
+    set([next])
+  }
+  const connection = useConnection(reset, lang)
+  const { live } = connection
+  const changeLanguage = (hi: boolean) => {
+    if (!live?.me) {
+      lang(hi)
+      return
+    }
+    void live.run(async () => live.apply(await live.api.update({ locale: hi ? 'hi-IN' : 'en-IN' })))
+  }
   const go = (next: Route) => {
+    if (configured && next === 'index') return
+    connection.report('')
     Keyboard.dismiss()
     show('')
     set((history) => (history.at(-1) === 'index' ? [...history, next] : navigate(history, next)))
   }
   const back = () => {
+    if (connection.lock.current || live?.resume) return
+    connection.report('')
+    if (stack.length === 1 && live?.me) {
+      if (live.me.roles.length) reset(live.me.active_mode === 'worker' ? 'W09' : '14')
+      return
+    }
     Keyboard.dismiss()
     show('')
     set((h) => (h.length > 1 ? h.slice(0, -1) : ['01b']))
   }
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (stack.length === 1 && ['01b', '14', 'W09'].includes(id)) return false
+      if (connection.lock.current) return true
+      if (stack.length === 1 && ['01b', '14', 'W09', '03r'].includes(id)) return false
       back()
       return true
     })
     return () => sub.remove()
-  }, [stack])
+  }, [stack, live?.me, live?.resume])
   const toast = (msg = 'Preview only · No action sent|केवल डेमो · कुछ नहीं भेजा गया') => {
     if (timer.current) clearTimeout(timer.current)
     show(msg)
@@ -156,7 +188,18 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <Context.Provider
-        value={{ id, go, back, hi, lang, t: (v) => translate(v, hi), toast, size, setSize, preview }}
+        value={{
+          id,
+          go,
+          back,
+          hi,
+          lang: changeLanguage,
+          t: (v) => translate(v, hi),
+          toast,
+          size,
+          setSize,
+          preview,
+        }}
       >
         <StatusBar style={!preview && ['01a', '44', '44-offline', '38b'].includes(id) ? 'light' : 'dark'} />
         <View style={{ flex: 1, width: '100%', maxWidth: 570, alignSelf: 'center', backgroundColor: c.bg }}>
@@ -169,7 +212,52 @@ export default function App() {
               </Row>
             </SafeAreaView>
           )}
-          <Enter key={id} />
+          <SessionContext.Provider value={live}>
+            {connection.starting || connection.bootError ? (
+              <SafeAreaView style={[s.grow, s.center, { padding: 24, gap: 16 }]}>
+                {connection.bootError ? (
+                  <>
+                    <Txt center>{connection.bootError}</Txt>
+                    <Btn label="Retry|फिर प्रयास करें" on={connection.retry} />
+                  </>
+                ) : (
+                  <ActivityIndicator color={c.brand} />
+                )}
+              </SafeAreaView>
+            ) : (
+              <Enter key={id} />
+            )}
+            {!!connection.error && (
+              <SafeAreaView edges={['bottom']} style={{ backgroundColor: c.rose }}>
+                <Tap on={() => connection.report('')} style={{ padding: 12 }}>
+                  <Row>
+                    <Txt flex size={14} color={c.red}>
+                      {connection.error}
+                    </Txt>
+                    <Txt color={c.red}>×</Txt>
+                  </Row>
+                </Tap>
+              </SafeAreaView>
+            )}
+            {connection.busy && (
+              <View
+                accessibilityViewIsModal
+                style={[
+                  s.center,
+                  {
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    bottom: 0,
+                    right: 0,
+                    backgroundColor: '#ffffff99',
+                  },
+                ]}
+              >
+                <ActivityIndicator size="large" color={c.brand} />
+              </View>
+            )}
+          </SessionContext.Provider>
           {message !== '' && (
             <View
               pointerEvents="none"
