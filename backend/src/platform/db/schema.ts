@@ -30,7 +30,9 @@ const timestamps = {
 export type AppRole = 'resident' | 'worker';
 export type Platform = 'android' | 'ios' | 'web';
 export type MembershipRole = 'owner' | 'tenant' | 'family';
-export type MembershipStatus = 'pending' | 'verified' | 'rejected' | 'ended';
+export type MembershipStatus = 'pending' | 'verified' | 'rejected' | 'expired' | 'ended';
+export type VerificationPath = 'vouch' | 'rwa_approval';
+export type VouchStatus = 'sent' | 'vouched' | 'declined' | 'expired';
 
 // ---------- Identity ----------
 export const users = pgTable('users', {
@@ -127,9 +129,25 @@ export const memberships = pgTable('memberships', {
     .default(sql`'{}'::text[]`),
   status: text('status').$type<MembershipStatus>().notNull(),
   verificationMethod: text('verification_method'),
+  requestedMethod: text('requested_method').$type<VerificationPath>(),
   verifiedAt: ts('verified_at'),
+  decidedBy: uuid('decided_by'),
+  decisionReason: text('decision_reason'),
   consentAt: ts('consent_at'),
   endedAt: ts('ended_at'),
+  ...timestamps,
+});
+
+export const vouchRequests = pgTable('vouch_requests', {
+  id: uuid('id').primaryKey(),
+  neighbourhoodId: uuid('neighbourhood_id').notNull(),
+  membershipId: uuid('membership_id').notNull(),
+  requesterUserId: uuid('requester_user_id').notNull(),
+  voucherUserId: uuid('voucher_user_id').notNull(),
+  voucherMembershipId: uuid('voucher_membership_id').notNull(),
+  voucherUnitId: uuid('voucher_unit_id'),
+  status: text('status').$type<VouchStatus>().notNull(),
+  decidedAt: ts('decided_at'),
   ...timestamps,
 });
 

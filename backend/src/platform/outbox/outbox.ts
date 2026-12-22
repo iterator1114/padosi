@@ -11,6 +11,9 @@ export type Topic =
   | 'identity.role_added'
   | 'colony.join_requested'
   | 'colony.founding_requested'
+  | 'verification.vouch_requested'
+  | 'verification.vouched'
+  | 'verification.decided'
   | (string & {});
 
 /**

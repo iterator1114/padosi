@@ -151,6 +151,8 @@ export async function registerDocs(app: FastifyInstance): Promise<void> {
         { name: 'Auth', description: 'OTP login, token refresh, logout' },
         { name: 'Profile', description: 'The signed-in user' },
         { name: 'Colony', description: 'Find and join a colony' },
+        { name: 'Verification', description: 'Get verified by 2 neighbours or the RWA' },
+        { name: 'RWA admin', description: 'For the RWA web dashboard' },
         { name: 'Sessions', description: 'Signed-in devices' },
         { name: 'Health', description: 'For monitoring, not for the app' },
       ],
