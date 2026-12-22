@@ -42,6 +42,7 @@ const strings = {
   nav_complaints: ['Complaints', 'शिकायतें'],
   nav_alerts: ['Alerts', 'अलर्ट'],
   nav_settings: ['Settings', 'सेटिंग्स'],
+  menu: ['Menu', 'मेन्यू'],
   search_all: ['Search members, flats…', 'सदस्य, फ़्लैट खोजें…'],
   families: ['families', 'परिवार'],
   people: ['people', 'लोग'],

@@ -117,7 +117,7 @@ export function Members() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex items-end gap-4">
+      <header className="flex flex-wrap items-end gap-4">
         <div className="flex-1">
           <h1 className="text-h1">{t('nav_members')}</h1>
           {dash && (
@@ -131,26 +131,29 @@ export function Members() {
         </Button>
       </header>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
         <input
           type="search"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t('search_members')}
           aria-label={t('search_members')}
-          className="bg-surface border-line focus:border-brand text-body h-[42px] w-[340px] rounded-xl border px-3.5 outline-none"
+          className="bg-surface border-line focus:border-brand text-body h-[42px] w-full rounded-xl border px-3.5 outline-none md:w-[340px]"
         />
-        {filters.map((f) => (
-          <button
-            key={f.key}
-            onClick={() => setQuery(f.set)}
-            aria-pressed={f.active}
-            className={`text-label h-9 cursor-pointer rounded-full px-4 transition-colors ${f.active ? 'bg-brand text-white' : 'bg-surface border-line text-ink hover:bg-canvas border'}`}
-          >
-            {f.label}
-            {f.active && page && ` ${page.total}`}
-          </button>
-        ))}
+        {/* On a phone the chips scroll sideways in one row. */}
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:gap-3 md:px-0">
+          {filters.map((f) => (
+            <button
+              key={f.key}
+              onClick={() => setQuery(f.set)}
+              aria-pressed={f.active}
+              className={`text-label h-9 shrink-0 cursor-pointer rounded-full px-4 whitespace-nowrap transition-colors ${f.active ? 'bg-brand text-white' : 'bg-surface border-line text-ink hover:bg-canvas border'}`}
+            >
+              {f.label}
+              {f.active && page && ` ${page.total}`}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && <ErrorText>{err(error)}</ErrorText>}
@@ -159,7 +162,26 @@ export function Members() {
         !error && <Spinner />
       ) : (
         <div>
-          <div className="bg-surface border-line overflow-hidden rounded-2xl border">
+          {/* Phone: one card per person. */}
+          <ul className="flex flex-col gap-3 md:hidden">
+            {page.items.map((m) => (
+              <li
+                key={m.id}
+                onClick={() => setQuery({ id: m.id })}
+                className="bg-surface border-line flex cursor-pointer items-center gap-3 rounded-2xl border p-4"
+              >
+                <Avatar text={initials(m.name)} size={40} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-body-strong truncate">{m.name ?? '—'}</p>
+                  <p className="text-caption text-ink-2 truncate">
+                    {m.unit_label ?? '—'} · {m.phone_masked ?? '—'}
+                  </p>
+                </div>
+                <Chip tone={m.role === 'owner' ? 'brand' : 'muted'}>{roleLabel(m.role, lang)}</Chip>
+              </li>
+            ))}
+          </ul>
+          <div className="bg-surface border-line overflow-hidden rounded-2xl border max-md:hidden">
             <table className="w-full table-fixed border-collapse text-left">
               <thead className="bg-muted text-label text-ink-2">
                 <tr>
@@ -167,8 +189,8 @@ export function Members() {
                   <th className="w-[100px] px-4 py-2.5 font-medium">{t('col_flat')}</th>
                   <th className="w-[130px] px-4 py-2.5 font-medium">{t('col_type')}</th>
                   <th className="w-[180px] px-4 py-2.5 font-medium">{t('col_phone')}</th>
-                  <th className="w-[120px] px-4 py-2.5 font-medium">{t('col_joined')}</th>
-                  <th className="w-[120px] px-4 py-2.5 font-medium">{t('col_status')}</th>
+                  <th className="w-[120px] px-4 py-2.5 font-medium max-xl:hidden">{t('col_joined')}</th>
+                  <th className="w-[120px] px-4 py-2.5 font-medium max-xl:hidden">{t('col_status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -189,18 +211,22 @@ export function Members() {
                       <Chip tone={m.role === 'owner' ? 'brand' : 'muted'}>{roleLabel(m.role, lang)}</Chip>
                     </td>
                     <td className="text-body text-ink-2 px-4 py-3 tabular-nums">{m.phone_masked ?? '—'}</td>
-                    <td className="text-body text-ink-2 px-4 py-3">{shortDate(m.verified_at, locale)}</td>
-                    <td className="px-4 py-3">
+                    <td className="text-body text-ink-2 px-4 py-3 max-xl:hidden">
+                      {shortDate(m.verified_at, locale)}
+                    </td>
+                    <td className="px-4 py-3 max-xl:hidden">
                       <Chip tone="success">{t('active')}</Chip>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {page.items.length === 0 && (
-              <p className="text-body text-ink-2 p-8 text-center">{t('no_members')}</p>
-            )}
           </div>
+          {page.items.length === 0 && (
+            <p className="text-body text-ink-2 bg-surface border-line rounded-2xl border p-8 text-center md:-mt-px md:rounded-t-none">
+              {t('no_members')}
+            </p>
+          )}
           {page.next_cursor && (
             <div className="mt-4 flex justify-center">
               <Button kind="secondary" busy={loadingMore} onClick={() => void loadMore()}>
@@ -263,7 +289,7 @@ function MemberDrawer({ id, row, onClose }: { id: string; row?: MemberRow; onClo
         aria-modal="true"
         aria-label={m?.name ?? t('details')}
         onClick={(e) => e.stopPropagation()}
-        className="bg-surface shadow-drawer flex h-full w-[440px] flex-col gap-4 overflow-y-auto px-7 py-6"
+        className="bg-surface shadow-drawer flex h-full w-full flex-col gap-4 overflow-y-auto px-5 py-5 sm:w-[440px] sm:px-7 sm:py-6"
       >
         <div className="flex justify-end">
           <button
