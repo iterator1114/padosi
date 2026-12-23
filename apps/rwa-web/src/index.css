@@ -1,9 +1,13 @@
 @import 'tailwindcss';
 
-/* Fonts from the Figma file: Mukta for text, Baloo 2 for headings and numbers. Both cover Devanagari. */
+/*
+ * Fonts from the Figma file: Mukta for text, Baloo 2 for headings and numbers. Both cover Devanagari.
+ * Hindi headings use Mukta (Figma HI/Title, HI/Heading, HI/Display); numbers stay Baloo 2 in both.
+ */
 @import '@fontsource/mukta/400.css';
 @import '@fontsource/mukta/500.css';
 @import '@fontsource/mukta/600.css';
+@import '@fontsource/mukta/700.css';
 @import '@fontsource/baloo-2/600.css';
 
 /*
@@ -24,6 +28,7 @@
   --color-success: #2e7d32; /* color-bg-success */
   --color-success-subtle: #e8f5ec; /* color-bg-success-subtle */
   --color-danger-subtle: #fdecec; /* color-bg-danger-subtle */
+  --color-danger-strong: #c62828; /* color-bg-danger (CON-05 Reject) */
   --color-marigold: #f4a340; /* marigold-500 */
   --color-scrim: #14123359; /* Members drawer scrim */
 
@@ -73,21 +78,21 @@
   font-weight: 600;
 }
 @utility text-h1 {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: 24px;
   line-height: 34px;
   font-weight: 600;
   letter-spacing: -0.3px;
 }
 @utility text-h2 {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: 20px;
   line-height: 28px;
   font-weight: 600;
   letter-spacing: -0.2px;
 }
 @utility text-hero {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: 40px;
   line-height: 1.2;
   font-weight: 600;
@@ -98,6 +103,17 @@
   line-height: 40px;
   font-weight: 600;
   letter-spacing: -0.4px;
+}
+
+/* Headings: Baloo 2 in English, Mukta in Hindi (html lang is set by the language switch). */
+:root {
+  --font-heading: var(--font-display);
+}
+html[lang='hi'] {
+  --font-heading: var(--font-body);
+}
+html[lang='hi'] .text-hero {
+  font-weight: 700;
 }
 
 html,

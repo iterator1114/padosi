@@ -280,7 +280,9 @@ function MemberDrawer({ id, row, onClose }: { id: string; row?: MemberRow; onClo
         ? t('by_neighbours')
         : detail?.verification_method === 'founding'
           ? t('by_padosi')
-          : ''
+          : detail?.verification_method === 'document'
+            ? t('by_document')
+            : ''
 
   return (
     <div className="bg-scrim fixed inset-0 z-30 flex justify-end" onClick={onClose}>

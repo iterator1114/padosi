@@ -130,7 +130,8 @@ export const identityModule: FastifyPluginAsync = async (app) => {
 **Good to know**
 - \`roles\` is what the user can be (resident, worker). \`active_mode\` is the mode the app is in now. Both are empty for a new user.
 - \`memberships\` lists the user's colonies. Only \`verified\` ones give access to colony content; \`pending\` is waiting for approval.
-- \`photo_url\` is always null and \`badges\` always empty for now.`,
+- \`photo_url\` is always null and \`badges\` always empty for now.
+- \`is_staff\`: on the Padosi team. The RWA web app uses it to open \`/ops\` and show the "Padosi team console" link.`,
         response: { 200: MeResult },
       },
     },

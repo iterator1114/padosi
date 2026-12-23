@@ -14,6 +14,7 @@ import { OTP_RULES, OtpStore, type OtpSession } from './otp-store.js';
 import { normalizeIndianPhone } from './phone.js';
 import * as repo from './repo.js';
 import type { OtpRequestInput, OtpVerifyInput, PatchMeInput, RefreshInput } from './schemas.js';
+import { isStaff } from '@/platform/security/staff.js';
 
 const REFRESH_TTL_MS = 30 * 24 * 3600 * 1000; // 30 days, sliding (TR-AUTH-08)
 const MAX_SESSIONS = 5; // TR-AUTH-14
@@ -230,13 +231,17 @@ export class IdentityService {
   // ---------------------------------------------------------------- profile
 
   async getMe(auth: AuthContext) {
-    const { user, homes } = await withTenantTx(
+    const { user, homes, staff } = await withTenantTx(
       this.c.db,
       { userId: auth.userId, nbhdIds: auth.nbhdIds },
       async (tx) => {
         const user = await repo.getUser(tx, auth.userId);
         if (!user) throw new AppError('TOKEN_INVALID');
-        return { user, homes: await this.colony.homes(tx, auth.userId) };
+        return {
+          user,
+          homes: await this.colony.homes(tx, auth.userId),
+          staff: await isStaff(tx, auth.userId),
+        };
       },
     );
     return {
@@ -249,6 +254,7 @@ export class IdentityService {
       memberships: homes,
       roles: user.roles,
       active_mode: user.activeMode,
+      is_staff: staff,
     };
   }
 

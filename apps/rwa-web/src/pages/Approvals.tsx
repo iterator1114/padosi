@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { MemberRow, MembersPage } from '../api/types'
+import type { DocumentDecideResult, MemberRow, MembersPage } from '../api/types'
 import checkGreen from '../assets/icons/check-circle-green.svg'
 import { DecideMessage, RejectDialog, useDecide } from '../decide'
 import { initials, requestedAgo, roleLabel, useI18n } from '../i18n'
+import { DocumentReview, Proof } from '../proof'
 import { useColony } from '../session'
 import { Avatar, Button, Checkbox, Chip, ErrorText, Icon, Spinner, useMedia } from '../ui'
 
@@ -20,6 +21,7 @@ export function Approvals() {
   // Table + right panel need about 1280 px; smaller screens get cards.
   const wide = useMedia('(min-width: 1280px)')
   const [rejectIds, setRejectIds] = useState<string[] | null>(null)
+  const [docMessage, setDocMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
   const fetchPage = useCallback(
     (cursor?: string) =>
@@ -57,7 +59,8 @@ export function Approvals() {
   }
 
   // Decided rows (and rows someone else decided meanwhile) leave the list.
-  const { decide, busy, message } = useDecide((ids) => {
+  const { decide, busy, message, clearMessage } = useDecide((ids) => {
+    setDocMessage(null)
     setRejectIds(null)
     setChecked((c) => new Set([...c].filter((id) => !ids.includes(id))))
     setPage(
@@ -69,6 +72,20 @@ export function Approvals() {
         },
     )
   })
+
+  // Approved: the row leaves. Asked for another: the row stays, waiting for a new document.
+  const onDocumentDecided = (id: string, result: DocumentDecideResult, text: string) => {
+    clearMessage()
+    setDocMessage({ ok: true, text })
+    setPage((p) => {
+      if (!p) return p
+      if (result.membership_status === 'verified')
+        return { ...p, items: p.items.filter((m) => m.id !== id), total: Math.max(0, p.total - 1) }
+      return { ...p, items: p.items.map((m) => (m.id === id ? { ...m, document: null } : m)) }
+    })
+    setChecked((c) => new Set([...c].filter((x) => x !== id)))
+    if (result.membership_status === 'verified') setSheetId(null)
+  }
 
   if (!page) {
     return error ? (
@@ -119,9 +136,11 @@ export function Approvals() {
           </p>
         </div>
       </div>
-      <p className="text-caption bg-accent-subtle text-accent-ink rounded-[10px] px-3 py-2">
-        {t('no_document')}
-      </p>
+      {!m.document && (
+        <p className="text-caption bg-accent-subtle text-accent-ink rounded-[10px] px-3 py-2">
+          {t('no_document')}
+        </p>
+      )}
       <ul className="flex flex-col gap-2">
         <li className="text-label flex items-center gap-2">
           <Icon src={checkGreen} />
@@ -138,17 +157,33 @@ export function Approvals() {
           </li>
         )}
       </ul>
-      <Button
-        full
-        busy={busy === `approve:${m.id}`}
-        disabled={busy !== null}
-        onClick={() => void decide([m.id], 'approve', undefined, `approve:${m.id}`)}
-      >
-        {t('approve')}
-      </Button>
-      <Button full kind="danger" disabled={busy !== null} onClick={() => setRejectIds([m.id])}>
-        {t('reject_with_reason')}
-      </Button>
+      {m.document ? (
+        <>
+          {/* key: a new panel (and a new link) for each document. */}
+          <DocumentReview
+            key={m.document.id}
+            m={{ ...m, document: m.document }}
+            onDecided={onDocumentDecided}
+          />
+          <Button full kind="danger" disabled={busy !== null} onClick={() => setRejectIds([m.id])}>
+            {t('reject_resident')}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button
+            full
+            busy={busy === `approve:${m.id}`}
+            disabled={busy !== null}
+            onClick={() => void decide([m.id], 'approve', undefined, `approve:${m.id}`)}
+          >
+            {t('approve')}
+          </Button>
+          <Button full kind="danger" disabled={busy !== null} onClick={() => setRejectIds([m.id])}>
+            {t('reject_with_reason')}
+          </Button>
+        </>
+      )}
     </>
   )
 
@@ -183,7 +218,7 @@ export function Approvals() {
         </div>
       )}
 
-      <DecideMessage message={message} />
+      <DecideMessage message={message ?? docMessage} />
       {error && <ErrorText>{err(error)}</ErrorText>}
 
       {page.items.length === 0 ? (
@@ -363,18 +398,4 @@ export function Approvals() {
       )}
     </div>
   )
-}
-
-/** No documents yet: show how the resident asked to be verified. */
-function Proof({ m }: { m: MemberRow }) {
-  const { t } = useI18n()
-  if (m.requested_method === 'vouch') {
-    return (
-      <span>
-        {t('asked_neighbours')} · {m.vouch_count}/2
-      </span>
-    )
-  }
-  if (m.requested_method === 'rwa_approval') return <span>{t('asked_rwa')}</span>
-  return <span>{t('not_chosen')}</span>
 }

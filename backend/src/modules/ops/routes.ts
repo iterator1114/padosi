@@ -9,7 +9,7 @@ import { OpsDocumentParams, QueueQuery, QueueResult } from './schemas.js';
 const STAFF_ONLY =
   'Only the Padosi team (`ROLE_FORBIDDEN` for anyone else). Add someone with `npm run dev:make-ops` (dev only).';
 
-/** Padosi team console: document review for colonies whose RWA is not on Padosi (Figma "Padosi document review"). */
+/** Padosi team console: document review for colonies whose RWA is not on Padosi (Figma CON-05 Verification queue). */
 export const opsModule: FastifyPluginAsync = async (app) => {
   const svc = new VerificationService(app.c, new ColonyService(app.c));
 
@@ -46,7 +46,7 @@ export const opsModule: FastifyPluginAsync = async (app) => {
 
 **When to call:** when a row in the queue is opened.
 
-**Check:** "Name matches the bill", "Bill is newer than 3 months", and the address matches the flat.
+**Check:** "Name matches the bill", "Address shows C-207", "Bill is newer than 3 months", and "No other owner on C-207" from \`same_flat\` (who is already verified in that flat).
 
 **Good to know**
 - ${STAFF_ONLY}
@@ -73,8 +73,12 @@ export const opsModule: FastifyPluginAsync = async (app) => {
       },
       schema: {
         tags: ['Padosi team'],
-        summary: 'Approve a document, or ask for another',
-        description: `Same as the RWA decision: \`approve\` verifies the resident, \`reject\` ("Ask for another document") keeps them pending and shows them \`reason\`.
+        summary: 'Approve, reject, or ask for another document',
+        description: `The three buttons of the review screen.
+
+- \`approve\` ("Approve · next"): the resident is verified.
+- \`reject\` ("Ask for another document"): they stay pending and see \`reason\`.
+- \`reject_resident\` ("Reject"): they do not live here. The request is closed and they see \`reason\`.
 
 **Good to know**
 - ${STAFF_ONLY}

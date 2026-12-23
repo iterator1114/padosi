@@ -141,6 +141,9 @@ export const MeResult = z.object({
   ),
   roles: z.array(Role).describe('Roles this user has. Empty until chosen'),
   active_mode: Role.nullable().describe('Mode the app is in now'),
+  is_staff: z
+    .boolean()
+    .describe('On the Padosi team: the web app shows the team console (/ops) and a link to it'),
 });
 
 export const SessionsResult = z.object({

@@ -3,7 +3,7 @@ import logoDot from './assets/icons/logo-dot.svg'
 
 /** Small building blocks matching the Figma components. Tokens come from index.css (@theme). */
 
-type ButtonKind = 'primary' | 'secondary' | 'outline-brand' | 'danger'
+type ButtonKind = 'primary' | 'secondary' | 'outline-brand' | 'danger' | 'danger-fill'
 const buttonKinds: Record<ButtonKind, string> = {
   // Button / Btn Approve: indigo fill
   primary: 'bg-brand text-white hover:bg-brand-ink disabled:bg-line-strong',
@@ -13,6 +13,8 @@ const buttonKinds: Record<ButtonKind, string> = {
   'outline-brand': 'bg-surface border-[1.5px] border-line-strong text-brand-ink hover:bg-brand-subtle',
   // Reject with reason / Remove from colony
   danger: 'bg-surface border border-danger text-danger hover:bg-danger-subtle',
+  // Padosi team console: Reject (red fill)
+  'danger-fill': 'bg-danger-strong text-white hover:bg-danger',
 }
 
 export function Button({
@@ -56,7 +58,7 @@ export function Chip({ tone = 'muted', children }: { tone?: Tone; children: Reac
   )
 }
 
-export function Avatar({ text, size = 32 }: { text: string; size?: 32 | 36 | 40 | 64 }) {
+export function Avatar({ text, size = 32 }: { text: string; size?: 32 | 36 | 40 | 44 | 64 }) {
   return (
     <span
       style={{ width: size, height: size }}

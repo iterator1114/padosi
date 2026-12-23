@@ -311,6 +311,7 @@ export const verificationModule: FastifyPluginAsync = async (app) => {
 **Good to know**
 - \`url\` works for 5 minutes. Open it in a new tab, or show it in an \`<img>\` (\`image/*\`) or \`<iframe>\` (\`application/pdf\`). Expired? Call again.
 - Check before approving: the address matches the flat, the name matches, and a bill is from the last 3 months.
+- \`same_flat\`: who is already verified in this flat.
 - \`NOT_FOUND\`: already decided. The file is deleted after the decision.`,
         params: DocumentParams,
         response: { 200: DocumentView },
@@ -339,7 +340,7 @@ export const verificationModule: FastifyPluginAsync = async (app) => {
 **Good to know**
 - \`approve\`: the resident is verified (verification method \`document\`).
 - \`reject\`: the resident stays pending and sees \`reason\`, so they can send another document, or pick vouch / RWA approval. 3 rejections in 30 days block documents for 30 days (BR-04).
-- To say the person does not live here at all, reject the resident with \`POST /v1/neighbourhoods/{id}/memberships/decide\` instead.
+- \`reject_resident\`: the person does not live here. The request is closed (same as Reject in Approvals) and the document is not counted for BR-04.
 - The file is deleted from storage after either decision.
 - \`INVALID_STATE_TRANSITION\`: someone already decided it, or the request is no longer pending.`,
         params: DocumentParams,

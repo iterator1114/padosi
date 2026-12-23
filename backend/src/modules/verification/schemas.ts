@@ -99,9 +99,9 @@ export const DocumentParams = z.object({
 export const DocumentDecideBody = z
   .object({
     decision: z
-      .enum(['approve', 'reject'])
+      .enum(['approve', 'reject', 'reject_resident'])
       .describe(
-        'approve = the document shows this address: the resident is verified. reject = "Ask for another document"',
+        'approve = the document shows this address: the resident is verified. reject = "Ask for another document": the request stays open. reject_resident = "Reject": this person does not live here, the request is closed',
       ),
     reason: z
       .string()
@@ -109,7 +109,7 @@ export const DocumentDecideBody = z
       .min(3)
       .max(200)
       .optional()
-      .describe('Required to reject. The resident sees it')
+      .describe('Required for reject and reject_resident. The resident sees it')
       .meta({ examples: ['Bill is older than 3 months'] }),
   })
   .refine((b) => b.decision === 'approve' || b.reason, { path: ['reason'], message: 'required to reject' });
@@ -126,7 +126,7 @@ export const VerificationResult = z.object({
   method: Path.nullable().describe(
     'Pending: the option the user picked (null = not picked yet). Verified: how they were verified',
   ),
-  reason: z.string().nullable().describe('Why the RWA rejected the request'),
+  reason: z.string().nullable().describe('Why the RWA or the Padosi team rejected the request'),
   expires_at: z.iso.datetime().nullable().describe('A pending request expires 30 days after joining'),
   methods_available: z
     .array(Path)
@@ -266,13 +266,28 @@ export const DocumentView = z.object({
   doc_type: DocType,
   content_type: z.enum(['image/jpeg', 'image/png', 'application/pdf']),
   submitted_at: z.iso.datetime(),
+  same_flat: z
+    .array(
+      z.object({
+        name: z.string().nullable(),
+        role: z.enum(['owner', 'tenant', 'family']),
+        verified_at: z.iso.datetime().nullable(),
+      }),
+    )
+    .describe(
+      'Verified members of the same flat. For the "No other owner on C-207" check: warn when one is an owner and the resident claims owner',
+    ),
 });
 
 export const DocumentDecideResult = z.object({
-  document_status: z.enum(['approved', 'rejected']),
+  document_status: z
+    .enum(['approved', 'rejected', 'closed'])
+    .describe('closed after reject_resident: it does not count towards the 3-rejection block'),
   membership_status: z
-    .enum(['pending', 'verified'])
-    .describe('verified after approve. Still pending after reject: the resident can send another'),
+    .enum(['pending', 'verified', 'rejected'])
+    .describe(
+      'verified after approve. Still pending after reject: the resident can send another. rejected after reject_resident',
+    ),
 });
 
 export type MethodInput = z.infer<typeof MethodBody>;
