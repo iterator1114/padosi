@@ -356,17 +356,27 @@ export class VerificationService {
         ([t]) => t === d.contentType,
       )?.[1];
       const link = await this.uploads.viewUrl(d.bucket, d.objectKey, `${d.docType}${ext ? `.${ext}` : ''}`);
+      const m = await repo.personById(tx, d.membershipId);
+      const flat = m?.unitId ? await repo.sameFlat(tx, m.unitId, m.id) : [];
       return {
         url: link.url,
         expires_at: link.expires_at,
         doc_type: d.docType,
         content_type: d.contentType as 'image/jpeg' | 'image/png' | 'application/pdf',
         submitted_at: d.createdAt.toISOString(),
+        same_flat: flat.map((f) => ({
+          name: f.name,
+          role: f.role,
+          verified_at: f.verifiedAt?.toISOString() ?? null,
+        })),
       };
     });
   }
 
-  /** Approve = the resident is verified. Reject = "Ask for another document": the request stays pending. */
+  /**
+   * Approve = the resident is verified. Reject = "Ask for another document": the request stays pending.
+   * Reject resident = they do not live here: the request is closed, like the RWA's Reject.
+   */
   async decideDocument(
     auth: AuthContext,
     who: Reviewer,
@@ -382,6 +392,21 @@ export class VerificationService {
       const m = await repo.personById(tx, d.membershipId, { lock: true });
       if (d.status !== 'submitted' || m?.status !== 'pending')
         throw new AppError('INVALID_STATE_TRANSITION', 'This document is already decided.');
+
+      if (input.decision === 'reject_resident') {
+        await repo.markRejected(tx, m.id, auth.userId, input.reason!);
+        await repo.closeVouches(tx, m.id);
+        // Closed, not rejected: the person was turned down, the document is not counted for BR-04.
+        files.push(...(await repo.closeOpenDocuments(tx, m.id)));
+        await enqueue(tx, 'verification.decided', m.id, {
+          membership_id: m.id,
+          user_id: m.userId,
+          neighbourhood_id: d.neighbourhoodId,
+          status: 'rejected',
+        });
+        await this.audit(tx, auth.userId, 'membership.rejected', m.id, ip, input.reason);
+        return { document_status: 'closed' as const, membership_status: 'rejected' as const };
+      }
 
       const approve = input.decision === 'approve';
       await repo.decideDocument(tx, d.id, {

@@ -187,7 +187,19 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
           </span>
         </button>
         {menu && (
-          <div className="bg-surface border-line shadow-card absolute top-12 right-0 z-20 w-44 rounded-xl border p-1">
+          <div className="bg-surface border-line shadow-card absolute top-12 right-0 z-20 w-56 rounded-xl border p-1">
+            {me.is_staff && (
+              <a
+                href="/ops"
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigate('/ops')
+                }}
+                className="text-label text-ink hover:bg-canvas block rounded-lg px-3 py-2"
+              >
+                {t('ops_console_link')} →
+              </a>
+            )}
             <button
               onClick={() => void logout()}
               className="text-label text-danger hover:bg-danger-subtle w-full cursor-pointer rounded-lg px-3 py-2 text-left"

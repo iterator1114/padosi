@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { MemberRow } from '../api/types'
 import { DecideMessage, RejectDialog, useDecide } from '../decide'
 import { initials, requestedAgo, roleLabel, useI18n } from '../i18n'
+import { docLabel, methodKey } from '../proof'
 import { navigate } from '../router'
 import { useColony, useSession } from '../session'
 import { Avatar, Button, Card, Chip, ErrorText, Spinner } from '../ui'
@@ -101,7 +102,7 @@ export function Dashboard() {
                 {m.requested_method && (
                   <span className="max-md:hidden">
                     <Chip tone={m.requested_method === 'vouch' ? 'brand' : 'accent'}>
-                      {t(m.requested_method === 'vouch' ? 'asked_neighbours' : 'asked_rwa')}
+                      {m.document ? docLabel(m.document.doc_type, t) : t(methodKey[m.requested_method])}
                     </Chip>
                   </span>
                 )}

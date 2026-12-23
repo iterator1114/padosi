@@ -466,6 +466,18 @@ export async function documentById(
   return row;
 }
 
+/** Verified members of a flat, other than `exceptId`. RLS decides who may read them. */
+export function sameFlat(tx: Tx, unitId: string, exceptId: string) {
+  return tx
+    .select({ name: users.name, role: memberships.role, verifiedAt: memberships.verifiedAt })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .where(
+      and(eq(memberships.unitId, unitId), eq(memberships.status, 'verified'), ne(memberships.id, exceptId)),
+    )
+    .orderBy(asc(memberships.verifiedAt));
+}
+
 /** Closes the waiting document of a request (replaced, or the request was decided another way). */
 export function closeOpenDocuments(tx: Tx, membershipId: string): Promise<StoredFile[]> {
   return tx

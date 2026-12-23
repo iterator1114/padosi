@@ -10,7 +10,10 @@ export class ApiError extends Error {
   }
 }
 
-const BASE = (import.meta.env.VITE_API_URL || 'https://padosi-api-dev.onrender.com').replace(/\/+$/, '')
+export const API_BASE = (import.meta.env.VITE_API_URL || 'https://padosi-api-dev.onrender.com').replace(
+  /\/+$/,
+  '',
+)
 const APP_VERSION = '0.1.0'
 const REFRESH_KEY = 'padosi.rwa.refresh'
 const DEVICE_KEY = 'padosi.rwa.device'
@@ -45,7 +48,7 @@ async function send<T>(
 ): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`${BASE}/v1${path}`, {
+    res = await fetch(`${API_BASE}/v1${path}`, {
       method,
       credentials: 'omit',
       headers: {

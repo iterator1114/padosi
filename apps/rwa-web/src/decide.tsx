@@ -65,11 +65,20 @@ export function RejectDialog({
   busy,
   onCancel,
   onReject,
+  title,
+  help,
+  placeholder,
+  submitLabel,
 }: {
   count: number
   busy: boolean
   onCancel: () => void
   onReject: (reason: string) => void
+  /** Defaults are for rejecting a resident; "Ask for another document" passes its own words. */
+  title?: string
+  help?: string
+  placeholder?: string
+  submitLabel?: string
 }) {
   const { t } = useI18n()
   const [reason, setReason] = useState('')
@@ -92,18 +101,18 @@ export function RejectDialog({
         className="bg-surface shadow-drawer flex w-full flex-col gap-4 rounded-t-3xl p-6 sm:w-[440px] sm:rounded-3xl sm:p-7"
       >
         <h2 id="reject-title" className="text-h2">
-          {t('reject_title')}
+          {title ?? t('reject_title')}
           {count > 1 && ` (${count})`}
         </h2>
         <label className="flex flex-col gap-2">
-          <span className="text-caption text-ink-2">{t('reject_help')}</span>
+          <span className="text-caption text-ink-2">{help ?? t('reject_help')}</span>
           <textarea
             autoFocus
             rows={3}
             maxLength={200}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder={t('reject_placeholder')}
+            placeholder={placeholder ?? t('reject_placeholder')}
             className="border-line-strong focus:border-brand text-body resize-none rounded-xl border-[1.5px] px-3.5 py-2.5 outline-none"
           />
         </label>
@@ -111,8 +120,8 @@ export function RejectDialog({
           <Button type="button" kind="secondary" onClick={onCancel}>
             {t('cancel')}
           </Button>
-          <Button type="submit" kind="danger" busy={busy} disabled={!ok}>
-            {t('reject')}
+          <Button type="submit" kind={submitLabel ? 'primary' : 'danger'} busy={busy} disabled={!ok}>
+            {submitLabel ?? t('reject')}
           </Button>
         </div>
       </form>

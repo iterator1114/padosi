@@ -569,6 +569,9 @@ describe('verification (integration)', () => {
       const f = await upload(ola);
       assert.equal((await submitDocument(ola, f.id)).statusCode, 200);
 
+      assert.equal((await call(ops.token, 'GET', '/v1/me')).json().is_staff, true);
+      assert.equal((await call(admin.token, 'GET', '/v1/me')).json().is_staff, false);
+
       const queueUrl = '/v1/admin/verification-documents';
       assert.equal((await call(admin.token, 'GET', queueUrl)).statusCode, 403, 'an RWA admin is not staff');
       const q = await call(ops.token, 'GET', queueUrl);
@@ -595,6 +598,53 @@ describe('verification (integration)', () => {
       assert.equal(ok.json().membership_status, 'verified');
       assert.equal(await storage.head('documents', f.key), null);
       assert.equal((await status(ola)).status, 'verified');
+    });
+
+    it('shows who is verified in the same flat, and can reject the resident', async () => {
+      const r = await login();
+      const me = await call(r.token, 'PATCH', '/v1/me', { name: 'Pia Flatmate Test' });
+      const j = await call(r.token, 'POST', '/v1/me/memberships', {
+        neighbourhood_id: T.nbhd,
+        block_id: T.block,
+        flat_no: '101',
+        role: 'owner',
+        consent: true,
+      });
+      assert.equal(j.statusCode, 200, j.body);
+      const pia: User = { id: me.json().id, ...r, membership: j.json().id };
+      users.push(pia);
+      const f = await upload(pia);
+      assert.equal((await submitDocument(pia, f.id)).statusCode, 200);
+
+      const queueUrl = '/v1/admin/verification-documents';
+      const item = (await call(ops.token, 'GET', queueUrl))
+        .json()
+        .items.find(
+          (i: { resident: { membership_id: string } }) => i.resident.membership_id === pia.membership,
+        );
+      assert.ok(item, 'in the queue');
+      assert.equal(item.resident.role, 'owner');
+
+      const view = await call(ops.token, 'GET', `${queueUrl}/${item.id}`);
+      assert.equal(view.statusCode, 200, view.body);
+      assert.deepEqual(
+        view.json().same_flat.map((m: { name: string; role: string }) => [m.name, m.role]),
+        [['Ola Ops Test', 'tenant']],
+      );
+
+      const decide = `${queueUrl}/${item.id}/decide`;
+      assert.equal((await call(ops.token, 'POST', decide, { decision: 'reject_resident' })).statusCode, 400);
+      const no = await call(ops.token, 'POST', decide, {
+        decision: 'reject_resident',
+        reason: 'Not living in T-101',
+      });
+      assert.equal(no.statusCode, 200, no.body);
+      assert.deepEqual(no.json(), { document_status: 'closed', membership_status: 'rejected' });
+      assert.equal(await storage.head('documents', f.key), null);
+      const s = await status(pia);
+      assert.equal(s.status, 'rejected');
+      assert.equal(s.reason, 'Not living in T-101');
+      assert.equal((await call(ops.token, 'POST', decide, { decision: 'approve' })).statusCode, 409);
     });
 
     it('cleanup removes files nobody used within 24 hours', async () => {

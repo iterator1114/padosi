@@ -2,7 +2,8 @@
 
 export type LocalText = { en: string; hi?: string }
 export type Occupancy = 'owner' | 'tenant' | 'family'
-export type Method = 'vouch' | 'rwa_approval'
+export type Method = 'vouch' | 'rwa_approval' | 'document'
+export type DocType = 'electricity_bill' | 'rent_agreement' | 'id_with_address'
 
 export type Tokens = { access_token: string; refresh_token: string; expires_in: number }
 
@@ -25,6 +26,8 @@ export type Me = {
   name: string | null
   locale: string
   memberships: Membership[]
+  /** On the Padosi team: may open the console at /ops. */
+  is_staff: boolean
 }
 
 /** A row of Approvals / Members (GET /v1/neighbourhoods/{id}/memberships). */
@@ -39,6 +42,8 @@ export type MemberRow = {
   verified_at: string | null
   requested_method: Method | null
   vouch_count: number
+  /** The document waiting for review (Proof column). null = none. */
+  document: { id: string; doc_type: DocType } | null
 }
 
 export type MembersPage = { total: number; items: MemberRow[]; next_cursor: string | null }
@@ -75,3 +80,38 @@ export type Dashboard = {
 export type Block = { id: string; name: LocalText }
 
 export type DecideResult = { updated: number; failed: { id: string; reason: 'not_found' | 'not_pending' }[] }
+
+/** GET /v1/neighbourhoods/{id}/verification-documents/{documentId}. The url works for 5 minutes. */
+export type DocumentView = {
+  url: string
+  expires_at: string
+  doc_type: DocType
+  content_type: 'image/jpeg' | 'image/png' | 'application/pdf'
+  submitted_at: string
+  /** Verified members of the same flat ("No other owner on C-207"). */
+  same_flat: { name: string | null; role: Occupancy; verified_at: string | null }[]
+}
+
+export type DocumentDecideResult = {
+  document_status: 'approved' | 'rejected' | 'closed'
+  membership_status: 'pending' | 'verified' | 'rejected'
+}
+
+/** GET /v1/admin/verification-documents (Padosi team). */
+export type OpsQueueItem = {
+  id: string
+  doc_type: DocType
+  content_type: DocumentView['content_type']
+  submitted_at: string
+  due_at: string
+  colony: { id: string; name: LocalText }
+  resident: {
+    membership_id: string
+    name: string | null
+    unit_label: string | null
+    block: LocalText | null
+    role: Occupancy
+  }
+}
+
+export type OpsQueue = { total: number; items: OpsQueueItem[]; next_cursor: string | null }
