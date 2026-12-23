@@ -54,6 +54,7 @@ describe('http app', () => {
       tokens: await TokenService.create(env),
       pii: new PiiCipher(env.PII_ENCRYPTION_KEY),
       sms: new MemorySmsProvider(),
+      storage: null,
       close: async () => undefined,
     } as unknown as Container;
     app = await buildApp(c);

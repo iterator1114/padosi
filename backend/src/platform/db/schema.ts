@@ -31,7 +31,9 @@ export type AppRole = 'resident' | 'worker';
 export type Platform = 'android' | 'ios' | 'web';
 export type MembershipRole = 'owner' | 'tenant' | 'family';
 export type MembershipStatus = 'pending' | 'verified' | 'rejected' | 'expired' | 'ended';
-export type VerificationPath = 'vouch' | 'rwa_approval';
+export type VerificationPath = 'vouch' | 'rwa_approval' | 'document';
+export type DocType = 'electricity_bill' | 'rent_agreement' | 'id_with_address';
+export type DocumentStatus = 'submitted' | 'approved' | 'rejected' | 'closed';
 export type VouchStatus = 'sent' | 'vouched' | 'declined' | 'expired';
 
 // ---------- Identity ----------
@@ -149,6 +151,51 @@ export const vouchRequests = pgTable('vouch_requests', {
   status: text('status').$type<VouchStatus>().notNull(),
   decidedAt: ts('decided_at'),
   ...timestamps,
+});
+
+// ---------- Uploads ----------
+export type UploadPurpose = 'verification_document';
+export type UploadStatus = 'waiting' | 'attached' | 'deleted';
+
+export const uploads = pgTable('uploads', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  purpose: text('purpose').$type<UploadPurpose>().notNull(),
+  bucket: text('bucket').$type<'documents'>().notNull(),
+  objectKey: text('object_key').notNull(),
+  contentType: text('content_type').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  status: text('status').$type<UploadStatus>().notNull().default('waiting'),
+  attachedAt: ts('attached_at'),
+  deletedAt: ts('deleted_at'),
+  ...timestamps,
+});
+
+export const verificationDocuments = pgTable('verification_documents', {
+  id: uuid('id').primaryKey(),
+  neighbourhoodId: uuid('neighbourhood_id').notNull(),
+  membershipId: uuid('membership_id').notNull(),
+  userId: uuid('user_id').notNull(),
+  uploadId: uuid('upload_id').notNull(),
+  docType: text('doc_type').$type<DocType>().notNull(),
+  bucket: text('bucket').$type<'documents'>().notNull(),
+  objectKey: text('object_key').notNull(),
+  contentType: text('content_type').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  status: text('status').$type<DocumentStatus>().notNull().default('submitted'),
+  reviewedByRole: text('reviewed_by_role').$type<'rwa' | 'ops'>(),
+  decidedBy: uuid('decided_by'),
+  decidedAt: ts('decided_at'),
+  reason: text('reason'),
+  fileDeletedAt: ts('file_deleted_at'),
+  ...timestamps,
+});
+
+export const staff = pgTable('staff', {
+  userId: uuid('user_id').primaryKey(),
+  role: text('role').$type<'ops'>().notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  endedAt: ts('ended_at'),
 });
 
 // ---------- Platform ----------

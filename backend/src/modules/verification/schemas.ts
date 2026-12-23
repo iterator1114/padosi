@@ -9,11 +9,27 @@ export const NeighbourhoodParams = z.object({
   id: z.uuid().describe('Colony id'),
 });
 
-export const MethodBody = z.object({
-  method: z
-    .enum(['vouch', 'rwa_approval'])
-    .describe('The option picked on "Last step: get verified". Document upload comes later'),
-});
+export const DocType = z
+  .enum(['electricity_bill', 'rent_agreement', 'id_with_address'])
+  .describe(
+    'electricity_bill = "Electricity bill", rent_agreement = "Rent agreement", id_with_address = "ID with address"',
+  );
+
+const Path = z.enum(['vouch', 'rwa_approval', 'document']);
+
+export const MethodBody = z
+  .object({
+    method: Path.describe('The option picked on "Last step: get verified"'),
+    upload_id: z
+      .uuid()
+      .optional()
+      .describe('Only with `document`: from `POST /v1/uploads`, after the file is uploaded'),
+    doc_type: DocType.optional().describe('Only with `document`: the chip the user picked'),
+  })
+  .refine((b) => b.method !== 'document' || (b.upload_id && b.doc_type), {
+    path: ['upload_id'],
+    message: 'upload_id and doc_type are required with document',
+  });
 
 export const NeighboursQuery = z.object({
   q: z
@@ -75,6 +91,29 @@ export const DecideBody = z
   })
   .refine((b) => b.decision === 'approve' || b.reason, { path: ['reason'], message: 'required to reject' });
 
+export const DocumentParams = z.object({
+  id: z.uuid().describe('Colony id'),
+  documentId: z.uuid().describe('`document.id` from the Approvals list or side panel'),
+});
+
+export const DocumentDecideBody = z
+  .object({
+    decision: z
+      .enum(['approve', 'reject'])
+      .describe(
+        'approve = the document shows this address: the resident is verified. reject = "Ask for another document"',
+      ),
+    reason: z
+      .string()
+      .trim()
+      .min(3)
+      .max(200)
+      .optional()
+      .describe('Required to reject. The resident sees it')
+      .meta({ examples: ['Bill is older than 3 months'] }),
+  })
+  .refine((b) => b.decision === 'approve' || b.reason, { path: ['reason'], message: 'required to reject' });
+
 /** Responses (API docs). */
 
 const VouchStatus = z.enum(['sent', 'vouched', 'declined', 'expired']);
@@ -84,17 +123,33 @@ export const VerificationResult = z.object({
   status: z
     .enum(['pending', 'verified', 'rejected', 'expired'])
     .describe('rejected and expired: show the reason and let the user join again'),
-  method: z
-    .enum(['vouch', 'rwa_approval'])
-    .nullable()
-    .describe(
-      'Pending: the option the user picked (null = not picked yet). Verified: how they were verified',
-    ),
+  method: Path.nullable().describe(
+    'Pending: the option the user picked (null = not picked yet). Verified: how they were verified',
+  ),
   reason: z.string().nullable().describe('Why the RWA rejected the request'),
   expires_at: z.iso.datetime().nullable().describe('A pending request expires 30 days after joining'),
   methods_available: z
-    .array(z.enum(['vouch', 'rwa_approval']))
-    .describe('Options to show. rwa_approval only where the RWA uses Padosi'),
+    .array(Path)
+    .describe(
+      'Options to show. rwa_approval only where the RWA uses Padosi. document is left out for 30 days after 3 rejected documents',
+    ),
+  document: z
+    .object({
+      doc_type: DocType,
+      status: z
+        .enum(['submitted', 'approved', 'rejected', 'closed'])
+        .describe(
+          'submitted = being checked. rejected = "Ask for another document": show reason, upload again',
+        ),
+      reason: z.string().nullable().describe('Why it was rejected, like "Bill is older than 3 months"'),
+      submitted_at: z.iso.datetime(),
+    })
+    .nullable()
+    .describe('The latest document sent for this request. null = none'),
+  document_blocked_until: z.iso
+    .datetime()
+    .nullable()
+    .describe('BR-04: 3 rejected documents → no new document until this time. Vouch and RWA still work'),
   vouches: z.object({
     needed: z.int().describe('Always 2 today'),
     confirmed: z.int().describe('"1 of 2 confirmed"'),
@@ -161,8 +216,12 @@ const MemberRow = z.object({
   phone_masked: z.string().nullable().describe('Like +91 98xxx xx104. The full number is never sent'),
   requested_at: z.iso.datetime().describe('"Requested 2 days ago"'),
   verified_at: z.iso.datetime().nullable().describe('"Joined 14 Mar 2025". null while pending'),
-  requested_method: z.enum(['vouch', 'rwa_approval']).nullable().describe('What the resident picked'),
+  requested_method: Path.nullable().describe('What the resident picked'),
   vouch_count: z.int().describe('Neighbours who already confirmed'),
+  document: z
+    .object({ id: z.uuid(), doc_type: DocType })
+    .nullable()
+    .describe('Proof column: the document waiting for review ("Electricity bill ↗"). null = none'),
 });
 
 export const MembersResult = z.object({
@@ -175,7 +234,7 @@ export const MemberResult = MemberRow.extend({
   status: z.enum(['pending', 'verified', 'rejected', 'expired', 'ended']),
   admin_roles: z.array(z.string()).describe('RWA committee roles, like secretary'),
   verification_method: z
-    .enum(['vouch', 'rwa_approval', 'founding'])
+    .enum(['vouch', 'rwa_approval', 'document', 'founding'])
     .nullable()
     .describe('How they were verified. founding = by the Padosi team'),
   verified_by: z.string().nullable().describe('Name of the RWA admin who approved or rejected'),
@@ -200,3 +259,21 @@ export const DecideResult = z.object({
 
 export type DecideInput = z.infer<typeof DecideBody>;
 export type MembersInput = z.infer<typeof MembersQuery>;
+
+export const DocumentView = z.object({
+  url: z.url().describe('Open in a new tab or an <img>/<iframe>. Works for 5 minutes'),
+  expires_at: z.iso.datetime(),
+  doc_type: DocType,
+  content_type: z.enum(['image/jpeg', 'image/png', 'application/pdf']),
+  submitted_at: z.iso.datetime(),
+});
+
+export const DocumentDecideResult = z.object({
+  document_status: z.enum(['approved', 'rejected']),
+  membership_status: z
+    .enum(['pending', 'verified'])
+    .describe('verified after approve. Still pending after reject: the resident can send another'),
+});
+
+export type MethodInput = z.infer<typeof MethodBody>;
+export type DocumentDecideInput = z.infer<typeof DocumentDecideBody>;

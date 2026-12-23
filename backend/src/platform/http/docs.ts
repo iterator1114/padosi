@@ -153,6 +153,8 @@ export async function registerDocs(app: FastifyInstance): Promise<void> {
         { name: 'Colony', description: 'Find and join a colony' },
         { name: 'Verification', description: 'Get verified by 2 neighbours or the RWA' },
         { name: 'RWA admin', description: 'For the RWA web dashboard' },
+        { name: 'Uploads', description: 'Upload photos and documents straight to private storage' },
+        { name: 'Padosi team', description: 'Internal console. Padosi staff only' },
         { name: 'Sessions', description: 'Signed-in devices' },
         { name: 'Health', description: 'For monitoring, not for the app' },
       ],

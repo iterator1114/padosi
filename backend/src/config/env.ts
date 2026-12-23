@@ -76,6 +76,17 @@ const EnvSchema = z
     DOCS_PASSWORD: z.string().min(12, 'must be at least 12 characters').optional(),
 
     RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(120),
+
+    /** Cloudflare R2 for uploads. All four unset = uploads off (the routes answer UPSTREAM_UNAVAILABLE). */
+    R2_ACCOUNT_ID: z
+      .string()
+      .regex(/^[a-f0-9]{32}$/, 'the 32-character account id')
+      .optional(),
+    R2_ACCESS_KEY_ID: z.string().min(1).optional(),
+    R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    /** Private bucket for verification documents. */
+    R2_DOCUMENTS_BUCKET: z.string().min(1).optional(),
+    R2_ENDPOINT: z.url().optional(),
   })
   .superRefine((e, ctx) => {
     const realEnv = e.APP_ENV === 'staging' || e.APP_ENV === 'prod';
@@ -99,6 +110,10 @@ const EnvSchema = z
         message: 'required when SMS_PROVIDER=messagecentral',
       });
     }
+    const r2 = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_DOCUMENTS_BUCKET'] as const;
+    if (r2.some((k) => e[k]))
+      for (const key of r2)
+        if (!e[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'set all R2_* values, or none' });
     if (realEnv && e.NODE_ENV !== 'production') {
       ctx.addIssue({
         code: 'custom',
