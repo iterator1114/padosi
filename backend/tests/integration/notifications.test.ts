@@ -12,7 +12,8 @@ import { hmac } from '@/platform/security/crypto.js';
 
 /**
  * Push tokens, sending (dedupe, dead tokens, skip rules), inbox and settings against real Postgres.
- * Fresh random phones per run; quiet hours are turned off for the test user so the clock does not matter.
+ * Fresh random phones per run. Account messages ignore quiet hours; the verification push runs after
+ * the test turns quiet hours off, so the clock does not matter.
  */
 describe('notifications (integration)', () => {
   let c: Container;
@@ -144,12 +145,14 @@ describe('notifications (integration)', () => {
     assert.equal(read.json().unread_count, 0);
   });
 
-  it('settings: defaults, save, and muted categories skip the push but keep the inbox row', async () => {
+  it('settings: Figma defaults, save one switch at a time, verification still pushed', async () => {
     const d = await call(a.token, 'GET', '/v1/me/notification-preferences');
     assert.equal(d.statusCode, 200, d.body);
-    assert.deepEqual(d.json().quiet_hours, { from: '22:00', to: '07:00' });
-    assert.equal(d.json().categories.verification, true);
-    assert.deepEqual(d.json().always_on, ['safety', 'account']);
+    assert.deepEqual(d.json(), {
+      categories: { notices: true, complaints: true, feed: false, safety: true },
+      always_on: ['safety'],
+      quiet_hours: { enabled: true, from: '22:00', to: '07:00' },
+    });
 
     const bad = await call(a.token, 'PUT', '/v1/me/notification-preferences', {
       categories: { safety: false },
@@ -157,20 +160,29 @@ describe('notifications (integration)', () => {
     assert.equal(bad.statusCode, 400);
 
     const p = await call(a.token, 'PUT', '/v1/me/notification-preferences', {
-      categories: { verification: false },
-      quiet_hours: { from: '00:00', to: '00:00' },
+      categories: { notices: false },
+      quiet_hours: { enabled: false },
     });
     assert.equal(p.statusCode, 200, p.body);
-    assert.equal(p.json().categories.verification, false);
+    assert.equal(p.json().categories.notices, false);
+    assert.equal(p.json().categories.complaints, true);
+    assert.equal(p.json().quiet_hours.enabled, false);
+
+    // Only one switch sent: the others stay as saved.
+    const q = await call(a.token, 'PUT', '/v1/me/notification-preferences', { categories: { feed: true } });
+    assert.deepEqual(q.json().categories, { notices: false, complaints: true, feed: true, safety: true });
+    assert.equal(q.json().quiet_hours.enabled, false);
 
     const before = push.sent.length;
+    // Verification has no switch: it is pushed even with notices off. (Muting is covered by unit tests
+    // until notices, complaints and feed have notification types.)
     const r = await svc.notify({
       type: 'verification.verified',
       userIds: [a.userId],
       eventId: `test-${randomUUID()}`,
     });
-    assert.deepEqual(r, { created: 1, pushed: 0, skipped: 1, failed: 0 });
-    assert.equal(push.sent.length, before);
+    assert.deepEqual(r, { created: 1, pushed: 1, skipped: 0, failed: 0 });
+    assert.equal(push.sent.length, before + 2); // both of the user's phones
     assert.equal((await call(a.token, 'GET', '/v1/me/notifications')).json().unread_count, 1);
   });
 

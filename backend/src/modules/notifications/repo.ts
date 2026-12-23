@@ -1,7 +1,7 @@
 import { and, count, desc, eq, gt, inArray, isNull, lt, notInArray, sql } from 'drizzle-orm';
 import type { DbOrTx, Tx } from '@/platform/db/client.js';
 import { notificationPrefs, notifications, pushTickets, type PushStatus } from '@/platform/db/schema.js';
-import { ALWAYS_ON } from './templates.js';
+import { URGENT_CATEGORIES } from './templates.js';
 
 /** Only this module touches these tables. */
 
@@ -60,7 +60,7 @@ export async function pushedLastDay(tx: Tx, userIds: string[]): Promise<Map<stri
         inArray(notifications.userId, userIds),
         eq(notifications.pushStatus, 'sent'),
         gt(notifications.pushedAt, sql`now() - interval '24 hours'`),
-        notInArray(notifications.category, [...ALWAYS_ON]),
+        notInArray(notifications.category, [...URGENT_CATEGORIES]),
       ),
     )
     .groupBy(notifications.userId);

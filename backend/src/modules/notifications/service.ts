@@ -6,9 +6,10 @@ import { newId } from '@/platform/ids.js';
 import { PushUnavailableError, type PushMessage } from '@/platform/providers/push.js';
 import { publishRealtime } from '@/platform/realtime/hub.js';
 import * as repo from './repo.js';
-import { DEFAULT_QUIET, INBOX_PAGE, pushDecision, type Prefs } from './rules.js';
+import { DEFAULT_QUIET, INBOX_PAGE, pushDecision, QUIET_OFF, switchOn, type Prefs } from './rules.js';
 import type { PrefsInput, ReadInput } from './schemas.js';
-import { ALWAYS_ON, CATEGORIES, MUTABLE_CATEGORIES, render, type NotificationType } from './templates.js';
+import type { CATEGORIES } from './templates.js';
+import { LOCKED_SWITCHES, render, USER_SWITCHES, type NotificationType } from './templates.js';
 
 export interface NotifyInput {
   type: NotificationType;
@@ -252,12 +253,14 @@ export class NotificationService {
     return withTenantTx(this.c.db, own(auth), async (tx) => {
       const current = await repo.getPrefs(tx, auth.userId);
       const categories: Record<string, boolean> = { ...(current?.categories ?? {}) };
-      for (const k of MUTABLE_CATEGORIES) {
-        const v = input.categories[k];
+      for (const k of USER_SWITCHES) {
+        const v = input.categories?.[k];
         if (v !== undefined) categories[k] = v;
       }
-      const quietFrom = input.quiet_hours?.from ?? hhmm(current?.quietFrom) ?? DEFAULT_QUIET.from;
-      const quietTo = input.quiet_hours?.to ?? hhmm(current?.quietTo) ?? DEFAULT_QUIET.to;
+      const enabled = input.quiet_hours?.enabled ?? (current ? quietEnabled(current) : true);
+      const window = enabled ? DEFAULT_QUIET : QUIET_OFF;
+      const quietFrom = window.from;
+      const quietTo = window.to;
       await repo.upsertPrefs(tx, auth.userId, { categories, quietFrom, quietTo });
       return prefsView({ categories, quietFrom, quietTo });
     });
@@ -290,17 +293,17 @@ function inboxItem(n: {
   };
 }
 
-function prefsView(
-  row: { categories: Record<string, boolean>; quietFrom: string; quietTo: string } | undefined,
-) {
+const quietEnabled = (p: { quietFrom: string; quietTo: string }) => hhmm(p.quietFrom) !== hhmm(p.quietTo);
+
+function prefsView(row: Prefs | undefined) {
   return {
-    categories: Object.fromEntries(
-      CATEGORIES.map((c) => [c, ALWAYS_ON.includes(c) ? true : row?.categories[c] !== false]),
-    ) as Record<(typeof CATEGORIES)[number], boolean>,
-    always_on: [...ALWAYS_ON],
-    quiet_hours: {
-      from: hhmm(row?.quietFrom) ?? DEFAULT_QUIET.from,
-      to: hhmm(row?.quietTo) ?? DEFAULT_QUIET.to,
+    categories: {
+      notices: switchOn(row, 'notices'),
+      complaints: switchOn(row, 'complaints'),
+      feed: switchOn(row, 'feed'),
+      safety: true,
     },
+    always_on: [...LOCKED_SWITCHES] as 'safety'[],
+    quiet_hours: { enabled: row ? quietEnabled(row) : true, ...DEFAULT_QUIET },
   };
 }

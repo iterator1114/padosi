@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATEGORIES, MUTABLE_CATEGORIES } from './templates.js';
+import { CATEGORIES } from './templates.js';
 
 const Time = z
   .string()
@@ -17,16 +17,20 @@ export const ReadBody = z
   })
   .refine((b) => b.all === true || (b.ids?.length ?? 0) > 0, 'send ids, or all: true');
 
-export const PrefsBody = z.object({
-  categories: z
-    .object(Object.fromEntries(MUTABLE_CATEGORIES.map((c) => [c, z.boolean().optional()])))
-    .strict()
-    .describe('Only the ones you send change. safety and account are always on and cannot be sent'),
-  quiet_hours: z
-    .object({ from: Time, to: Time })
-    .optional()
-    .describe('No push in this window, except safety and account. Same from and to = quiet hours off'),
-});
+export const PrefsBody = z
+  .object({
+    categories: z
+      .object({
+        notices: z.boolean().optional().describe('Notices from RWA'),
+        complaints: z.boolean().optional().describe('Updates on my complaints'),
+        feed: z.boolean().optional().describe('New posts in Feed'),
+      })
+      .strict()
+      .optional()
+      .describe('Only the switches you send change. safety is always on and cannot be sent'),
+    quiet_hours: z.object({ enabled: z.boolean() }).strict().optional().describe('The Quiet hours switch'),
+  })
+  .refine((b) => b.categories !== undefined || b.quiet_hours !== undefined, 'send categories or quiet_hours');
 
 const Category = z.enum(CATEGORIES);
 
@@ -53,13 +57,21 @@ export const InboxResult = z.object({
 export const ReadResult = z.object({ unread_count: z.int() });
 
 export const PrefsResult = z.object({
-  categories: z.record(Category, z.boolean()).describe('Every category, true = push on'),
-  always_on: z.array(Category).describe('Show these switches on and disabled'),
-  quiet_hours: z.object({ from: Time, to: Time }),
+  categories: z
+    .object({
+      notices: z.boolean().describe('Notices from RWA. Default on'),
+      complaints: z.boolean().describe('Updates on my complaints. Default on'),
+      feed: z.boolean().describe('New posts in Feed. Default off'),
+      safety: z.boolean().describe('Safety alerts. Always true'),
+    })
+    .describe('The "Notify me about" switches, in screen order. true = push on'),
+  always_on: z.array(z.enum(['safety'])).describe('Show these switches on and disabled'),
+  quiet_hours: z.object({
+    enabled: z.boolean().describe('The Quiet hours switch. Default on'),
+    from: Time.describe('Start of the window, for the caption (India time)'),
+    to: Time.describe('End of the window'),
+  }),
 });
 
 export type ReadInput = z.infer<typeof ReadBody>;
-export type PrefsInput = {
-  categories: Partial<Record<(typeof MUTABLE_CATEGORIES)[number], boolean>>;
-  quiet_hours?: { from: string; to: string } | undefined;
-};
+export type PrefsInput = z.infer<typeof PrefsBody>;

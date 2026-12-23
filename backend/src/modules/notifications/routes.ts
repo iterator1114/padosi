@@ -1,15 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { parse } from '@/platform/http/errors.js';
 import { requireAuth } from '@/platform/http/plugins/auth.js';
-import {
-  InboxQuery,
-  InboxResult,
-  PrefsBody,
-  PrefsResult,
-  ReadBody,
-  ReadResult,
-  type PrefsInput,
-} from './schemas.js';
+import { InboxQuery, InboxResult, PrefsBody, PrefsResult, ReadBody, ReadResult } from './schemas.js';
 import { NotificationService } from './service.js';
 
 /** In-app inbox and notification settings (Figma RES-21, RES-24). Push tokens live in identity. */
@@ -61,13 +53,15 @@ Returns the new \`unread_count\` for the badge. Ids that are already read or not
       schema: {
         tags: ['Notifications'],
         summary: 'My notification settings',
-        description: `Which kinds of notification are pushed, and quiet hours.
+        description: `The Quiet hours switch and the "Notify me about" switches on the Settings screen.
 
-**When to call:** when the notification part of Settings opens.
+**When to call:** when Settings opens.
 
 **Good to know**
-- Show every key of \`categories\` as a switch. Keys in \`always_on\` (safety, account) are on and cannot be changed: show them disabled.
-- Quiet hours default to 22:00–07:00 (India time). Safety alerts and account messages still come in quiet hours.
+- \`categories\` has one key per switch, in screen order: notices, complaints, feed, safety. Defaults: on, on, off, on.
+- Keys in \`always_on\` (safety) are shown on and disabled.
+- Quiet hours default to on. Caption: \`from\`–\`to\` (India time). SOS, safety alerts and account messages still come in quiet hours.
+- Join and verification updates have no switch: they are always on.
 - At most 8 non-safety pushes in 24 hours; the rest only go to the inbox.`,
         response: { 200: PrefsResult },
       },
@@ -81,17 +75,17 @@ Returns the new \`unread_count\` for the badge. Ids that are already read or not
       schema: {
         tags: ['Notifications'],
         summary: 'Save notification settings',
-        description: `Changes only the categories you send, and quiet hours if sent. Returns all settings.
+        description: `Changes only what you send, and returns all settings.
 
-**When to call:** a switch is flipped, or quiet hours are saved.
+**When to call:** a switch is flipped. Examples: \`{ "categories": { "feed": true } }\`, \`{ "quiet_hours": { "enabled": false } }\`
 
 **Good to know**
-- Sending \`safety\` or \`account\` gives \`VALIDATION_FAILED\`: they are always on.
-- Same \`from\` and \`to\` turns quiet hours off.`,
+- Sending \`safety\` gives \`VALIDATION_FAILED\`: it is always on.
+- The quiet hours window cannot be changed, only turned on or off.`,
         body: PrefsBody,
         response: { 200: PrefsResult },
       },
     },
-    async (req) => svc.putPrefs(requireAuth(req), parse(PrefsBody, req.body) as PrefsInput),
+    async (req) => svc.putPrefs(requireAuth(req), parse(PrefsBody, req.body)),
   );
 };

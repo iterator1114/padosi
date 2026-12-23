@@ -4,26 +4,30 @@
  * Keep push text short and free of personal data: no names, phone numbers or flat numbers.
  */
 
-/** Groups the user can turn on or off in Settings (Figma RES-24). */
+/** What a notification is about. Stored on every row; the app can pick an icon from it. */
 export const CATEGORIES = [
   'safety',
   'account',
   'verification',
   'rwa',
   'notices',
-  'colony_status',
   'complaints',
-  'billing',
-  'community',
+  'feed',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-/** Cannot be turned off, ignore quiet hours and the daily cap. */
-export const ALWAYS_ON: readonly Category[] = ['safety', 'account'];
-export const MUTABLE_CATEGORIES = CATEGORIES.filter((c) => !ALWAYS_ON.includes(c)) as Exclude<
-  Category,
-  'safety' | 'account'
->[];
+/**
+ * The switches under "Notify me about" in Settings (Figma RES-24), in screen order, with their default.
+ * Safety is shown on and disabled. Categories without a switch (account, verification, rwa) are always on.
+ */
+export const SWITCHES = { notices: true, complaints: true, feed: false, safety: true } as const;
+export type SwitchKey = keyof typeof SWITCHES;
+export const USER_SWITCHES = ['notices', 'complaints', 'feed'] as const;
+export type UserSwitch = (typeof USER_SWITCHES)[number];
+export const LOCKED_SWITCHES: SwitchKey[] = ['safety'];
+
+/** Also ignore quiet hours and the daily cap. */
+export const URGENT_CATEGORIES: readonly Category[] = ['safety', 'account'];
 
 type Params = Record<string, string | number>;
 interface Text {

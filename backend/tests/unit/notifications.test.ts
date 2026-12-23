@@ -54,6 +54,14 @@ describe('push decision', () => {
     assert.equal(pushDecision('verification', prefs, DAILY_PUSH_CAP, noon, IST), 'daily_cap');
     assert.equal(pushDecision('verification', prefs, DAILY_PUSH_CAP - 1, noon, IST), null);
   });
+
+  it('switch defaults match Figma RES-24: feed off, notices and complaints on', () => {
+    assert.equal(pushDecision('feed', undefined, 0, noon, IST), 'muted');
+    assert.equal(pushDecision('notices', undefined, 0, noon, IST), null);
+    assert.equal(pushDecision('complaints', undefined, 0, noon, IST), null);
+    const feedOn = { categories: { feed: true }, quietFrom: '00:00', quietTo: '00:00' };
+    assert.equal(pushDecision('feed', feedOn, 0, night, IST), null); // quiet hours off
+  });
 });
 
 describe('templates', () => {
@@ -78,14 +86,14 @@ describe('templates', () => {
 });
 
 describe('preferences body', () => {
-  it('rejects safety and unknown categories', () => {
-    assert.equal(PrefsBody.safeParse({ categories: { notices: false } }).success, true);
-    assert.equal(PrefsBody.safeParse({ categories: { safety: false } }).success, false);
-    assert.equal(PrefsBody.safeParse({ categories: { nope: true } }).success, false);
-    assert.equal(
-      PrefsBody.safeParse({ categories: {}, quiet_hours: { from: '25:00', to: '07:00' } }).success,
-      false,
-    );
+  it('takes only the user switches and the quiet hours switch', () => {
+    const ok = (b: object) => PrefsBody.safeParse(b).success;
+    assert.equal(ok({ categories: { notices: false } }), true);
+    assert.equal(ok({ quiet_hours: { enabled: false } }), true);
+    assert.equal(ok({ categories: { safety: false } }), false);
+    assert.equal(ok({ categories: { verification: false } }), false);
+    assert.equal(ok({ quiet_hours: { enabled: true, from: '23:00' } }), false);
+    assert.equal(ok({}), false);
   });
 });
 
