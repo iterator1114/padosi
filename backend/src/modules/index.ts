@@ -1,7 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { colonyModule } from './colony/routes.js';
 import { identityModule } from './identity/routes.js';
+import { opsModule } from './ops/routes.js';
 import { rwaModule } from './rwa/routes.js';
+import { uploadsModule } from './uploads/routes.js';
 import { verificationModule } from './verification/routes.js';
 
 /**
@@ -14,4 +16,6 @@ export const registerModules: FastifyPluginAsync = async (app) => {
   await app.register(colonyModule);
   await app.register(verificationModule);
   await app.register(rwaModule);
+  await app.register(uploadsModule);
+  await app.register(opsModule);
 };

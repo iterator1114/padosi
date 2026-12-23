@@ -1,6 +1,14 @@
-import { and, isNotNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { Container } from '@/platform/container.js';
-import { idempotencyKeys, outbox, processedEvents, sessions } from '@/platform/db/schema.js';
+import {
+  idempotencyKeys,
+  outbox,
+  processedEvents,
+  sessions,
+  uploads,
+  verificationDocuments,
+} from '@/platform/db/schema.js';
+import { withTenantTx } from '@/platform/db/tx.js';
 
 export type Job = (c: Container) => Promise<{ affected: number }>;
 
@@ -39,6 +47,61 @@ export const jobs: Record<string, Job> = {
   'expire-pending-memberships': async (c) => {
     const r = await c.db.execute<{ n: number }>(sql`select expire_pending_memberships('30 days') as n`);
     return { affected: Number(r.rows[0]?.n ?? 0) };
+  },
+
+  // Removes files nobody used within 24 hours, and decided documents whose delete failed earlier. Run hourly.
+  'cleanup-uploads': async (c) => {
+    const storage = c.storage;
+    if (!storage) return { affected: 0 };
+    const system = { userId: null, nbhdIds: [], staff: true };
+    const BATCH = 500;
+    const found = await withTenantTx(c.db, system, async (tx) => ({
+      unused: await tx
+        .select({ id: uploads.id, bucket: uploads.bucket, key: uploads.objectKey })
+        .from(uploads)
+        .where(and(eq(uploads.status, 'waiting'), lt(uploads.createdAt, ago('24 hours'))))
+        .limit(BATCH),
+      decided: await tx
+        .select({
+          id: verificationDocuments.id,
+          bucket: verificationDocuments.bucket,
+          key: verificationDocuments.objectKey,
+        })
+        .from(verificationDocuments)
+        .where(
+          and(ne(verificationDocuments.status, 'submitted'), isNull(verificationDocuments.fileDeletedAt)),
+        )
+        .limit(BATCH),
+    }));
+
+    const remove = async (rows: { id: string; bucket: 'documents'; key: string }[]) => {
+      const done: string[] = [];
+      for (const r of rows) {
+        try {
+          await storage.delete(r.bucket, r.key);
+          done.push(r.id);
+        } catch (err) {
+          c.log.warn({ err }, 'cleanup-uploads: delete failed, next run retries');
+        }
+      }
+      return done;
+    };
+    const unused = await remove(found.unused);
+    const decided = await remove(found.decided);
+
+    await withTenantTx(c.db, system, async (tx) => {
+      if (unused.length)
+        await tx
+          .update(uploads)
+          .set({ status: 'deleted', deletedAt: new Date() })
+          .where(inArray(uploads.id, unused));
+      if (decided.length)
+        await tx
+          .update(verificationDocuments)
+          .set({ fileDeletedAt: new Date() })
+          .where(inArray(verificationDocuments.id, decided));
+    });
+    return { affected: unused.length + decided.length };
   },
 
   // Lean v1 jobs added by their modules: 'monthly-invoices' (1st, 06:00 IST), 'payment-reminders' (daily),

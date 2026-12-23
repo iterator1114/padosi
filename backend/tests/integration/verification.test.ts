@@ -3,13 +3,15 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
+import pg from 'pg';
 import { loadEnv } from '@/config/env.js';
 import { jobs } from '@/jobs/index.js';
 import { createContainer, type Container } from '@/platform/container.js';
-import { memberships } from '@/platform/db/schema.js';
+import { memberships, uploads } from '@/platform/db/schema.js';
 import { withTenantTx } from '@/platform/db/tx.js';
 import { buildApp } from '@/platform/http/app.js';
 import { MemorySmsProvider } from '@/platform/providers/sms.js';
+import { MemoryStorage } from '@/platform/providers/storage.js';
 
 /**
  * Needs the sample colony (npm run seed). Fresh users join, some are made verified directly in the
@@ -19,6 +21,7 @@ describe('verification (integration)', () => {
   let c: Container;
   let app: FastifyInstance;
   const sms = new MemorySmsProvider();
+  const storage = new MemoryStorage();
   const nbhd = '01900000-0000-7000-8000-000000000010';
   const blocks: Record<string, string> = {};
 
@@ -126,6 +129,7 @@ describe('verification (integration)', () => {
     });
     c = await createContainer(env, 'test');
     c.sms = sms;
+    c.storage = storage;
     app = await buildApp(c);
 
     const { token } = await login();
@@ -165,7 +169,9 @@ describe('verification (integration)', () => {
     const s = await status(asha);
     assert.equal(s.status, 'pending');
     assert.equal(s.method, null);
-    assert.deepEqual(s.methods_available, ['vouch', 'rwa_approval']);
+    assert.deepEqual(s.methods_available, ['vouch', 'rwa_approval', 'document']);
+    assert.equal(s.document, null);
+    assert.equal(s.document_blocked_until, null);
     assert.ok(new Date(s.expires_at).getTime() > Date.now() + 29 * 86_400_000);
     assert.deepEqual(s.vouches, { needed: 2, confirmed: 0, items: [] });
 
@@ -356,6 +362,257 @@ describe('verification (integration)', () => {
       (await call(admin.token, 'GET', `/v1/neighbourhoods/${nbhd}/memberships/${randomUUID()}`)).statusCode,
       404,
     );
+  });
+
+  /** Gets an upload link and "uploads" the file. Returns the upload id and the storage key. */
+  const upload = async (u: User, put = true) => {
+    const r = await call(u.token, 'POST', '/v1/uploads', {
+      purpose: 'verification_document',
+      content_type: 'image/jpeg',
+      size: 1000,
+    });
+    assert.equal(r.statusCode, 200, r.body);
+    const key = new URL(r.json().upload_url).pathname.replace(/^\/documents\//, '');
+    assert.match(key, new RegExp(`^documents/${u.id}/`));
+    if (put) storage.put('documents', key, { size: 1000, contentType: 'image/jpeg' });
+    return { id: r.json().upload_id as string, key };
+  };
+  const submitDocument = (u: User, uploadId: string) =>
+    call(u.token, 'POST', `/v1/me/memberships/${u.membership}/verification`, {
+      method: 'document',
+      upload_id: uploadId,
+      doc_type: 'electricity_bill',
+    });
+  const waitingDocument = async (u: User) => {
+    const panel = await call(admin.token, 'GET', `/v1/neighbourhoods/${nbhd}/memberships/${u.membership}`);
+    assert.equal(panel.statusCode, 200, panel.body);
+    return panel.json().document as { id: string; doc_type: string } | null;
+  };
+  const decideDocument = (docId: string, body: object, by = admin) =>
+    call(by.token, 'POST', `/v1/neighbourhoods/${nbhd}/verification-documents/${docId}/decide`, body);
+
+  it('takes a document, shows it only to the RWA admin, and deletes it after the decision', async () => {
+    const dora = await newUser('Dora Document Test', 'C', '301');
+
+    const early = await upload(dora, false);
+    const notYet = await submitDocument(dora, early.id);
+    assert.equal(notYet.statusCode, 400, 'file not uploaded yet');
+
+    const first = await upload(dora);
+    const sent = await submitDocument(dora, first.id);
+    assert.equal(sent.statusCode, 200, sent.body);
+    assert.equal(sent.json().method, 'document');
+    assert.equal(sent.json().document.status, 'submitted');
+    assert.equal((await submitDocument(dora, first.id)).statusCode, 400, 'an upload is used once');
+
+    const { items } = (
+      await call(
+        admin.token,
+        'GET',
+        `/v1/neighbourhoods/${nbhd}/memberships?status=pending&q=dora%20document`,
+      )
+    ).json();
+    assert.equal(items[0].requested_method, 'document');
+    assert.equal(items[0].document.doc_type, 'electricity_bill');
+    const docId = items[0].document.id as string;
+
+    const viewUrl = `/v1/neighbourhoods/${nbhd}/verification-documents/${docId}`;
+    assert.equal((await call(anita.token, 'GET', viewUrl)).statusCode, 403, 'not an admin');
+    const view = await call(admin.token, 'GET', viewUrl);
+    assert.equal(view.statusCode, 200, view.body);
+    assert.equal(view.json().content_type, 'image/jpeg');
+
+    assert.equal((await decideDocument(docId, { decision: 'reject' })).statusCode, 400, 'reason required');
+    assert.equal((await decideDocument(docId, { decision: 'approve' }, anita)).statusCode, 403);
+    const rejected = await decideDocument(docId, {
+      decision: 'reject',
+      reason: 'Bill is older than 3 months',
+    });
+    assert.equal(rejected.statusCode, 200, rejected.body);
+    assert.deepEqual(rejected.json(), { document_status: 'rejected', membership_status: 'pending' });
+    assert.equal(await storage.head('documents', first.key), null, 'file deleted after the decision');
+    assert.equal((await call(admin.token, 'GET', viewUrl)).statusCode, 404);
+    assert.equal((await decideDocument(docId, { decision: 'approve' })).statusCode, 409);
+
+    const s = await status(dora);
+    assert.equal(s.status, 'pending');
+    assert.equal(s.document.status, 'rejected');
+    assert.equal(s.document.reason, 'Bill is older than 3 months');
+
+    const second = await upload(dora);
+    assert.equal((await submitDocument(dora, second.id)).statusCode, 200);
+    const again = await waitingDocument(dora);
+    const approved = await decideDocument(again!.id, { decision: 'approve' });
+    assert.equal(approved.statusCode, 200, approved.body);
+    assert.deepEqual(approved.json(), { document_status: 'approved', membership_status: 'verified' });
+    assert.equal(await storage.head('documents', second.key), null);
+    assert.equal((await status(dora)).status, 'verified');
+    const panel = await call(admin.token, 'GET', `/v1/neighbourhoods/${nbhd}/memberships/${dora.membership}`);
+    assert.equal(panel.json().verification_method, 'document');
+    assert.equal(panel.json().document, null);
+  });
+
+  it('replaces a waiting document, and closes it when the RWA decides the request', async () => {
+    const dev = await newUser('Dev Document Test', 'A', '301');
+    const a = await upload(dev);
+    await submitDocument(dev, a.id);
+    const b = await upload(dev);
+    await submitDocument(dev, b.id);
+    assert.equal(await storage.head('documents', a.key), null, 'the replaced file is deleted');
+    assert.ok(await storage.head('documents', b.key));
+
+    const r = await call(admin.token, 'POST', `/v1/neighbourhoods/${nbhd}/memberships/decide`, {
+      ids: [dev.membership],
+      decision: 'approve',
+    });
+    assert.equal(r.json().updated, 1, r.body);
+    assert.equal(await storage.head('documents', b.key), null);
+    assert.equal((await status(dev)).document.status, 'closed');
+  });
+
+  it('blocks documents for 30 days after 3 rejections (BR-04)', async () => {
+    const eve = await newUser('Eve Document Test', 'C', '302');
+    for (let i = 0; i < 3; i++) {
+      const f = await upload(eve);
+      assert.equal((await submitDocument(eve, f.id)).statusCode, 200);
+      const doc = await waitingDocument(eve);
+      assert.equal(
+        (await decideDocument(doc!.id, { decision: 'reject', reason: 'Not readable' })).statusCode,
+        200,
+      );
+    }
+    const s = await status(eve);
+    assert.ok(!s.methods_available.includes('document'));
+    assert.ok(new Date(s.document_blocked_until).getTime() > Date.now() + 29 * 86_400_000);
+
+    const f = await upload(eve);
+    const blocked = await submitDocument(eve, f.id);
+    assert.equal(blocked.statusCode, 409, blocked.body);
+    assert.ok(blocked.json().error.details.document_blocked_until);
+    assert.equal(
+      (
+        await call(eve.token, 'POST', `/v1/me/memberships/${eve.membership}/verification`, {
+          method: 'vouch',
+        })
+      ).statusCode,
+      200,
+      'vouch still works',
+    );
+  });
+
+  describe('Padosi team (colony without an RWA on Padosi)', () => {
+    const T = {
+      place: '01900000-0000-7000-8000-00000000f001',
+      block: '01900000-0000-7000-8000-00000000f002',
+      nbhd: '01900000-0000-7000-8000-00000000f010',
+      unit: '01900000-0000-7000-8000-00000000f101',
+    };
+    let owner: pg.Client;
+    let ops: User;
+    let ola: User;
+
+    before(async () => {
+      // The app role cannot add staff or places; use the migration connection, like the dev scripts.
+      owner = new pg.Client({
+        connectionString: process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL,
+      });
+      await owner.connect();
+      await owner.query(
+        `INSERT INTO places (id, country_code, parent_id, level, name) VALUES
+           ($1, 'IN', (SELECT parent_id FROM places WHERE id = '01900000-0000-7000-8000-000000000003'),
+            'neighbourhood', '{"en":"Ops Test Colony","hi":"ऑप्स टेस्ट कॉलोनी"}'),
+           ($2, 'IN', $1, 'block', '{"en":"Block T","hi":"ब्लॉक T"}')
+         ON CONFLICT DO NOTHING`,
+        [T.place, T.block],
+      );
+      await owner.query(
+        `INSERT INTO neighbourhoods (id, place_id, status, kind) VALUES ($1, $2, 'pilot', 'gated')
+         ON CONFLICT (id) DO UPDATE SET status = 'pilot'`,
+        [T.nbhd, T.place],
+      );
+      await owner.query(
+        `INSERT INTO units (id, neighbourhood_id, block_place_id, label, type) VALUES ($1, $2, $3, 'T-101', 'flat')
+         ON CONFLICT DO NOTHING`,
+        [T.unit, T.nbhd, T.block],
+      );
+
+      const o = await login();
+      const me = await call(o.token, 'PATCH', '/v1/me', { name: 'Ops Team Test' });
+      ops = { id: me.json().id, ...o, membership: '' };
+      await owner.query(`INSERT INTO staff (user_id, role) VALUES ($1, 'ops')`, [ops.id]);
+
+      const r = await login();
+      const me2 = await call(r.token, 'PATCH', '/v1/me', { name: 'Ola Ops Test' });
+      const j = await call(r.token, 'POST', '/v1/me/memberships', {
+        neighbourhood_id: T.nbhd,
+        block_id: T.block,
+        flat_no: '101',
+        role: 'tenant',
+        consent: true,
+      });
+      assert.equal(j.statusCode, 200, j.body);
+      ola = { id: me2.json().id, ...r, membership: j.json().id };
+      users.push(ola);
+    });
+
+    after(async () => {
+      await owner.query(`UPDATE neighbourhoods SET status = 'paused' WHERE id = $1`, [T.nbhd]);
+      await owner.query('DELETE FROM staff WHERE user_id = $1', [ops.id]);
+      await owner.end();
+    });
+
+    it('offers documents but not RWA approval', async () => {
+      assert.deepEqual((await status(ola)).methods_available, ['vouch', 'document']);
+    });
+
+    it('puts the document in the Padosi queue, and only staff can review it', async () => {
+      const f = await upload(ola);
+      assert.equal((await submitDocument(ola, f.id)).statusCode, 200);
+
+      const queueUrl = '/v1/admin/verification-documents';
+      assert.equal((await call(admin.token, 'GET', queueUrl)).statusCode, 403, 'an RWA admin is not staff');
+      const q = await call(ops.token, 'GET', queueUrl);
+      assert.equal(q.statusCode, 200, q.body);
+      const item = q
+        .json()
+        .items.find(
+          (i: { resident: { membership_id: string } }) => i.resident.membership_id === ola.membership,
+        );
+      assert.ok(item, 'in the queue');
+      assert.equal(item.colony.name.en, 'Ops Test Colony');
+      assert.equal(item.resident.unit_label, 'T-101');
+      assert.ok(
+        q.json().items.every((i: { colony: { id: string } }) => i.colony.id !== nbhd),
+        'colonies with an RWA admin review their own documents',
+      );
+
+      const view = await call(ops.token, 'GET', `${queueUrl}/${item.id}`);
+      assert.equal(view.statusCode, 200, view.body);
+      assert.equal((await call(ola.token, 'GET', `${queueUrl}/${item.id}`)).statusCode, 403);
+
+      const ok = await call(ops.token, 'POST', `${queueUrl}/${item.id}/decide`, { decision: 'approve' });
+      assert.equal(ok.statusCode, 200, ok.body);
+      assert.equal(ok.json().membership_status, 'verified');
+      assert.equal(await storage.head('documents', f.key), null);
+      assert.equal((await status(ola)).status, 'verified');
+    });
+
+    it('cleanup removes files nobody used within 24 hours', async () => {
+      const f = await upload(ops);
+      await withTenantTx(c.db, { userId: ops.id, nbhdIds: [] }, (tx) =>
+        tx
+          .update(uploads)
+          .set({ createdAt: sql`now() - interval '25 hours'` })
+          .where(eq(uploads.id, f.id)),
+      );
+      const r = await jobs['cleanup-uploads']!(c);
+      assert.ok(r.affected >= 1);
+      assert.equal(await storage.head('documents', f.key), null);
+      const [row] = await withTenantTx(c.db, { userId: ops.id, nbhdIds: [] }, (tx) =>
+        tx.select({ status: uploads.status }).from(uploads).where(eq(uploads.id, f.id)),
+      );
+      assert.equal(row!.status, 'deleted');
+    });
   });
 
   it('expires requests nobody verified in 30 days', async () => {

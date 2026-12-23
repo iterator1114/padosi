@@ -1,12 +1,15 @@
-import { and, asc, eq, gt, ilike, inArray, isNotNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Tx } from '@/platform/db/client.js';
 import {
   memberships,
+  neighbourhoods,
   places,
   units,
   users,
+  verificationDocuments,
   vouchRequests,
+  type DocumentStatus,
   type VerificationPath,
   type VouchStatus,
 } from '@/platform/db/schema.js';
@@ -273,7 +276,7 @@ export function incomingRequests(tx: Tx, voucherUserId: string) {
 export async function markVerified(
   tx: Tx,
   id: string,
-  method: 'vouch' | 'rwa_approval',
+  method: VerificationPath,
   decidedBy: string | null,
 ): Promise<boolean> {
   const rows = await tx
@@ -313,6 +316,10 @@ export interface MemberFilter {
 
 const decider = alias(users, 'decider');
 
+/** The document waiting for review (at most one per request), for the Proof column. */
+const openDoc = alias(verificationDocuments, 'open_doc');
+const openDocJoin = and(eq(openDoc.membershipId, memberships.id), eq(openDoc.status, 'submitted'));
+
 const vouchCount = sql<number>`(select count(distinct v.voucher_unit_id)::int from vouch_requests v
   where v.membership_id = ${memberships.id} and v.status = 'vouched')`;
 
@@ -346,11 +353,14 @@ export function listMembers(
       verifiedAt: memberships.verifiedAt,
       requestedMethod: memberships.requestedMethod,
       vouchCount,
+      documentId: openDoc.id,
+      documentType: openDoc.docType,
     })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
     .leftJoin(units, eq(units.id, memberships.unitId))
     .leftJoin(block, eq(block.id, units.blockPlaceId))
+    .leftJoin(openDoc, openDocJoin)
     .where(and(memberWhere(neighbourhoodId, f), after ? gt(memberships.id, after) : undefined))
     .orderBy(asc(memberships.id))
     .limit(limit);
@@ -392,12 +402,15 @@ export async function memberDetail(tx: Tx, neighbourhoodId: string, id: string) 
       decisionReason: memberships.decisionReason,
       decidedByName: decider.name,
       vouchCount,
+      documentId: openDoc.id,
+      documentType: openDoc.docType,
     })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
     .leftJoin(units, eq(units.id, memberships.unitId))
     .leftJoin(block, eq(block.id, units.blockPlaceId))
     .leftJoin(decider, eq(decider.id, memberships.decidedBy))
+    .leftJoin(openDoc, openDocJoin)
     .where(and(eq(memberships.id, id), eq(memberships.neighbourhoodId, neighbourhoodId)))
     .limit(1);
   return row;
@@ -411,4 +424,156 @@ export function lockMany(tx: Tx, neighbourhoodId: string, ids: string[]) {
     .where(and(eq(memberships.neighbourhoodId, neighbourhoodId), inArray(memberships.id, ids)))
     .orderBy(asc(memberships.id))
     .for('update');
+}
+
+// ---------------------------------------------------------------- documents (path B)
+
+export type DocumentRow = typeof verificationDocuments.$inferSelect;
+export type StoredFile = Pick<DocumentRow, 'id' | 'bucket' | 'objectKey'>;
+
+export async function insertDocument(tx: Tx, d: typeof verificationDocuments.$inferInsert): Promise<void> {
+  await tx.insert(verificationDocuments).values(d);
+}
+
+/** The newest document of a request, in any state, for the status screen. */
+export async function latestDocument(tx: Tx, membershipId: string) {
+  const [row] = await tx
+    .select()
+    .from(verificationDocuments)
+    .where(eq(verificationDocuments.membershipId, membershipId))
+    .orderBy(desc(verificationDocuments.createdAt))
+    .limit(1);
+  return row;
+}
+
+/** One document, optionally locked. `neighbourhoodId` null = any colony (Padosi team). */
+export async function documentById(
+  tx: Tx,
+  neighbourhoodId: string | null,
+  id: string,
+  opts: { lock?: boolean } = {},
+) {
+  const q = tx
+    .select()
+    .from(verificationDocuments)
+    .where(
+      and(
+        eq(verificationDocuments.id, id),
+        neighbourhoodId ? eq(verificationDocuments.neighbourhoodId, neighbourhoodId) : undefined,
+      ),
+    );
+  const [row] = await (opts.lock ? q.for('update') : q);
+  return row;
+}
+
+/** Closes the waiting document of a request (replaced, or the request was decided another way). */
+export function closeOpenDocuments(tx: Tx, membershipId: string): Promise<StoredFile[]> {
+  return tx
+    .update(verificationDocuments)
+    .set({ status: 'closed', decidedAt: new Date() })
+    .where(
+      and(
+        eq(verificationDocuments.membershipId, membershipId),
+        eq(verificationDocuments.status, 'submitted'),
+      ),
+    )
+    .returning({
+      id: verificationDocuments.id,
+      bucket: verificationDocuments.bucket,
+      objectKey: verificationDocuments.objectKey,
+    });
+}
+
+export async function decideDocument(
+  tx: Tx,
+  id: string,
+  d: {
+    status: Extract<DocumentStatus, 'approved' | 'rejected'>;
+    by: string;
+    role: 'rwa' | 'ops';
+    reason?: string;
+  },
+): Promise<boolean> {
+  const rows = await tx
+    .update(verificationDocuments)
+    .set({
+      status: d.status,
+      decidedBy: d.by,
+      reviewedByRole: d.role,
+      decidedAt: new Date(),
+      reason: d.reason ?? null,
+    })
+    .where(and(eq(verificationDocuments.id, id), eq(verificationDocuments.status, 'submitted')))
+    .returning({ id: verificationDocuments.id });
+  return rows.length === 1;
+}
+
+/** BR-04: the user's rejected documents since `since`, newest first. RLS: needs app.user_id. */
+export function rejectionsSince(tx: Tx, userId: string, since: Date) {
+  return tx
+    .select({ decidedAt: verificationDocuments.decidedAt })
+    .from(verificationDocuments)
+    .where(
+      and(
+        eq(verificationDocuments.userId, userId),
+        eq(verificationDocuments.status, 'rejected'),
+        gt(verificationDocuments.decidedAt, since),
+      ),
+    )
+    .orderBy(desc(verificationDocuments.decidedAt));
+}
+
+export async function markFilesDeleted(tx: Tx, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  await tx
+    .update(verificationDocuments)
+    .set({ fileDeletedAt: new Date() })
+    .where(inArray(verificationDocuments.id, ids));
+}
+
+/** Waiting documents in colonies with no RWA admin on Padosi. */
+function opsQueueWhere() {
+  return and(
+    eq(verificationDocuments.status, 'submitted'),
+    sql`not exists (select 1 from memberships a where a.neighbourhood_id = ${verificationDocuments.neighbourhoodId}
+      and a.status = 'verified' and cardinality(a.admin_roles) > 0)`,
+  );
+}
+
+const colonyPlace = alias(places, 'colony_place');
+
+/** The Padosi document queue, oldest first. RLS: staff mode. */
+export function opsQueue(tx: Tx, after: string | undefined, limit: number) {
+  return tx
+    .select({
+      id: verificationDocuments.id,
+      docType: verificationDocuments.docType,
+      contentType: verificationDocuments.contentType,
+      createdAt: verificationDocuments.createdAt,
+      neighbourhoodId: verificationDocuments.neighbourhoodId,
+      colonyName: colonyPlace.name,
+      membershipId: memberships.id,
+      name: users.name,
+      unitLabel: units.label,
+      block: block.name,
+      role: memberships.role,
+    })
+    .from(verificationDocuments)
+    .innerJoin(memberships, eq(memberships.id, verificationDocuments.membershipId))
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .innerJoin(neighbourhoods, eq(neighbourhoods.id, verificationDocuments.neighbourhoodId))
+    .innerJoin(colonyPlace, eq(colonyPlace.id, neighbourhoods.placeId))
+    .leftJoin(units, eq(units.id, memberships.unitId))
+    .leftJoin(block, eq(block.id, units.blockPlaceId))
+    .where(and(opsQueueWhere(), after ? gt(verificationDocuments.id, after) : undefined))
+    .orderBy(asc(verificationDocuments.id))
+    .limit(limit);
+}
+
+export async function opsQueueCount(tx: Tx): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(verificationDocuments)
+    .where(opsQueueWhere());
+  return row?.n ?? 0;
 }

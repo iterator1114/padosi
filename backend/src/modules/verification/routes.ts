@@ -5,6 +5,10 @@ import { requireAuth } from '@/platform/http/plugins/auth.js';
 import {
   DecideBody,
   DecideResult,
+  DocumentDecideBody,
+  DocumentDecideResult,
+  DocumentParams,
+  DocumentView,
   IncomingResult,
   MemberParams,
   MemberResult,
@@ -26,7 +30,7 @@ import { VerificationService } from './service.js';
 const AFTER_VERIFIED =
   'When `status` becomes `verified`, call `POST /v1/auth/token/refresh` once: the new access token opens the colony.';
 
-/** Getting verified (Figma RES-07, RES-09, RES-10) and approving residents (RWA-04, RWA-05). */
+/** Getting verified (Figma RES-07 to RES-10) and approving residents (RWA-04, RWA-05). */
 export const verificationModule: FastifyPluginAsync = async (app) => {
   const svc = new VerificationService(app.c, new ColonyService(app.c));
 
@@ -42,7 +46,8 @@ export const verificationModule: FastifyPluginAsync = async (app) => {
 **When to call:** when those screens open, when Home shows "Verification in progress", and after a push about verification.
 
 **Good to know**
-- \`methods_available\` lists the options to show. "Upload a document" is not available yet.
+- \`methods_available\` lists the options to show. \`document\` is missing for 30 days after 3 rejected documents (\`document_blocked_until\`).
+- \`document\`: the latest document sent. \`rejected\` → show \`reason\` ("Ask for another document") and let the user upload again.
 - \`vouches.items\` is the "1 of 2 confirmed" list: \`vouched\` = Confirmed, \`sent\` = Waiting.
 - \`rejected\` or \`expired\`: show \`reason\` (rejected) and a button to enter the address again (\`POST /v1/me/memberships\`).
 - ${AFTER_VERIFIED}
@@ -56,15 +61,26 @@ export const verificationModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/me/memberships/:id/verification',
     {
-      config: { idempotent: true, errors: ['NOT_FOUND', 'INVALID_STATE_TRANSITION'] },
+      config: {
+        idempotent: true,
+        errors: ['NOT_FOUND', 'INVALID_STATE_TRANSITION', 'UPSTREAM_UNAVAILABLE'],
+      },
       schema: {
         tags: ['Verification'],
-        summary: 'Pick how to get verified',
+        summary: 'Pick how to get verified (or send a document)',
         description: `Saves the option picked on "Last step: get verified", so the status screen and the RWA see it.
 
 **When to call:** the user taps the button under the options, or "Change verification method".
 
-**Next:** \`vouch\` → open "Ask 2 neighbours". \`rwa_approval\` → open the status screen.
+**Next:** \`vouch\` → open "Ask 2 neighbours". \`rwa_approval\` or \`document\` → open the status screen.
+
+**Document (RES-08 "Upload a document")**
+1. \`POST /v1/uploads\` with \`purpose: verification_document\`, then PUT the file to the link.
+2. "Submit for verification" → this call with \`method: document\`, \`upload_id\` and \`doc_type\`.
+- The RWA admin checks it (Approvals → Proof). A new document replaces the one still waiting.
+- The file is deleted from storage once the RWA decides.
+- \`VALIDATION_FAILED\` on \`upload_id\`: the file is not uploaded yet, was already used, or does not match. Upload again.
+- \`INVALID_STATE_TRANSITION\` with \`details.document_blocked_until\`: 3 documents were rejected in 30 days (BR-04). Offer vouch or RWA approval.
 
 **Good to know**
 - Picking one does not stop the other: the RWA can approve anyone who is pending, and vouches still count.
@@ -75,11 +91,7 @@ export const verificationModule: FastifyPluginAsync = async (app) => {
       },
     },
     async (req) =>
-      svc.chooseMethod(
-        requireAuth(req),
-        parse(MembershipParams, req.params).id,
-        parse(MethodBody, req.body).method,
-      ),
+      svc.chooseMethod(requireAuth(req), parse(MembershipParams, req.params).id, parse(MethodBody, req.body)),
   );
 
   app.get(
@@ -219,7 +231,7 @@ export const verificationModule: FastifyPluginAsync = async (app) => {
 - Only RWA admins of this colony (\`ROLE_FORBIDDEN\` for anyone else).
 - \`total\` is for the page title and the sidebar badge. Totals for the chips (Owners 268 …) come from \`GET /v1/neighbourhoods/{id}/dashboard\`.
 - \`q\` finds a name or flat by part of it. A phone number must be complete (10 digits).
-- The Proof column is empty for now: documents come with the uploads module.`,
+- Proof column: \`document\` is the document waiting for review ("Electricity bill ↗"). Open it with \`GET /v1/neighbourhoods/{id}/verification-documents/{documentId}\`.`,
         params: NeighbourhoodParams,
         querystring: MembersQuery,
         response: { 200: MembersResult },
@@ -283,5 +295,67 @@ export const verificationModule: FastifyPluginAsync = async (app) => {
         parse(DecideBody, req.body),
         req.ip,
       ),
+  );
+
+  app.get(
+    '/neighbourhoods/:id/verification-documents/:documentId',
+    {
+      config: { errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'UPSTREAM_UNAVAILABLE'] },
+      schema: {
+        tags: ['RWA admin'],
+        summary: "Open a resident's document",
+        description: `A link to look at the document a resident sent ("Electricity bill ↗" in the Proof column).
+
+**When to call:** when the RWA admin clicks the document. Do not call it ahead of time: every call is recorded in the audit log.
+
+**Good to know**
+- \`url\` works for 5 minutes. Open it in a new tab, or show it in an \`<img>\` (\`image/*\`) or \`<iframe>\` (\`application/pdf\`). Expired? Call again.
+- Check before approving: the address matches the flat, the name matches, and a bill is from the last 3 months.
+- \`NOT_FOUND\`: already decided. The file is deleted after the decision.`,
+        params: DocumentParams,
+        response: { 200: DocumentView },
+      },
+    },
+    async (req) => {
+      const p = parse(DocumentParams, req.params);
+      return svc.viewDocument(requireAuth(req), { role: 'rwa', neighbourhoodId: p.id }, p.documentId, req.ip);
+    },
+  );
+
+  app.post(
+    '/neighbourhoods/:id/verification-documents/:documentId/decide',
+    {
+      config: {
+        idempotent: true,
+        errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'INVALID_STATE_TRANSITION', 'UPSTREAM_UNAVAILABLE'],
+      },
+      schema: {
+        tags: ['RWA admin'],
+        summary: 'Approve a document, or ask for another',
+        description: `The decision on a resident's document.
+
+**When to call:** "Approve" or "Ask for another document" in the Proof panel.
+
+**Good to know**
+- \`approve\`: the resident is verified (verification method \`document\`).
+- \`reject\`: the resident stays pending and sees \`reason\`, so they can send another document, or pick vouch / RWA approval. 3 rejections in 30 days block documents for 30 days (BR-04).
+- To say the person does not live here at all, reject the resident with \`POST /v1/neighbourhoods/{id}/memberships/decide\` instead.
+- The file is deleted from storage after either decision.
+- \`INVALID_STATE_TRANSITION\`: someone already decided it, or the request is no longer pending.`,
+        params: DocumentParams,
+        body: DocumentDecideBody,
+        response: { 200: DocumentDecideResult },
+      },
+    },
+    async (req) => {
+      const p = parse(DocumentParams, req.params);
+      return svc.decideDocument(
+        requireAuth(req),
+        { role: 'rwa', neighbourhoodId: p.id },
+        p.documentId,
+        parse(DocumentDecideBody, req.body),
+        req.ip,
+      );
+    },
   );
 };
