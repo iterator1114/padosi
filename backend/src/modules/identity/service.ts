@@ -13,7 +13,13 @@ import type { MembershipClaim } from '@/platform/security/tokens.js';
 import { OTP_RULES, OtpStore, type OtpSession } from './otp-store.js';
 import { normalizeIndianPhone } from './phone.js';
 import * as repo from './repo.js';
-import type { OtpRequestInput, OtpVerifyInput, PatchMeInput, RefreshInput } from './schemas.js';
+import type {
+  OtpRequestInput,
+  OtpVerifyInput,
+  PatchMeInput,
+  PushTokenInput,
+  RefreshInput,
+} from './schemas.js';
 import { isStaff } from '@/platform/security/staff.js';
 
 const REFRESH_TTL_MS = 30 * 24 * 3600 * 1000; // 30 days, sliding (TR-AUTH-08)
@@ -305,6 +311,56 @@ export class IdentityService {
     if (!s || s.userId !== auth.userId || s.revokedAt) throw new AppError('NOT_FOUND');
     await repo.revokeSessions(this.c.db, [s.id]);
     await this.denylist([s.id]);
+  }
+
+  // ---------------------------------------------------------------- push tokens
+
+  /** Only the device that is calling can set its own token. */
+  async setPushToken(auth: AuthContext, deviceId: string, input: PushTokenInput): Promise<void> {
+    const s = await this.ownDevice(auth, deviceId);
+    await withTx(this.c.db, (tx) =>
+      repo.setPushToken(tx, s.id, {
+        enc: this.c.pii.encrypt(input.token),
+        hash: sha256(input.token),
+        provider: input.provider,
+      }),
+    );
+  }
+
+  async clearPushToken(auth: AuthContext, deviceId: string): Promise<void> {
+    const s = await this.ownDevice(auth, deviceId);
+    await repo.clearPushTokens(this.c.db, [s.id]);
+  }
+
+  /** For the notifications module: where to push for these users (decrypted, never logged). */
+  async pushTargets(userIds: string[], opts: { exceptSessionId?: string } = {}) {
+    if (userIds.length === 0) return [];
+    const rows = await repo.pushSessions(this.c.db, userIds);
+    const out: { sessionId: string; userId: string; token: string }[] = [];
+    for (const r of rows) {
+      if (!r.tokenEnc || r.sessionId === opts.exceptSessionId) continue;
+      out.push({ sessionId: r.sessionId, userId: r.userId, token: this.c.pii.decrypt(r.tokenEnc) });
+    }
+    return out;
+  }
+
+  /** The provider said these tokens are dead (app uninstalled). */
+  removePushTokens(sessionIds: string[]): Promise<void> {
+    return repo.clearPushTokens(this.c.db, sessionIds);
+  }
+
+  /** Language per active user. Users missing from the map should not be notified. */
+  async localesOf(userIds: string[]): Promise<Map<string, string>> {
+    if (userIds.length === 0) return new Map();
+    const rows = await repo.activeLocales(this.c.db, userIds);
+    return new Map(rows.map((r) => [r.id, r.locale]));
+  }
+
+  private async ownDevice(auth: AuthContext, deviceId: string) {
+    const s = await repo.getSession(this.c.db, auth.sessionId);
+    if (!s || s.revokedAt || s.userId !== auth.userId || s.deviceId !== deviceId)
+      throw new AppError('NOT_FOUND', 'device_id is not the device of this login.');
+    return s;
   }
 
   // ---------------------------------------------------------------- helpers

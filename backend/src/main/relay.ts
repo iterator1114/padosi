@@ -9,7 +9,13 @@ const c = await createContainer(env, 'outbox-relay');
 exitOnFatal(c.log);
 
 const ac = new AbortController();
-const running = runRelay(c.pool, c.queue, c.log, ac.signal);
+const running = runRelay(
+  c.pool,
+  c.queue,
+  c.log,
+  ac.signal,
+  env.RELAY_LISTEN_DATABASE_URL ?? env.DATABASE_URL,
+);
 
 onShutdown(async () => {
   ac.abort();

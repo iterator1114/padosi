@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LocalText } from '@/modules/colony/schemas.js';
+import { EXPO_TOKEN_RE } from '@/platform/providers/push.js';
 
 /** Request bodies, matching openapi.json (tag "Auth & session" and "Profile, consent, privacy"). */
 
@@ -73,6 +74,19 @@ export const PatchMeBody = z
     active_mode: z.enum(['resident', 'worker']).optional().describe('Mode the app should open in'),
   })
   .refine((b) => Object.values(b).some((v) => v !== undefined), 'at least one field is required');
+
+export const DeviceIdParams = z.object({
+  device_id: z.uuid().describe('The device_id this app sent at login'),
+});
+
+export const PushTokenBody = z.object({
+  token: z
+    .string()
+    .regex(EXPO_TOKEN_RE, 'must be an Expo push token')
+    .describe('From expo-notifications getExpoPushTokenAsync()')
+    .meta({ examples: ['ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]'] }),
+  provider: z.literal('expo').describe('Always expo for now'),
+});
 
 export const SessionIdParams = z.object({ id: z.uuid().describe('Session id from GET /v1/me/sessions') });
 
@@ -164,3 +178,4 @@ export type OtpRequestInput = z.infer<typeof OtpRequestBody>;
 export type OtpVerifyInput = z.infer<typeof OtpVerifyBody>;
 export type RefreshInput = z.infer<typeof RefreshBody>;
 export type PatchMeInput = z.infer<typeof PatchMeBody>;
+export type PushTokenInput = z.infer<typeof PushTokenBody>;

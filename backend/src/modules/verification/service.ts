@@ -236,7 +236,9 @@ export class VerificationService {
         if (answer === 'yes')
           await enqueue(tx, 'verification.vouched', target.id, {
             membership_id: target.id,
+            user_id: target.userId,
             vouch_count: count,
+            vouches_needed: RULES.vouchesNeeded,
           });
         return { vouch_count: count, status: 'pending' as const };
       }
@@ -580,6 +582,13 @@ export class VerificationService {
       method,
     });
     return files;
+  }
+
+  /** For notifications: who runs this colony's RWA dashboard. Empty when the RWA is not on Padosi. */
+  rwaAdminIds(neighbourhoodId: string): Promise<string[]> {
+    return withTenantTx(this.c.db, { userId: null, nbhdIds: [neighbourhoodId] }, (tx) =>
+      repo.rwaAdminUserIds(tx, neighbourhoodId),
+    );
   }
 
   /** For an RWA admin, only their colony. Ops gets staff access only after `enterReview` checks them. */

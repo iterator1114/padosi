@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { parse } from '@/platform/http/errors.js';
 import { requireAuth } from '@/platform/http/plugins/auth.js';
 import {
+  DeviceIdParams,
   LogoutBody,
   MeResult,
   OtpRequestBody,
@@ -9,6 +10,7 @@ import {
   OtpVerifyBody,
   OtpVerifyResult,
   PatchMeBody,
+  PushTokenBody,
   RefreshBody,
   SessionIdParams,
   SessionsResult,
@@ -161,6 +163,58 @@ export const identityModule: FastifyPluginAsync = async (app) => {
       },
     },
     async (req) => svc.patchMe(requireAuth(req), parse(PatchMeBody, req.body)),
+  );
+
+  app.put(
+    '/me/devices/:device_id/push-token',
+    {
+      config: { errors: ['NOT_FOUND'] },
+      schema: {
+        tags: ['Notifications'],
+        summary: 'Save this phone’s push token',
+        description: `Lets the server send push notifications to this phone.
+
+**When to call:** after login, and every time the app opens (the token can change). Get the token with \`getExpoPushTokenAsync()\` from expo-notifications, after the user allows notifications.
+
+**Good to know**
+- \`device_id\` must be the one this app sent at login, otherwise \`NOT_FOUND\`.
+- If the same phone was signed in to another account, that account stops getting pushes on it.
+- Logout stops pushes by itself; no need to call DELETE first.
+- Android: create two notification channels at app start: \`default\`, and \`sos\` with max importance (SOS and safety alerts use it).
+- Push data has \`notification_id\`, \`type\` and, when there is a screen to open, \`deeplink\`. The response has no body.`,
+        params: DeviceIdParams,
+        body: PushTokenBody,
+        response: { 204: { type: 'null', description: 'Saved' } },
+      },
+    },
+    async (req, reply) => {
+      await svc.setPushToken(
+        requireAuth(req),
+        parse(DeviceIdParams, req.params).device_id,
+        parse(PushTokenBody, req.body),
+      );
+      return reply.code(204).send();
+    },
+  );
+
+  app.delete(
+    '/me/devices/:device_id/push-token',
+    {
+      config: { errors: ['NOT_FOUND'] },
+      schema: {
+        tags: ['Notifications'],
+        summary: 'Stop push on this phone',
+        description: `Removes this phone's push token. The in-app inbox keeps working.
+
+**When to call:** the user turns notifications off in phone settings (the app sees permission denied). The response has no body.`,
+        params: DeviceIdParams,
+        response: { 204: { type: 'null', description: 'Removed' } },
+      },
+    },
+    async (req, reply) => {
+      await svc.clearPushToken(requireAuth(req), parse(DeviceIdParams, req.params).device_id);
+      return reply.code(204).send();
+    },
   );
 
   app.get(

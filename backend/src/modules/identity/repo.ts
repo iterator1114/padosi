@@ -1,6 +1,6 @@
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import type { DbOrTx } from '@/platform/db/client.js';
-import { memberships, sessions, units, users } from '@/platform/db/schema.js';
+import { memberships, sessions, units, users, type PushProviderName } from '@/platform/db/schema.js';
 
 /** Only this module touches these tables. Other modules call IdentityService or listen to identity.* events. */
 
@@ -98,4 +98,62 @@ export async function rotateRefresh(
     .where(and(eq(sessions.id, id), eq(sessions.refreshHash, oldHash), isNull(sessions.revokedAt)))
     .returning({ id: sessions.id });
   return rows.length === 1;
+}
+
+/** Saves the token on this session, and takes the same phone's token off every other session. */
+export async function setPushToken(
+  db: DbOrTx,
+  sessionId: string,
+  token: { enc: Buffer; hash: Buffer; provider: PushProviderName },
+): Promise<void> {
+  await db
+    .update(sessions)
+    .set({ pushTokenEnc: null, pushTokenHash: null, pushProvider: null })
+    .where(and(eq(sessions.pushTokenHash, token.hash), ne(sessions.id, sessionId)));
+  await db
+    .update(sessions)
+    .set({ pushTokenEnc: token.enc, pushTokenHash: token.hash, pushProvider: token.provider })
+    .where(eq(sessions.id, sessionId));
+}
+
+export async function clearPushTokens(db: DbOrTx, sessionIds: string[]): Promise<void> {
+  if (sessionIds.length === 0) return;
+  await db
+    .update(sessions)
+    .set({ pushTokenEnc: null, pushTokenHash: null, pushProvider: null })
+    .where(inArray(sessions.id, sessionIds));
+}
+
+/** Signed-in devices of these users that have a push token. */
+export function pushSessions(db: DbOrTx, userIds: string[]) {
+  return db
+    .select({
+      sessionId: sessions.id,
+      userId: sessions.userId,
+      tokenEnc: sessions.pushTokenEnc,
+      provider: sessions.pushProvider,
+    })
+    .from(sessions)
+    .where(
+      and(
+        inArray(sessions.userId, userIds),
+        isNull(sessions.revokedAt),
+        sql`${sessions.expiresAt} > now()`,
+        isNotNull(sessions.pushTokenEnc),
+      ),
+    );
+}
+
+/** Language of each active user, for the notification text. Deleted and banned users are left out. */
+export function activeLocales(db: DbOrTx, userIds: string[]) {
+  return db
+    .select({ id: users.id, locale: users.locale })
+    .from(users)
+    .where(
+      and(
+        inArray(users.id, userIds),
+        isNull(users.deletedAt),
+        inArray(users.status, ['active', 'restricted']),
+      ),
+    );
 }
