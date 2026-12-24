@@ -75,6 +75,7 @@ describe('templates', () => {
         title: 'Water tank cleaning',
         post_id: 'p1',
         name: 'Amit',
+        kind: 'water',
       };
       const en = render(type, 'en-IN', p);
       const hi = render(type, 'hi-IN', p);
