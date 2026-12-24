@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AppState, TextInput, ActivityIndicator, View } from 'react-native'
+import { TextInput, View } from 'react-native'
 import { Briefcase, House, Phone, ShieldCheck, Smartphone, Building2, MapPin } from 'lucide-react-native'
 import {
   Page,
@@ -23,41 +23,9 @@ import {
   Tile,
 } from '../ui'
 import { ApiError, indianPhone, type Session, type Place, type Block } from '../api/client'
-import { useLive, local, explain, currentHome, homeLabel } from '../api/session'
-
-function useList<T>(load: () => Promise<{ items: T[] }>, key: string, delay = 0) {
-  const [state, set] = useState<{ key: string; items?: T[]; error?: string }>({ key: '' })
-  const [attempt, retry] = useState(0)
-  useEffect(() => {
-    if (!key) return
-    let active = true
-    set({ key })
-    const timer = setTimeout(() => {
-      load()
-        .then(({ items }) => {
-          if (active) set({ key, items })
-        })
-        .catch((e) => {
-          if (active) set({ key, error: explain(e) })
-        })
-    }, delay)
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
-  }, [key, attempt])
-  const { items, error } = state.key === key ? state : {}
-  const status =
-    !key || items ? null : error ? (
-      <Card>
-        <Txt color={c.red}>{error}</Txt>
-        <Link label="Retry|फिर प्रयास करें" on={() => retry((x) => x + 1)} />
-      </Card>
-    ) : (
-      <ActivityIndicator color={c.brand} />
-    )
-  return { items, status, reload: () => retry((x) => x + 1) }
-}
+import { useLive, local, currentHome } from '../api/session'
+import { useList } from './useList'
+import { VerificationScreen, Inbox } from './Verification'
 export function SignIn() {
   const { id, go, t, hi } = useApp()
   const { api, otp, challenge, run, report, login, resume } = useLive()
@@ -346,7 +314,7 @@ export function Address({ place }: { place: Place }) {
         sent(true)
       }
       apply(await api.me())
-      reset('10')
+      reset('07')
     })
   return (
     <Page
@@ -382,91 +350,6 @@ export function Address({ place }: { place: Place }) {
           />
         </>
       )}
-    </Page>
-  )
-}
-
-export function MembershipStatus() {
-  const { hi } = useApp()
-  const { me, api, apply, run, reset, report } = useLive()
-  const home = currentHome(me)
-  const [confirm, ask] = useState(false)
-  // Keep the status fresh while this page is visible, including a return
-  // from the background. Ignore late reads after leaving or cancelling.
-  useEffect(() => {
-    if (!home) return
-    let active = true
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const reload = () => {
-      clearTimeout(timer)
-      timer = setTimeout(async () => {
-        try {
-          const value = await api.me()
-          if (active) apply(value)
-        } catch (e) {
-          if (active) report(explain(e))
-        }
-      }, 300)
-    }
-    let close = api.watch(reload)
-    const subscription = AppState.addEventListener('change', (next) => {
-      close()
-      if (next === 'active') {
-        close = api.watch(reload)
-        reload()
-      }
-    })
-    return () => {
-      active = false
-      clearTimeout(timer)
-      subscription.remove()
-      close()
-    }
-  }, [api, home?.id])
-  const refresh = async () => {
-    apply(await api.me())
-    ask(false)
-  }
-  return (
-    <Page title="My home|मेरा घर" footer={<Btn label="Go to home|होम पर जाएँ" on="14" />}>
-      <Tile icon={House} size={62} />
-      <H>{homeLabel(me!, hi)}</H>
-      {home ? (
-        <Card>
-          <H>
-            {home.status === 'verified'
-              ? 'Verified resident|सत्यापित निवासी'
-              : 'Verification in progress|सत्यापन जारी है'}
-          </H>
-          {home.status === 'pending' && (
-            <Sub>Waiting for approval from your colony.|कॉलोनी की मंज़ूरी का इंतज़ार है।</Sub>
-          )}
-        </Card>
-      ) : (
-        <Btn label="Find your colony|कॉलोनी खोजें" on="04" />
-      )}
-      <Link label="Refresh status|स्थिति जाँचें" on={() => run(refresh)} />
-      <Btn kind="outline" on="12" label="Edit profile|प्रोफ़ाइल बदलें" />
-      {home?.status === 'pending' &&
-        (confirm ? (
-          <Card>
-            <H>Cancel this request?|यह अनुरोध रद्द करें?</H>
-            <Btn
-              kind="danger"
-              label="Yes, cancel request|हाँ, रद्द करें"
-              on={() =>
-                run(async () => {
-                  await api.cancel(home.id)
-                  apply({ ...me!, memberships: me!.memberships.filter((m) => m.id !== home.id) })
-                  reset('04')
-                })
-              }
-            />
-            <Link label="Keep request|अनुरोध रखें" on={() => ask(false)} />
-          </Card>
-        ) : (
-          <Link label="Cancel join request|जुड़ने का अनुरोध रद्द करें" on={() => ask(true)} />
-        ))}
     </Page>
   )
 }
@@ -572,13 +455,18 @@ export function ConnectedScreen() {
   if (!me.roles.length) return <RoleChoice />
   switch (id) {
     case '04':
-      return currentHome(me) ? <MembershipStatus /> : <FindColony />
+      return currentHome(me) ? <VerificationScreen /> : <FindColony />
     case '05':
       return <Founding />
     case '06':
       return place ? <Address place={place} /> : <FindColony />
+    case '21':
+      return <Inbox />
+    case '07':
+    case '08':
+    case '09':
     case '10':
-      return <MembershipStatus />
+      return <VerificationScreen />
     case '12':
     case 'W04':
       return <EditProfile />

@@ -1,7 +1,8 @@
 import { useConnection, SessionContext, useSession, configured } from './src/api/session'
+import { vouchId } from './src/api/client'
 import { ConnectedScreen } from './src/screens/Connected'
 import React, { useState, useEffect, useRef } from 'react'
-import { ActivityIndicator, BackHandler, View, Animated, Keyboard, ScrollView } from 'react-native'
+import { ActivityIndicator, Linking, BackHandler, View, Animated, Keyboard, ScrollView } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { useFonts } from 'expo-font'
@@ -74,7 +75,9 @@ function Screen() {
   if (
     live &&
     !id.startsWith('01') &&
-    (!live.me || !live.me.roles.length || ['04', '05', '06', '10', '12', 'W04', 'devices'].includes(id))
+    (!live.me ||
+      !live.me.roles.length ||
+      ['04', '05', '06', '07', '08', '09', '10', '21', '12', 'W04', 'devices'].includes(id))
   )
     return <ConnectedScreen />
   if (id === 'index') return <Index />
@@ -143,8 +146,32 @@ export default function App() {
     show('')
     set([next])
   }
-  const connection = useConnection(reset, lang)
+  const connection = useConnection(reset, lang, id)
   const { live } = connection
+  const [link, setLink] = useState<string>()
+  useEffect(() => {
+    if (!configured) return
+    let mounted = true
+    const handle = (url: string | null | undefined) => {
+      const target = url && vouchId(url)
+      if (mounted && target) setLink(target)
+    }
+    void Linking.getInitialURL()
+      .then(handle)
+      .catch(() => {})
+    const sub = Linking.addEventListener('url', (e) => handle(e.url))
+    return () => {
+      mounted = false
+      sub.remove()
+    }
+  }, [])
+  useEffect(() => {
+    if (!link || !live?.me?.roles.includes('resident') || live.me.active_mode === 'worker' || connection.busy)
+      return
+    live.openCard(link)
+    reset('21')
+    setLink(undefined)
+  }, [link, live?.me, connection.busy])
   const changeLanguage = (hi: boolean) => {
     if (!live?.me) {
       lang(hi)
@@ -255,6 +282,13 @@ export default function App() {
                 ]}
               >
                 <ActivityIndicator size="large" color={c.brand} />
+                {connection.progress != null && (
+                  <Txt bold>
+                    {connection.progress === 100
+                      ? 'Submitting document…|दस्तावेज़ भेज रहे हैं…'
+                      : `Uploading ${connection.progress}%|अपलोड ${connection.progress}%`}
+                  </Txt>
+                )}
               </View>
             )}
           </SessionContext.Provider>

@@ -20,7 +20,8 @@ export type Membership = {
   block: LocalText | null
   unit_label: string | null
   role: Occupancy
-  status: 'pending' | 'verified' | 'ended' | 'rejected'
+  admin_roles: string[]
+  status: 'pending' | 'verified' | 'ended' | 'rejected' | 'expired'
   requested_at: string
 }
 export type Profile = {
@@ -28,10 +29,57 @@ export type Profile = {
   name: string | null
   about: string | null
   locale: string
+  is_staff: boolean
   roles: Role[]
   active_mode: Role | null
   memberships: Membership[]
 }
+export type Method = 'vouch' | 'rwa_approval' | 'document'
+export type DocType = 'electricity_bill' | 'rent_agreement' | 'id_with_address'
+export type Proof = { type: 'image/jpeg' | 'image/png' | 'application/pdf'; bytes: ArrayBuffer }
+export type Verification = {
+  membership_id: string
+  status: Exclude<Membership['status'], 'ended'>
+  method: Method | 'founding' | null
+  reason: string | null
+  expires_at: string | null
+  methods_available: Method[]
+  document_blocked_until: string | null
+  document: {
+    doc_type: DocType
+    status: 'submitted' | 'approved' | 'rejected' | 'closed'
+    reason: string | null
+    submitted_at: string
+  } | null
+  vouches: {
+    needed: number
+    confirmed: number
+    items: { id: string; name: string | null; status: 'sent' | 'vouched' | 'declined' | 'expired' }[]
+  }
+}
+export type Neighbour = { id: string; name: string | null; block: LocalText | null }
+type Person = Omit<Neighbour, 'id'> & { membership_id: string; unit_label: string | null; role: Occupancy }
+export type Incoming = Person & { asked_at: string }
+export type VouchCard = Person & {
+  status: Membership['status']
+  vouch_count: number
+  my_answer: Verification['vouches']['items'][number]['status'] | null
+  can_vouch: boolean
+  why_not: 'not_pending' | 'own_request' | 'too_new' | 'same_home' | 'monthly_limit' | null
+}
+type UploadLink = {
+  upload_id: string
+  upload_url: string
+  method: 'PUT'
+  headers: { 'Content-Type': string }
+  expires_at: string
+}
+export type PutProof = (url: string, proof: Proof) => Promise<number>
+export const maxProofSize = 5 * 1024 * 1024
+export function vouchId(link: string) {
+  return /^padosi:\/\/vouch\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.exec(link.trim())?.[1]
+}
+
 export type Changes = {
   name?: string
   about?: string
@@ -205,6 +253,50 @@ export function createApi({ base, device, uuid, save, expired, fetcher = fetch }
     }
     throw new ApiError('TOKEN_INVALID')
   }
+  // Upload directly to the signed destination. Never forward session headers to storage.
+  async function submitProof(id: string, doc_type: DocType, proof: Proof, put: PutProof) {
+    const size = proof.bytes.byteLength
+    if (!size || size > maxProofSize || !['application/pdf', 'image/jpeg', 'image/png'].includes(proof.type))
+      throw new ApiError('BAD_PROOF')
+    const epoch = generation
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const link = await auth<UploadLink>('/uploads', 'POST', {
+        purpose: 'verification_document',
+        content_type: proof.type,
+        size,
+      })
+      if (
+        !/^https:\/\//i.test(link.upload_url) ||
+        link.method !== 'PUT' ||
+        link.headers['Content-Type'] !== proof.type
+      )
+        throw new ApiError('UPLOAD_FAILED')
+      if (!(Date.parse(link.expires_at) > Date.now())) continue
+      let status: number
+      try {
+        status = await put(link.upload_url, proof)
+      } catch {
+        if (epoch !== generation) throw new ApiError('TOKEN_INVALID')
+        try {
+          status = await put(link.upload_url, proof)
+        } catch {
+          throw new ApiError('NETWORK')
+        }
+      }
+      if (epoch !== generation) throw new ApiError('TOKEN_INVALID')
+      if (status === 403) continue
+      if (!(status >= 200 && status < 300)) throw new ApiError('UPLOAD_FAILED')
+      return choose(id, { method: 'document', doc_type, upload_id: link.upload_id })
+    }
+    throw new ApiError('UPLOAD_FAILED')
+  }
+  function choose(
+    id: string,
+    body: { method: 'vouch' | 'rwa_approval' } | { method: 'document'; doc_type: DocType; upload_id: string },
+  ) {
+    return auth<Verification>('/me/memberships/' + encodeURIComponent(id) + '/verification', 'POST', body)
+  }
+  const vouchPath = (id: string) => '/memberships/' + encodeURIComponent(id) + '/vouch'
   // The server publishes to user / neighbourhood channels. Events only invalidate
   // cached data. Read the authoritative membership from /me instead of trusting a payload.
   function watch(onChange: () => void) {
@@ -267,6 +359,20 @@ export function createApi({ base, device, uuid, save, expired, fetcher = fetch }
   }
   return {
     watch,
+    refresh,
+    verification: () => auth<Verification>('/me/verification'),
+    choose,
+    submitProof,
+    neighbours: (q = '') =>
+      auth<{ items: Neighbour[] }>(
+        '/me/verification/neighbours' + (q.trim() ? '?q=' + encodeURIComponent(q.trim()) : ''),
+      ),
+    requestVouches: (membership_ids: string[]) =>
+      auth<Verification>('/me/vouch-requests', 'POST', { membership_ids }),
+    incoming: () => auth<{ items: Incoming[] }>('/me/vouch-requests'),
+    vouchCard: (id: string) => auth<VouchCard>(vouchPath(id)),
+    answer: (id: string, answer: 'yes' | 'no') =>
+      auth<{ vouch_count: number; status: 'pending' | 'verified' }>(vouchPath(id), 'POST', { answer }),
     async restore(session: Saved) {
       saved = session
       await refresh()
