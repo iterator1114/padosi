@@ -43,6 +43,7 @@ Local login: `POST /v1/auth/otp/request` bhejo. `SMS_PROVIDER=console` ho to OTP
 | Command                                                 | Kaam                                                                                                      |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                                           | API, file badalne pe restart                                                                              |
+| `npm run dev:all`                                       | API + relay + worker + jobs ek hi process me (sirf local/dev)                                             |
 | `npm test`                                              | Unit tests (DB nahi chahiye)                                                                              |
 | `npm run test:integration`                              | Asli Postgres + Redis pe login flow (`npm run seed` pehle; `.env` wale database me nakli user banata hai) |
 | `npm run typecheck` · `npm run lint` · `npm run format` | Code quality                                                                                              |
@@ -118,10 +119,12 @@ backend/
 | Root Directory    | `backend`                               |
 | Runtime           | Node                                    |
 | Build Command     | `npm ci --include=dev && npm run build` |
-| Start Command     | `node dist/main/api.js`                 |
+| Start Command     | `node dist/main/all-in-one.js`          |
 | Health Check Path | `/health/live`                          |
 
-Environment me `.env` ki values daalo, `APP_ENV=dev` aur `NODE_ENV=production` ke saath. `PORT` mat daalo, Render khud deta hai.
+Environment me `.env` ki values daalo, `APP_ENV=dev` aur `NODE_ENV=production` ke saath. `PORT` aur `SQS_ENDPOINT` mat daalo.
+
+**Dev me ek hi free service:** `all-in-one` API ke saath outbox relay, dono queue workers aur jobs (push receipts har 15 min, cleanups har ghante) bhi chalata hai. Free service 15 min bina request ke so jaati hai; events outbox aur SQS me surakshit rehte hain aur agli request pe service jaagte hi chale jaate hain (30–60 s). Staging/prod me ye command chalti hi nahi: wahan `api.js`, `relay.js`, `worker.js`, `alerts-worker.js` alag services hain aur jobs scheduler se.
 
 ## Scale ke niyam (inhe mat todo)
 
