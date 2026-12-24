@@ -7,6 +7,8 @@ import { Login } from './pages/Login'
 import { Members } from './pages/Members'
 import { NoticeCompose } from './pages/NoticeCompose'
 import { Notices } from './pages/Notices'
+import { Settings } from './pages/Settings'
+import { Status } from './pages/Status'
 import { NotStaff, OpsApp } from './ops/OpsApp'
 import { NotAdmin } from './pages/NotAdmin'
 import { navigate, useLocation } from './router'
@@ -74,6 +76,8 @@ function Page({ path }: { path: string }) {
   if (path === '/approvals') return <Approvals />
   if (path === '/members') return <Members />
   if (path === '/notices') return <Notices />
+  if (path === '/status') return <Status />
+  if (path === '/settings') return <Settings />
   if (path === '/notices/new') return <NoticeCompose key="new" />
   const draft = /^\/notices\/([0-9a-f-]{36})\/edit$/.exec(path)
   if (draft) return <NoticeCompose key={draft[1]} draftId={draft[1]} />

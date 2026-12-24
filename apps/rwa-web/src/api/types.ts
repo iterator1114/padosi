@@ -221,3 +221,60 @@ export type UploadLink = {
   headers: { 'Content-Type': string }
   expires_at: string
 }
+
+// ---------------------------------------------------------------- Colony Status (RWA-08)
+
+export type StatusKind = 'power' | 'water' | 'gas' | 'internet' | 'lift' | 'other'
+export type StatusState = 'ok' | 'issue' | 'restored'
+
+/** GET /v1/neighbourhoods/{id}/status, `current[]`: latest report per kind from the last 6 hours. */
+export type StatusItem = {
+  id: string
+  kind: StatusKind
+  state: StatusState
+  eta: string | null
+  note: string | null
+  confirm_count: number
+  confirmed: boolean
+  i_confirmed: boolean
+  can_confirm: boolean
+  by_rwa: boolean
+  updated_at: string
+  expires_at: string
+}
+
+export type Day = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
+export type Timing = { id: string; label: string; time: string; days: Day[]; remind: boolean }
+
+export type ColonyStatus = {
+  current: StatusItem[]
+  history: { kind: StatusKind; state: StatusState; by_rwa: boolean; at: string }[]
+  timings: Timing[]
+  following: StatusKind[]
+}
+
+export type StatusSaved = { id: string; merged: boolean; state: StatusState }
+
+/** GET / PUT /v1/neighbourhoods/{id}/timings */
+export type Timings = { data: Timing[]; updated_at: string | null; can_edit: boolean }
+
+// ---------------------------------------------------------------- Essentials (RWA-14)
+
+export type EssentialCategory =
+  'emergency' | 'police' | 'medical' | 'helpline' | 'utility' | 'rwa' | 'security' | 'other'
+
+export type Essential = {
+  id: string
+  category: EssentialCategory
+  name: string
+  phone: string
+  is_default: boolean
+}
+
+/** GET / PUT /v1/neighbourhoods/{id}/essentials?lang= */
+export type Essentials = {
+  data: Essential[]
+  edited: boolean
+  updated_at: string | null
+  can_edit: boolean
+}

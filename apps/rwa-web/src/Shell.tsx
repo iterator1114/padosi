@@ -28,11 +28,11 @@ const NAV: NavItem[] = [
   { path: '/approvals', label: 'nav_approvals', icon: checkIcon },
   { path: '/members', label: 'nav_members', icon: usersIcon },
   { path: '/notices', label: 'nav_notices', icon: noticeIcon },
-  { path: '/soon/status', label: 'nav_status', icon: zapIcon },
+  { path: '/status', label: 'nav_status', icon: zapIcon },
   { path: '/soon/billing', label: 'nav_billing', icon: billsIcon },
   { path: '/soon/complaints', label: 'nav_complaints', icon: toolIcon },
   { path: '/soon/alerts', label: 'nav_alerts', icon: shieldIcon },
-  { path: '/soon/settings', label: 'nav_settings', icon: userIcon },
+  { path: '/settings', label: 'nav_settings', icon: userIcon },
 ]
 
 /**
