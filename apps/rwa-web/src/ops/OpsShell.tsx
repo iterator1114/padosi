@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Bell } from '../Bell'
 import { API_BASE } from '../api/client'
-import bellIcon from '../assets/icons/bell-topbar.svg'
 import billsIcon from '../assets/icons/bills.svg'
 import checkIcon from '../assets/icons/check-circle-white.svg'
 import homeIcon from '../assets/icons/home.svg'
@@ -176,9 +176,7 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
           </button>
         ))}
       </div>
-      <span className="max-sm:hidden">
-        <Icon src={bellIcon} />
-      </span>
+      <Bell routeFor={() => null} />
       <div className="relative">
         <button
           onClick={() => setMenu((m) => !m)}
