@@ -139,6 +139,14 @@ describe('notifications (integration)', () => {
     assert.equal(body.data[0].type, 'account.new_login');
     assert.equal(body.data[0].read, false);
     assert.equal(body.unread_count, 1);
+    assert.equal(body.data[0].title, 'आपके खाते में नया लॉगिन'); // the account language (Hindi)
+
+    // The screen's language wins when it is sent, like the RWA portal set to English.
+    const en = (await call(a.token, 'GET', '/v1/me/notifications?lang=en')).json();
+    assert.equal(en.data[0].id, body.data[0].id);
+    assert.match(en.data[0].title, /^[\x20-\x7E]+$/, 'English title');
+    assert.notEqual(en.data[0].title, body.data[0].title);
+    assert.equal((await call(a.token, 'GET', '/v1/me/notifications?lang=xx')).statusCode, 400);
 
     const read = await call(a.token, 'POST', '/v1/me/notifications/read', { ids: [body.data[0].id] });
     assert.equal(read.statusCode, 200, read.body);

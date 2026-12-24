@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import type { MemberRow } from '../api/types'
 import { DecideMessage, RejectDialog, useDecide } from '../decide'
-import { initials, requestedAgo, roleLabel, useI18n } from '../i18n'
+import { fill, initials, requestedAgo, roleLabel, useI18n } from '../i18n'
 import { docLabel, methodKey } from '../proof'
 import { navigate } from '../router'
 import { useColony, useSession } from '../session'
 import { Avatar, Button, Card, Chip, ErrorText, Spinner } from '../ui'
 
-/** RWA-03 Dashboard. Cards for modules that do not exist yet (notices, bills, complaints) stay hidden. */
+/** RWA-03 Dashboard. Cards for modules that do not exist yet (bills, complaints) stay hidden. */
 export function Dashboard() {
   const { t, lang, locale, err } = useI18n()
   const { state } = useSession()
@@ -70,6 +70,44 @@ export function Dashboard() {
           <p className="text-caption text-ink-2">
             {colony.people} {t('people')} · {colony.owners} {t('owners')} · {colony.tenants} {t('tenants')}
           </p>
+        </Card>
+        <Card className="shadow-card flex flex-col gap-2">
+          <p className="text-label text-ink-2">{t('last_notice')}</p>
+          {dash.last_notice ? (
+            <>
+              <p className="text-body-strong line-clamp-2">{dash.last_notice.title}</p>
+              <div className="bg-muted h-2 overflow-hidden rounded-full">
+                <div
+                  className={`h-full rounded-full ${dash.last_notice.read_percent >= 80 ? 'bg-success' : 'bg-accent'}`}
+                  style={{ width: `${dash.last_notice.read_percent}%` }}
+                />
+              </div>
+              <p className="text-caption text-ink-2">
+                {fill(t('last_notice_read'), {
+                  x: dash.last_notice.read_percent,
+                  read: dash.last_notice.read,
+                  total: dash.last_notice.recipients,
+                })}{' '}
+                ·{' '}
+                <button
+                  onClick={() => navigate(`/notices?id=${dash.last_notice!.id}`)}
+                  className="text-label text-brand-ink cursor-pointer"
+                >
+                  {t('see_who_read')}
+                </button>
+              </p>
+            </>
+          ) : (
+            <p className="text-caption text-ink-2">
+              {t('no_notice_yet')}{' '}
+              <button
+                onClick={() => navigate('/notices/new')}
+                className="text-label text-brand-ink cursor-pointer"
+              >
+                {t('write_notice')}
+              </button>
+            </p>
+          )}
         </Card>
       </div>
 

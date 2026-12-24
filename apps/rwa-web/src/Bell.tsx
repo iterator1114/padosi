@@ -35,7 +35,8 @@ export function Bell({ routeFor }: Props) {
   /** First page, newest first. Also gives the badge count. */
   const load = useCallback(async () => {
     try {
-      const inbox = await api<Inbox>('GET', '/me/notifications')
+      // In the portal's language, whatever the account language is.
+      const inbox = await api<Inbox>('GET', `/me/notifications?lang=${lang}`)
       setItems(inbox.data)
       setUnread(inbox.unread_count)
       setCursor(inbox.next_cursor)
@@ -45,7 +46,12 @@ export function Bell({ routeFor }: Props) {
     } finally {
       setLoaded(true)
     }
-  }, [])
+  }, [lang])
+  // The socket stays open when the language changes; it calls the newest load through this.
+  const loadRef = useRef(load)
+  useEffect(() => {
+    loadRef.current = load
+  }, [load])
 
   // Badge on start, and again when the tab comes back into view (a socket may have dropped meanwhile).
   useEffect(() => {
@@ -92,12 +98,14 @@ export function Bell({ routeFor }: Props) {
         }
         if (msg.event === 'ready') {
           // Back after a drop: fetch what came in while offline.
-          if (tries > 0) void load()
+          if (tries > 0) void loadRef.current()
           tries = 0
         } else if (msg.event === 'notification.created') {
+          // The socket sends the account's language: show it now, then fetch it in the portal's language.
           const n = msg.data as NotificationItem
           setItems((list) => (list.some((x) => x.id === n.id) ? list : [n, ...list]))
           if (!n.read) setUnread((u) => u + 1)
+          void loadRef.current()
         }
       }
       ws.onclose = (e) => retry(e.code)
@@ -109,7 +117,7 @@ export function Bell({ routeFor }: Props) {
       clearTimeout(timer)
       ws?.close()
     }
-  }, [load])
+  }, [])
 
   // Close on a click outside or Escape.
   useEffect(() => {
@@ -163,7 +171,7 @@ export function Bell({ routeFor }: Props) {
     if (!cursor) return
     setBusy(true)
     try {
-      const page = await api<Inbox>('GET', `/me/notifications?cursor=${cursor}`)
+      const page = await api<Inbox>('GET', `/me/notifications?cursor=${cursor}&lang=${lang}`)
       setItems((list) => [...list, ...page.data.filter((n) => !list.some((x) => x.id === n.id))])
       setCursor(page.next_cursor)
     } catch (e) {

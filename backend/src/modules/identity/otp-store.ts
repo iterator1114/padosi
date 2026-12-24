@@ -8,7 +8,7 @@ export const OTP_RULES = {
   resendAfterS: 30,
   maxAttempts: 5,
   perPhone15m: 3,
-  perPhoneDay: 10,
+  perPhoneDay: 100,
   perIpHour: 10,
 } as const;
 

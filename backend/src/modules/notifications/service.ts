@@ -9,7 +9,7 @@ import * as repo from './repo.js';
 import { DEFAULT_QUIET, INBOX_PAGE, pushDecision, QUIET_OFF, switchOn, type Prefs } from './rules.js';
 import type { PrefsInput, ReadInput } from './schemas.js';
 import type { CATEGORIES } from './templates.js';
-import { LOCKED_SWITCHES, render, USER_SWITCHES, type NotificationType } from './templates.js';
+import { LOCKED_SWITCHES, render, TEMPLATES, USER_SWITCHES, type NotificationType } from './templates.js';
 
 export interface NotifyInput {
   type: NotificationType;
@@ -226,12 +226,12 @@ export class NotificationService {
 
   // ---------------------------------------------------------------- inbox (API)
 
-  async inbox(auth: AuthContext, cursor: string | undefined) {
+  async inbox(auth: AuthContext, cursor: string | undefined, lang?: 'en' | 'hi') {
     return withTenantTx(this.c.db, own(auth), async (tx) => {
       const rows = await repo.page(tx, auth.userId, cursor, INBOX_PAGE + 1);
       const items = rows.slice(0, INBOX_PAGE);
       return {
-        data: items.map(inboxItem),
+        data: items.map((n) => inboxItem(n, lang)),
         unread_count: await repo.unreadCount(tx, auth.userId),
         next_cursor: rows.length > INBOX_PAGE ? items[items.length - 1]!.id : null,
       };
@@ -272,22 +272,28 @@ const own = (auth: AuthContext) => ({ userId: auth.userId, nbhdIds: auth.nbhdIds
 
 const hhmm = (t: string | undefined) => t?.slice(0, 5);
 
-function inboxItem(n: {
-  id: string;
-  type: string;
-  category: string;
-  title: string;
-  body: string | null;
-  deeplink: string | null;
-  readAt: Date | null;
-  createdAt: Date;
-}) {
+function inboxItem(
+  n: {
+    id: string;
+    type: string;
+    category: string;
+    title: string;
+    body: string | null;
+    deeplink: string | null;
+    data?: Record<string, string>;
+    readAt: Date | null;
+    createdAt: Date;
+  },
+  lang?: 'en' | 'hi',
+) {
+  // The template's params are kept in `data`, so the text can be made again in the screen's language.
+  const text = lang && n.type in TEMPLATES ? render(n.type as NotificationType, lang, n.data ?? {}) : null;
   return {
     id: n.id,
     type: n.type,
     category: n.category,
-    title: n.title,
-    body: n.body,
+    title: text?.title ?? n.title,
+    body: text?.body ?? n.body,
     deeplink: n.deeplink,
     read: n.readAt !== null,
     created_at: n.createdAt.toISOString(),

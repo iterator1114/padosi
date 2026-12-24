@@ -69,8 +69,9 @@ export type Dashboard = {
   }
   me: { admin_roles: string[] }
   approvals: { pending: number; waiting_over_2_days: number; items: MemberRow[] }
+  /** The newest sent notice (Last notice card). null = none sent yet. */
+  last_notice: LastNotice | null
   // null until those backend modules exist; the cards stay hidden.
-  last_notice: null
   collections: null
   complaints: null
   colony_status: null
@@ -130,3 +131,93 @@ export type NotificationItem = {
 }
 
 export type Inbox = { data: NotificationItem[]; unread_count: number; next_cursor: string | null }
+
+// ---------------------------------------------------------------- notices (Figma RWA-06, RWA-07)
+
+export type NoticePriority = 'normal' | 'important' | 'urgent'
+export type NoticeCategory = 'general' | 'event' | 'maintenance'
+export type NoticeScope = 'all' | 'blocks' | 'owners' | 'tenants'
+
+export type LastNotice = {
+  id: string
+  title: string
+  priority: NoticePriority
+  published_at: string
+  recipients: number
+  read: number
+  read_percent: number
+}
+
+/** A row of GET /v1/neighbourhoods/{id}/admin/notices: drafts and sent notices. */
+export type AdminNotice = {
+  id: string
+  title: string
+  priority: NoticePriority
+  category: NoticeCategory
+  pinned: boolean
+  status: 'draft' | 'published'
+  /** Past "Show until", or taken down. */
+  expired: boolean
+  published_at: string | null
+  expires_at: string | null
+  updated_at: string
+  recipients: number
+  read: number
+  read_percent: number
+}
+
+export type AdminNotices = { data: AdminNotice[]; next_cursor: string | null }
+
+/** GET /v1/notices/{id}. Attachment urls work for 5 minutes. */
+export type NoticeView = {
+  id: string
+  neighbourhood_id: string
+  title: string
+  body: string
+  priority: NoticePriority
+  category: NoticeCategory
+  pinned: boolean
+  status: 'draft' | 'published'
+  audience: { scope: NoticeScope; block_ids: string[] }
+  author: { colony: LocalText; role: string }
+  attachments: {
+    name: string
+    content_type: string
+    size_bytes: number
+    url: string | null
+    expires_at: string | null
+  }[]
+  published_at: string | null
+  expires_at: string | null
+  expired: boolean
+  read: boolean
+  recipients: number
+  read_percent: number
+}
+
+/** GET /v1/notices/{id}/reads. Counts are homes (families), not people. */
+export type NoticeReads = {
+  total: number
+  read: number
+  read_percent: number
+  by_block: {
+    block_id: string | null
+    block: LocalText | null
+    total: number
+    read: number
+    read_percent: number
+  }[]
+  unread_count: number
+  unread: { unit_id: string; unit_label: string; block: LocalText | null; name: string | null }[]
+}
+
+export type NoticeSaved = { id: string; status: 'draft' | 'published'; recipients: number }
+
+/** POST /v1/uploads: PUT the file to upload_url with exactly these headers. */
+export type UploadLink = {
+  upload_id: string
+  upload_url: string
+  method: 'PUT'
+  headers: { 'Content-Type': string }
+  expires_at: string
+}

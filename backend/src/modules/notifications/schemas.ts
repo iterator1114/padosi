@@ -8,6 +8,12 @@ const Time = z
 
 export const InboxQuery = z.object({
   cursor: z.uuid().optional().describe('next_cursor from the previous page'),
+  lang: z
+    .enum(['en', 'hi'])
+    .optional()
+    .describe(
+      'Show title and body in this language (the screen’s language). Leave out for the account language',
+    ),
 });
 
 export const ReadBody = z
