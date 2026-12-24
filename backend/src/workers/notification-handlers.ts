@@ -159,6 +159,25 @@ export const notificationHandlers: HandlerMap = {
     });
   },
 
+  // A new RWA admin claim waits in the Padosi team console (CON-05). No push to the team yet.
+  'rwa.claim_created': async (event, { log }) => {
+    log.info(
+      { claim_id: (event.payload as { claim_id: string }).claim_id },
+      'rwa admin claim waiting for review',
+    );
+  },
+
+  // BR-05: the Padosi team decided an RWA admin claim. The claimant's open apps reload their homes.
+  'rwa.claim_decided': async (event, ctx) => {
+    const p = event.payload as { user_id: string; status: 'approved' | 'rejected'; claim_id: string };
+    await send(ctx, {
+      type: p.status === 'approved' ? 'rwa.claim_approved' : 'rwa.claim_rejected',
+      userIds: [p.user_id],
+      eventId: event.event_id,
+      params: { claim_id: p.claim_id },
+    });
+  },
+
   'verification.vouch_requested': async (event, ctx) => {
     const p = event.payload as { membership_id: string; voucher_user_id: string };
     await send(ctx, {

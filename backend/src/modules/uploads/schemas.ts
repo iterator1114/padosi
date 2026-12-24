@@ -26,6 +26,12 @@ export const UPLOAD_RULES = {
     maxBytes: 2 * 1024 * 1024,
     types: { 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/mpeg': 'mp3' },
   },
+  rwa_claim_proof: {
+    bucket: 'documents',
+    folder: 'claims',
+    maxBytes: 5 * 1024 * 1024,
+    types: { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' },
+  },
 } as const;
 
 export type UploadPurposeName = keyof typeof UPLOAD_RULES;
@@ -50,7 +56,7 @@ export const UploadBody = z
     purpose: z
       .enum(PURPOSES)
       .describe(
-        'verification_document: a bill or rent agreement for "Upload a document" (JPEG, PNG, PDF; 5 MB). notice_attachment: a PDF or photo for a notice, RWA admins (JPEG, PNG, PDF; 5 MB). post_photo: a photo on a feed post (JPEG, PNG; 5 MB). post_voice: a voice note on a feed post (audio/mp4 for .m4a, audio/aac, audio/mpeg; 2 MB)',
+        'verification_document: a bill or rent agreement for "Upload a document" (JPEG, PNG, PDF; 5 MB). notice_attachment: a PDF or photo for a notice, RWA admins (JPEG, PNG, PDF; 5 MB). post_photo: a photo on a feed post (JPEG, PNG; 5 MB). post_voice: a voice note on a feed post (audio/mp4 for .m4a, audio/aac, audio/mpeg; 2 MB). rwa_claim_proof: committee letter or registration certificate for an RWA admin claim (JPEG, PNG, PDF; 5 MB)',
       ),
     content_type: z
       .enum(CONTENT_TYPES)

@@ -150,6 +150,29 @@ export const TEMPLATES = {
       body: 'एक नए निवासी आपकी कॉलोनी से जुड़ना चाहते हैं। अनुमोदन में देखें।',
     }),
   },
+  // RWA admin claim decided by the Padosi team (BR-05). The reason is in RWA web, not in the push.
+  'rwa.claim_approved': {
+    category: 'rwa',
+    en: () => ({
+      title: 'You are now an RWA admin',
+      body: 'The Padosi team approved your claim. Open Padosi RWA to approve residents and send notices.',
+    }),
+    hi: () => ({
+      title: 'अब आप RWA एडमिन हैं',
+      body: 'पड़ोसी टीम ने आपका अनुरोध मंज़ूर कर दिया। निवासियों को मंज़ूरी देने और सूचना भेजने के लिए पड़ोसी RWA खोलें।',
+    }),
+  },
+  'rwa.claim_rejected': {
+    category: 'rwa',
+    en: () => ({
+      title: 'Your RWA admin claim was not approved',
+      body: 'Open Padosi RWA to see why. You can claim again with the right proof.',
+    }),
+    hi: () => ({
+      title: 'आपका RWA एडमिन अनुरोध मंज़ूर नहीं हुआ',
+      body: 'वजह जानने के लिए पड़ोसी RWA खोलें। सही प्रमाण के साथ फिर से अनुरोध कर सकते हैं।',
+    }),
+  },
   'rwa.document_submitted': {
     category: 'rwa',
     en: () => ({
