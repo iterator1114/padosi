@@ -115,8 +115,12 @@ function Pulse() {
 }
 function Home() {
   const { go, id, hi, t } = useApp()
-  const me = useSession()?.me,
+  const session = useSession(),
+    me = session?.me,
     home = currentHome(me)
+  const status = session?.residency.status
+  const count = session?.residency.requests?.length || 0
+  const closed = status?.status === 'expired' || status?.status === 'rejected'
   const actions = [
     ['Ask|पूछें', Mic, '15', c.lilac, c.brand],
     ['Find help|मदद', CircleHelp, '35', c.cream, c.amber],
@@ -139,19 +143,27 @@ function Home() {
             {me ? homeLabel(me, hi) : 'Shanti Nagar · Block C ⌄|शांति नगर · ब्लॉक C ⌄'}
           </Txt>
         </Tap>
-        <Tap label="Notifications|सूचनाएँ" on="21">
+        <Tap
+          label="Notifications|सूचनाएँ"
+          on={() => {
+            session?.openCard(undefined)
+            go('21')
+          }}
+        >
           <Tile icon={Bell} color="white" bg="#ffffff28" round />
-          <View
-            style={{
-              position: 'absolute',
-              right: 7,
-              top: 7,
-              width: 10,
-              height: 10,
-              borderRadius: 6,
-              backgroundColor: c.gold,
-            }}
-          />
+          {(!me || count > 0) && (
+            <View
+              style={{
+                position: 'absolute',
+                right: 7,
+                top: 7,
+                width: 10,
+                height: 10,
+                borderRadius: 6,
+                backgroundColor: c.gold,
+              }}
+            />
+          )}
         </Tap>
       </Row>
       <Row style={{ gap: 8 }}>
@@ -180,16 +192,39 @@ function Home() {
         <>
           {me ? (
             <>
-              <Card on={home ? '10' : '04'}>
+              {count > 0 && (
+                <Card
+                  tone={c.lilac}
+                  on={() => {
+                    session?.openCard(undefined)
+                    go('21')
+                  }}
+                >
+                  <Item
+                    icon={Bell}
+                    title={`Neighbour requests (${count})|पड़ोसियों के अनुरोध (${count})`}
+                    sub="Review addresses|पते जाँचें"
+                  />
+                </Card>
+              )}
+              <Card on={home || closed ? '10' : '04'}>
                 <Item
                   icon={House}
-                  title={homeLabel(me, hi)}
+                  title={closed ? 'Review your join request|अपना अनुरोध देखें' : homeLabel(me, hi)}
                   sub={
-                    home?.status === 'verified'
-                      ? 'Verified resident|सत्यापित निवासी'
-                      : home
-                        ? 'Verification in progress|सत्यापन जारी है'
-                        : 'Enter your address to join|जुड़ने के लिए अपना पता डालें'
+                    closed
+                      ? status.status === 'expired'
+                        ? 'Join request expired|अनुरोध का समय समाप्त'
+                        : 'Join request rejected|अनुरोध अस्वीकार हुआ'
+                      : home?.status === 'verified'
+                        ? 'Verified resident|सत्यापित निवासी'
+                        : home
+                          ? status?.document?.status === 'rejected'
+                            ? 'Another document needed|दूसरा दस्तावेज़ चाहिए'
+                            : status?.method === 'vouch'
+                              ? `${status.vouches.confirmed} of ${status.vouches.needed} neighbours confirmed|${status.vouches.needed} में से ${status.vouches.confirmed} पड़ोसियों ने पुष्टि की`
+                              : 'Verification in progress|सत्यापन जारी है'
+                          : 'Enter your address to join|जुड़ने के लिए अपना पता डालें'
                   }
                 />
               </Card>

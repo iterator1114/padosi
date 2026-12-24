@@ -14,6 +14,7 @@ import {
   type LocalText,
 } from './client'
 import type { Route } from '../routes'
+import { useResidency } from './residency'
 import config from '../../app.json'
 
 const target = apiTarget(process.env.EXPO_PUBLIC_API_URL)
@@ -55,11 +56,24 @@ export function explain(e: unknown) {
     case 'TOKEN_INVALID':
     case 'TOKEN_EXPIRED':
       return 'Session ended. Sign in again.|सत्र समाप्त हुआ। फिर से लॉग इन करें।'
+    case 'MEMBERSHIP_REQUIRED':
+    case 'ROLE_FORBIDDEN':
+      return 'Only eligible verified neighbours can confirm this address.|सिर्फ़ पात्र सत्यापित पड़ोसी इस पते की पुष्टि कर सकते हैं।'
+    case 'BAD_PROOF':
+      return 'Choose a readable JPG, PNG or PDF up to 5 MB.|5 MB तक की JPG, PNG या PDF चुनें।'
+    case 'STORAGE_UNAVAILABLE':
+      return 'Document storage is unavailable. Try another method or retry later.|दस्तावेज़ सेवा उपलब्ध नहीं है। दूसरा तरीका चुनें।'
+    case 'UPLOAD_FAILED':
+      return 'Upload failed. Choose the file again or retry.|अपलोड नहीं हुआ। फ़ाइल फिर से चुनें या दोबारा कोशिश करें।'
     case 'UPSTREAM_UNAVAILABLE':
       return 'SMS service unavailable. Please retry.|एसएमएस सेवा उपलब्ध नहीं है। फिर कोशिश करें।'
     case 'USER_RESTRICTED':
       return 'Account restricted. Contact support.|खाते पर रोक है। सहायता से संपर्क करें।'
     case 'VALIDATION_FAILED':
+      if (e.details.issues?.some((x) => x.path === 'upload_id'))
+        return 'Choose your document and submit again.|दस्तावेज़ चुनकर फिर से भेजें।'
+      if (e.details.issues?.some((x) => x.path === 'membership_ids'))
+        return 'The list has changed. Please choose eligible neighbours again.|सूची बदली है। पात्र पड़ोसी फिर से चुनें।'
       return e.details.issues?.some((x) => x.path === 'flat_no')
         ? 'Flat not found. Check your block and number.|फ्लैट नहीं मिला। ब्लॉक और नंबर जाँचें।'
         : 'Check the details you entered.|दी गई जानकारी जाँचें।'
@@ -122,9 +136,14 @@ async function initialize(expired: () => void) {
 }
 
 type Challenge = { phone: string; session: string; resendAt: number }
-export function useConnection(reset: (r: Route) => void, language: (hi: boolean) => void) {
+export function useConnection(reset: (r: Route) => void, language: (hi: boolean) => void, screen: Route) {
   const [api, setApi] = useState<Api>()
   const [me, setMe] = useState<Profile>()
+  const residency = useResidency(api, me, screen, (owner, memberships) =>
+    setMe((prev) => (prev?.id === owner ? { ...prev, memberships } : prev)),
+  )
+  const [cardId, openCard] = useState<string>()
+  const [progress, setProgress] = useState<number>()
   const [otp, challenge] = useState<Challenge>()
   const [place, selectPlace] = useState<Place>()
   const [busy, setBusy] = useState(false),
@@ -136,6 +155,7 @@ export function useConnection(reset: (r: Route) => void, language: (hi: boolean)
   const [resume, setResume] = useState(false)
   function signOut() {
     setMe(undefined)
+    openCard(undefined)
     challenge(undefined)
     selectPlace(undefined)
     setResume(false)
@@ -220,9 +240,27 @@ export function useConnection(reset: (r: Route) => void, language: (hi: boolean)
     })
   }
   const live = api
-    ? { api, me, apply, run, report, otp, challenge, place, selectPlace, login, resume, mode, reset }
+    ? {
+        api,
+        me,
+        residency,
+        cardId,
+        openCard,
+        setProgress,
+        apply,
+        run,
+        report,
+        otp,
+        challenge,
+        place,
+        selectPlace,
+        login,
+        resume,
+        mode,
+        reset,
+      }
     : null
-  return { starting, bootError, retry: () => retry((x) => x + 1), busy, error, report, live, lock }
+  return { progress, starting, bootError, retry: () => retry((x) => x + 1), busy, error, report, live, lock }
 }
 export type Live = NonNullable<ReturnType<typeof useConnection>['live']>
 export const SessionContext = createContext<Live | null>(null)

@@ -4,6 +4,10 @@ import { loadEnv } from '../../../backend/src/config/env.js'
 import { createContainer } from '../../../backend/src/platform/container.js'
 import { buildApp } from '../../../backend/src/platform/http/app.js'
 import { MemorySmsProvider } from '../../../backend/src/platform/providers/sms.js'
+import { MemoryStorage } from '../../../backend/src/platform/providers/storage.js'
+import { withTenantTx } from '../../../backend/src/platform/db/tx.js'
+import { memberships } from '../../../backend/src/platform/db/schema.js'
+import { createRequire } from 'node:module'
 import { createApi } from '../src/api/client.ts'
 // Run from backend/ with the local test environment and seeded migrations.
 // This writes fixture rows. Refuse remote databases or non-test environments.
@@ -16,6 +20,8 @@ for (const key of ['DATABASE_URL', 'REDIS_URL']) {
 const c = await createContainer(loadEnv({ ...process.env, SMS_PROVIDER: 'memory' }), 'test')
 const sms = new MemorySmsProvider()
 c.sms = sms
+const storage = new MemoryStorage()
+c.storage = storage
 const app = await buildApp(c)
 try {
   await new Promise((resolve, reject) => {
@@ -72,6 +78,59 @@ try {
     last = session
   await fresh.restore(session)
   assert.notEqual(session.refresh_token, last.refresh_token)
+  assert.equal((await fresh.verification()).membership_id, join.id)
+  // Make two neighbours in different units eligible, as in the backend fixtures.
+  const { eq } = createRequire(new URL('../../../backend/package.json', import.meta.url))('drizzle-orm')
+  async function neighbour(name, flat_no, admin_roles) {
+    const api = createApi({
+      ...opt,
+      device: { ...opt.device, device_id: randomUUID() },
+      save: async () => {},
+    })
+    const phone = '9' + randomInt(100000000, 999999999)
+    const ticket = await api.request(phone)
+    await api.verify(ticket.otp_session_id, sms.sent.get('+91' + phone))
+    const user = await api.update({ name, active_mode: 'resident', add_role: 'resident' })
+    const member = await api.join({
+      neighbourhood_id: p.id,
+      block_id: block.id,
+      flat_no,
+      role: 'owner',
+      consent: true,
+    })
+    await withTenantTx(c.db, { userId: user.id, nbhdIds: [] }, (tx) =>
+      tx
+        .update(memberships)
+        .set({
+          status: 'verified',
+          verificationMethod: 'founding',
+          verifiedAt: new Date(Date.now() - 40 * 86400000),
+          adminRoles: admin_roles,
+        })
+        .where(eq(memberships.id, member.id)),
+    )
+    await api.refresh()
+    return { api, id: member.id }
+  }
+  const n1 = await neighbour('Anita Test', '102', ['secretary'])
+  const n2 = await neighbour('Rohit Test', '101', [])
+  assert.equal((await fresh.choose(join.id, { method: 'rwa_approval' })).method, 'rwa_approval')
+  const bytes = new TextEncoder().encode('%PDF-1.4 mock').buffer
+  const submitted = await fresh.submitProof(
+    join.id,
+    'rent_agreement',
+    { bytes, type: 'application/pdf' },
+    async (url, file) => {
+      const dest = new URL(url)
+      assert.equal(dest.hostname, 'storage.test')
+      storage.put('documents', dest.pathname.slice('/documents/'.length), {
+        size: file.bytes.byteLength,
+        contentType: file.type,
+      })
+      return 200
+    },
+  )
+  assert.equal(submitted.document.status, 'submitted')
   await fresh.cancel(join.id)
   assert.equal((await fresh.me()).memberships.filter((m) => m.status === 'pending').length, 0)
   assert.equal((await fresh.update({ active_mode: 'worker', add_role: 'worker' })).active_mode, 'worker')
@@ -88,9 +147,31 @@ try {
   assert.equal(devices.length, 2)
   await fresh.revoke(devices.find((s) => !s.current).id)
   await assert.rejects(second.me(), { code: 'TOKEN_INVALID' })
+  await fresh.update({ active_mode: 'resident' })
+  const next = await fresh.join({
+    neighbourhood_id: p.id,
+    block_id: block.id,
+    flat_no: '202',
+    role: 'tenant',
+    consent: true,
+  })
+  assert.equal((await fresh.choose(next.id, { method: 'vouch' })).method, 'vouch')
+  assert.ok((await fresh.neighbours('Anita')).items.some((m) => m.id === n1.id))
+  const sent = await fresh.requestVouches([n1.id, n2.id])
+  assert.equal(sent.vouches.items.length, 2)
+  assert.ok((await n1.api.incoming()).items.some((m) => m.membership_id === next.id))
+  assert.equal((await n1.api.vouchCard(next.id)).can_vouch, true)
+  assert.equal((await n1.api.answer(next.id, 'no')).vouch_count, 0)
+  assert.equal((await n1.api.answer(next.id, 'yes')).vouch_count, 1)
+  assert.equal((await fresh.verification()).vouches.confirmed, 1)
+  assert.equal((await n2.api.answer(next.id, 'yes')).status, 'verified')
+  assert.equal((await fresh.verification()).status, 'verified')
+  await fresh.refresh()
+  assert.equal((await fresh.me()).memberships[0].status, 'verified')
+  assert.equal((await n2.api.vouchCard(next.id)).can_vouch, false)
   await fresh.logout(true)
   assert.equal(session, null)
-  console.log('Mobile client passed all 13 endpoints and both health checks')
+  console.log('Mobile client passed all 21 endpoints and both health checks')
 } finally {
   await app.close()
   await c.close()

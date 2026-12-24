@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { createApi, apiBase, apiTarget, indianPhone } from '../src/api/client.ts'
+import { createApi, apiBase, apiTarget, indianPhone, vouchId, maxProofSize } from '../src/api/client.ts'
 
 const base = 'https://example.invalid'
 const device = { device_id: randomUUID(), platform: 'android', app_version: '0.1.0' }
@@ -130,4 +130,104 @@ test('search encodes input, join omits missing block and 204 actions handle empt
   await api.logout(true)
   assert.deepEqual(calls.at(-1).body, { all_devices: true })
   assert.equal(saved.at(-1), null)
+})
+
+test('shared requests accept only a vouch link with a single membership UUID', () => {
+  const id = randomUUID()
+  assert.equal(vouchId('padosi://vouch/' + id), id)
+  for (const link of [
+    'padosi://vouch/abc',
+    'padosi://vouch/' + id + '?answer=yes',
+    'https://example.com/vouch/' + id,
+    'padosi://other/' + id,
+  ])
+    assert.equal(vouchId(link), undefined)
+})
+
+const proof = { bytes: new Uint8Array([1, 2, 3]).buffer, type: 'image/jpeg' }
+const signed = (n, changes = {}) =>
+  response({
+    upload_id: 'link-' + n,
+    upload_url: 'https://storage.test/' + n,
+    method: 'PUT',
+    headers: { 'Content-Type': proof.type },
+    expires_at: new Date(Date.now() + 300000).toISOString(),
+    ...changes,
+  })
+test('document PUT retries the same URL on disconnect and obtains a new URL on 403', async () => {
+  let links = 0
+  const { api, calls } = harness(({ path }) => {
+    if (path.endsWith('/refresh')) return response(tokens(1))
+    if (path.endsWith('/uploads')) return signed(++links)
+    return response({ status: 'pending' })
+  })
+  await api.restore(stored)
+  const seen = []
+  await api.submitProof('member', 'electricity_bill', proof, async (url, file) => {
+    seen.push(url)
+    assert.equal(file, proof)
+    if (seen.length === 1) throw new Error('offline')
+    return seen.length === 2 ? 403 : 200
+  })
+  assert.deepEqual(seen, ['https://storage.test/1', 'https://storage.test/1', 'https://storage.test/2'])
+  assert.deepEqual(calls[1].body, { purpose: 'verification_document', content_type: 'image/jpeg', size: 3 })
+  assert.equal(calls.at(-1).path, '/v1/me/memberships/member/verification')
+  assert.deepEqual(calls.at(-1).body, {
+    method: 'document',
+    doc_type: 'electricity_bill',
+    upload_id: 'link-2',
+  })
+  assert.notEqual(calls[1].headers['Idempotency-Key'], calls[2].headers['Idempotency-Key'])
+})
+test('invalid file, expired link, insecure storage and failed PUT never attach proof', async () => {
+  let opts = {}
+  const { api, calls } = harness(({ path }) =>
+    path.endsWith('/refresh') ? response(tokens(1)) : signed(1, opts),
+  )
+  await api.restore(stored)
+  const upload = (file, put = () => assert.fail('unexpected PUT')) =>
+    api.submitProof('m', 'rent_agreement', file, put)
+  for (const file of [
+    { ...proof, type: 'image/gif' },
+    { ...proof, bytes: new ArrayBuffer(0) },
+    { ...proof, bytes: new ArrayBuffer(maxProofSize + 1) },
+  ])
+    await assert.rejects(upload(file), { code: 'BAD_PROOF' })
+  assert.equal(calls.length, 1)
+  for (const bad of [
+    { upload_url: 'http://storage.test/' },
+    { expires_at: new Date(0).toISOString() },
+    { headers: { 'Content-Type': 'image/png' } },
+  ]) {
+    opts = bad
+    await assert.rejects(upload(proof), { code: 'UPLOAD_FAILED' })
+  }
+  opts = {}
+  await assert.rejects(
+    upload(proof, async () => 500),
+    { code: 'UPLOAD_FAILED' },
+  )
+  await assert.rejects(
+    upload(proof, async () => {
+      throw Error('offline')
+    }),
+    { code: 'NETWORK' },
+  )
+  assert.ok(calls.slice(1).every((x) => x.path === '/v1/uploads'))
+})
+test('vouch answers reuse the original key across a token refresh', async () => {
+  let i = 0
+  const { api, calls } = harness(({ path }) =>
+    path.endsWith('/refresh')
+      ? response(tokens(++i))
+      : i === 1
+        ? failure('TOKEN_EXPIRED')
+        : response({ status: 'verified' }),
+  )
+  await api.restore(stored)
+  assert.equal((await api.answer('a/b', 'yes')).status, 'verified')
+  const attempts = calls.filter((c) => c.path === '/v1/memberships/a%2Fb/vouch')
+  assert.equal(attempts.length, 2)
+  assert.deepEqual(attempts[0].body, { answer: 'yes' })
+  assert.equal(attempts[0].headers['Idempotency-Key'], attempts[1].headers['Idempotency-Key'])
 })

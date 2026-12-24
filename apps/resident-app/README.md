@@ -41,11 +41,20 @@ For Expo Web, include the exact browser origin in the deployed server’s `CORS_
 - SMS login and signup, resend cooldown, attempt feedback, session restoration, token rotation and logout.
 - Profile name, about, English/Hindi preference, role selection and mode switching. Adding a role is permanent on the current backend.
 - Signed-in devices under Profile or Me, individual revocation and logout on all devices.
-- Colony and block lookup, founding requests, joining a flat with consent, membership status and pending cancellation. The status screen subscribes to `/v1/rt` and re-reads the profile after events or foregrounding. Manual refresh remains available. Verification is decided by the server.
+- Colony and block lookup, founding requests, joining a flat with consent, membership status and pending cancellation. Home and verification screens refresh on `/v1/rt` events and on return to the app. A newly verified resident gets a fresh access token for the colony.
+- After joining, choose a method offered by `GET /v1/me/verification`. Request RWA approval, ask eligible neighbours, or submit proof. Track confirmations and document review under **My home**. A rejected document can be replaced when uploads are available. Expired or rejected memberships can re-enter an address.
+- Open the Home bell for pending neighbour requests. Review a request before confirming or declining it. While it is pending you can change your answer. The second confirmation from a different home completes verification.
+- **Share request link** opens the Android share sheet. Installed builds handle `padosi://vouch/<membership-id>`. If a messenger doesn't recognise the link, paste it under **Notifications**. The recipient must sign in and meet the server's eligibility checks. The link alone grants no access.
+
+### Android document verification
+
+Install dependencies with `npm ci` and rebuild the Android app for the native document picker, image tools and link handler. Select a JPEG, PNG or PDF. Android downsamples photos and encodes them as JPEG. The submitted file must fit within 5 MiB. The app asks for a signed upload URL, sends the raw bytes directly to storage without a session token, and submits the upload ID with the document type. A document is sent only after **Submit for verification**.
+
+The backend needs its private R2 documents bucket and credentials configured for uploads. Keep all storage credentials on the server. If storage is unavailable, use another method offered by the server. The RWA and staff review screens remain in [rwa-web](../rwa-web).
 
 The native app keeps a device ID and rotating refresh credentials in Expo SecureStore. The bearer token stays in memory. The web preview uses in-memory sessions, so reloading requires sign-in. Token rotation is shared by simultaneous requests. A lost POST response is retried with its original idempotency key.
 
-Other screens still use sample data. Worker jobs, verification documents, payments, notices, posts, complaints and emergency actions have no corresponding mobile modules registered on this backend revision. The screen index is available in offline mode only.
+Other screens still use sample data. Worker jobs, worker ID verification, payments, notices, posts, complaints and emergency actions have no corresponding mobile modules registered on this backend revision. The screen index is available in offline mode only.
 
 ## Review the offline prototype
 
@@ -64,6 +73,9 @@ Other screens still use sample data. Worker jobs, verification documents, paymen
 | App.tsx | Font setup, screen dispatch, stack, Android back, review index and transient states |
 | src/api/client.ts | Typed REST calls, retry and token rotation, WebSocket subscription |
 | src/api/session.tsx | Device storage, sign-in state, roles, localized errors |
+| src/api/residency.ts | Resident status, membership changes and incoming requests |
+| src/api/proof.ts | Document picker, photo compression and direct upload |
+| src/screens/Verification.tsx | Verification methods, status, neighbour requests and decisions |
 | src/screens/Connected.tsx | Connected onboarding, profiles, colony requests, devices |
 | src/routes.ts | Screen IDs, English and Hindi names, tab destinations and navigation rules |
 | src/ui.tsx | Colors, text, inputs, buttons, sheets, cards, safe areas and tab bars |
@@ -98,7 +110,7 @@ The tests run strict TypeScript checks and Node tests for coverage of the number
 
 ### Optional backend integration test
 
-Use a disposable local database and Redis with the backend migrations and seed applied. This test creates sample accounts and records. It launches Fastify on loopback with an in-memory SMS provider, exercises all 13 mobile REST endpoints and checks both health routes. It waits for the actual OTP cooldown. Run from `backend/` with the backend dependencies installed and local configuration in `.env`.
+Use a disposable local database and Redis with the backend migrations and seed applied. This test creates sample accounts and records. It launches Fastify on loopback with in-memory SMS and storage providers, exercises all 21 mobile REST endpoints and checks both health routes. It waits for the actual OTP cooldown. Run from `backend/` with the backend dependencies installed and local configuration in `.env`.
 
 ```sh
 NODE_ENV=test APP_ENV=local node --env-file=.env --import tsx ../apps/resident-app/tests/backend.integration.mjs
