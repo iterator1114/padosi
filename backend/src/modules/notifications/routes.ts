@@ -19,7 +19,7 @@ export const notificationsModule: FastifyPluginAsync = async (app) => {
 **When to call:** when the Notifications screen opens, on pull-to-refresh, and with \`cursor\` for the next page.
 
 **Good to know**
-- \`title\` and \`body\` are already in the user's language at the time it was sent.
+- \`title\` and \`body\` are in the user's language at the time it was sent. Send \`lang\` to get them in the language the screen shows instead.
 - \`unread_count\` is for the bell badge.
 - While the app is open, new ones also arrive on the WebSocket as \`notification.created\` (same shape as an item here). Add it to the top of the list.
 - Tapping a push gives \`notification_id\` and \`deeplink\` in its data: open the screen and mark it read.`,
@@ -27,7 +27,10 @@ export const notificationsModule: FastifyPluginAsync = async (app) => {
         response: { 200: InboxResult },
       },
     },
-    async (req) => svc.inbox(requireAuth(req), parse(InboxQuery, req.query).cursor),
+    async (req) => {
+      const q = parse(InboxQuery, req.query);
+      return svc.inbox(requireAuth(req), q.cursor, q.lang);
+    },
   );
 
   app.post(

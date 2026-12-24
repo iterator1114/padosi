@@ -83,6 +83,7 @@ export function page(db: DbOrTx, userId: string, before: string | undefined, lim
       title: notifications.title,
       body: notifications.body,
       deeplink: notifications.deeplink,
+      data: notifications.data,
       readAt: notifications.readAt,
       createdAt: notifications.createdAt,
     })
