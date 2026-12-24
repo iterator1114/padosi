@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import type { NotificationItem } from './api/types'
 import { Bell } from './Bell'
 import billsIcon from './assets/icons/bills.svg'
 import checkIcon from './assets/icons/check-circle-white.svg'
@@ -14,12 +15,19 @@ import { navigate } from './router'
 import { useColony, useSession } from './session'
 import { AppIcon, Avatar, Icon } from './ui'
 
+/** Where a bell item opens: join requests go to Approvals, a notice to its read report. */
+function routeFor(n: NotificationItem) {
+  if (n.category === 'rwa') return '/approvals'
+  const notice = n.deeplink?.match(/^padosi:\/\/notices\/([0-9a-f-]{36})$/)
+  return notice ? `/notices?id=${notice[1]}` : null
+}
+
 type NavItem = { path: string; label: Key; icon: string }
 const NAV: NavItem[] = [
   { path: '/', label: 'nav_dashboard', icon: homeIcon },
   { path: '/approvals', label: 'nav_approvals', icon: checkIcon },
   { path: '/members', label: 'nav_members', icon: usersIcon },
-  { path: '/soon/notices', label: 'nav_notices', icon: noticeIcon },
+  { path: '/notices', label: 'nav_notices', icon: noticeIcon },
   { path: '/soon/status', label: 'nav_status', icon: zapIcon },
   { path: '/soon/billing', label: 'nav_billing', icon: billsIcon },
   { path: '/soon/complaints', label: 'nav_complaints', icon: toolIcon },
@@ -172,7 +180,7 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
           </button>
         ))}
       </div>
-      <Bell routeFor={(n) => (n.category === 'rwa' ? '/approvals' : null)} />
+      <Bell routeFor={routeFor} />
       <div className="relative">
         <button
           onClick={() => setMenu((m) => !m)}

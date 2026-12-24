@@ -117,7 +117,11 @@ export async function realtimeUrl(): Promise<string> {
 }
 
 /** Signed-in call. An expired access token is refreshed once and the call repeated. */
-export async function api<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: object): Promise<T> {
+export async function api<T>(
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: object,
+): Promise<T> {
   if (!access) await refresh()
   const run = () =>
     method === 'POST' ? post<T>(path, body ?? {}, access) : send<T>(method, path, body, access)
@@ -158,4 +162,15 @@ export const auth = {
     }
     signOutLocally()
   },
+}
+
+/** Sends a file to a storage link from POST /v1/uploads (no Padosi token: the link carries its own access). */
+export async function putFile(url: string, headers: Record<string, string>, file: Blob): Promise<void> {
+  let res: Response
+  try {
+    res = await fetch(url, { method: 'PUT', headers, body: file, credentials: 'omit' })
+  } catch {
+    throw new ApiError('NETWORK')
+  }
+  if (!res.ok) throw new ApiError('UPLOAD_FAILED')
 }
