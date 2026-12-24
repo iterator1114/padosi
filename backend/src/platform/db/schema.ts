@@ -9,6 +9,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  time,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -35,6 +36,7 @@ export type VerificationPath = 'vouch' | 'rwa_approval' | 'document';
 export type DocType = 'electricity_bill' | 'rent_agreement' | 'id_with_address';
 export type DocumentStatus = 'submitted' | 'approved' | 'rejected' | 'closed';
 export type VouchStatus = 'sent' | 'vouched' | 'declined' | 'expired';
+export type PushProviderName = 'expo';
 
 // ---------- Identity ----------
 export const users = pgTable('users', {
@@ -69,6 +71,8 @@ export const sessions = pgTable('sessions', {
   familyId: uuid('family_id').notNull(),
   ver: integer('ver').notNull().default(1),
   pushTokenEnc: bytea('push_token_enc'),
+  pushProvider: text('push_provider').$type<PushProviderName>(),
+  pushTokenHash: bytea('push_token_hash'),
   lastSeenAt: ts('last_seen_at'),
   expiresAt: ts('expires_at').notNull(),
   revokedAt: ts('revoked_at'),
@@ -196,6 +200,39 @@ export const staff = pgTable('staff', {
   role: text('role').$type<'ops'>().notNull(),
   createdAt: ts('created_at').notNull().defaultNow(),
   endedAt: ts('ended_at'),
+});
+
+// ---------- Notifications ----------
+export type PushStatus = 'pending' | 'sent' | 'skipped' | 'failed';
+
+export const notifications = pgTable('notifications', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  type: text('type').notNull(),
+  category: text('category').notNull(),
+  title: text('title').notNull(),
+  body: text('body'),
+  deeplink: text('deeplink'),
+  data: jsonb('data').$type<Record<string, string>>().notNull().default({}),
+  dedupeKey: text('dedupe_key').notNull(),
+  pushStatus: text('push_status').$type<PushStatus>().notNull().default('pending'),
+  pushedAt: ts('pushed_at'),
+  readAt: ts('read_at'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+});
+
+export const notificationPrefs = pgTable('notification_prefs', {
+  userId: uuid('user_id').primaryKey(),
+  categories: jsonb('categories').$type<Record<string, boolean>>().notNull().default({}),
+  quietFrom: time('quiet_from').notNull().default('22:00'),
+  quietTo: time('quiet_to').notNull().default('07:00'),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+export const pushTickets = pgTable('push_tickets', {
+  ticketId: text('ticket_id').primaryKey(),
+  sessionId: uuid('session_id').notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
 });
 
 // ---------- Platform ----------

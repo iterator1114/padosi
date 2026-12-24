@@ -39,7 +39,7 @@ export async function buildApp(c: Container, opts: BuildAppOptions = {}): Promis
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors, {
     origin: c.env.CORS_ORIGINS.length ? c.env.CORS_ORIGINS : false,
-    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
     credentials: true,
   });
   await app.register(websocket, { options: { maxPayload: 64 * 1024 } });

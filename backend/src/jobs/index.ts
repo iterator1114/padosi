@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { NotificationService } from '@/modules/notifications/service.js';
 import type { Container } from '@/platform/container.js';
 import {
   idempotencyKeys,
@@ -103,6 +104,12 @@ export const jobs: Record<string, Job> = {
     });
     return { affected: unused.length + decided.length };
   },
+
+  // Removes tokens of phones that uninstalled the app (Expo push receipts). Run every 15 minutes.
+  'check-push-receipts': (c) => new NotificationService(c).checkReceipts(),
+
+  // Inbox keeps 90 days. Run daily.
+  'cleanup-notifications': (c) => new NotificationService(c).cleanup(),
 
   // Lean v1 jobs added by their modules: 'monthly-invoices' (1st, 06:00 IST), 'payment-reminders' (daily),
   // 'razorpay-reconciliation' (02:00 IST), 'audit-log-partitions' (monthly).

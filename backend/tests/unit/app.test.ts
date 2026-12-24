@@ -73,7 +73,7 @@ describe('http app', () => {
           'access-control-request-headers': 'authorization,content-type,idempotency-key',
         },
       });
-    for (const method of ['PATCH', 'DELETE']) {
+    for (const method of ['PUT', 'PATCH', 'DELETE']) {
       const origin = 'http://localhost:8081';
       const ok = await preflight(origin, method);
       assert.equal(ok.statusCode, 204);

@@ -56,7 +56,7 @@ describe('api docs', () => {
       Object.entries(methods).map(([method, op]) => ({ name: `${method} ${path}`, path, op })),
     );
     const v1 = ops.filter((o) => o.path.startsWith('/v1/'));
-    assert.equal(v1.length, 30);
+    assert.equal(v1.length, 36);
     for (const { name, op } of v1) {
       assert.ok(op.tags?.length && op.summary && op.description, `${name} needs tags, summary, description`);
       assert.ok(
@@ -112,6 +112,7 @@ describe('api docs', () => {
       NODE_ENV: 'production',
       DOCS_PASSWORD: 'correct-horse-1',
       SMS_PROVIDER: 'msg91',
+      PUSH_PROVIDER: 'expo',
       MSG91_AUTH_KEY: 'k',
       MSG91_OTP_TEMPLATE_ID: 't',
     });

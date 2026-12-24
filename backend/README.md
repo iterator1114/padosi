@@ -23,6 +23,19 @@ npm run dev              # API → http://localhost:3000, docs → /docs
 
 `dev:relay`, `dev:worker` aur `dev:alerts` ko SQS chahiye. Login aur profile ke liye inki zaroorat nahi.
 
+### SQS (notifications ke liye, bina Docker)
+
+Dev me bhi asli AWS SQS use hota hai. Free tier me har mahine 10 lakh requests free hain.
+
+1. AWS Console → IAM → naya user (jaise `padosi-dev-sqs`) → policy `AmazonSQSFullAccess` → Access key banao.
+2. `.env` me `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` aur `AWS_REGION=ap-south-1` daalo.
+3. `npm run setup:sqs -- dev`: 4 queues banata hai (`padosi-dev-default`, `padosi-dev-sos` aur dono ki `-dlq`). Jo do URLs print hon, unhe `.env` me `SQS_DEFAULT_QUEUE_URL` aur `SQS_SOS_QUEUE_URL` me daalo.
+4. Teen terminal: `npm run dev:relay`, `npm run dev:worker`, `npm run dev:alerts`.
+
+Push: `PUSH_PROVIDER=console` pe push sirf worker ke log me dikhta hai. Phone pe asli push ke liye `PUSH_PROVIDER=expo` (Expo dev build chahiye, Expo Go me nahi).
+
+Relay `DATABASE_URL` pe `LISTEN outbox_new` karta hai, taaki naya event turant SQS me jaaye. Supabase ka **transaction pooler (port 6543) LISTEN nahi karta**: session pooler (5432) ya direct connection chahiye. Alag URL chahiye to `RELAY_LISTEN_DATABASE_URL`. LISTEN na chale to relay har 500 ms poll karta hai.
+
 Local login: `POST /v1/auth/otp/request` bhejo. `SMS_PROVIDER=console` ho to OTP API ke log me dikhega. `SMS_PROVIDER=messagecentral` ho to OTP asli SMS se phone par aayega (`MESSAGECENTRAL_AUTH_TOKEN` chahiye).
 
 ## Commands
@@ -30,12 +43,14 @@ Local login: `POST /v1/auth/otp/request` bhejo. `SMS_PROVIDER=console` ho to OTP
 | Command                                                 | Kaam                                                                                                      |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                                           | API, file badalne pe restart                                                                              |
+| `npm run dev:all`                                       | API + relay + worker + jobs ek hi process me (sirf local/dev)                                             |
 | `npm test`                                              | Unit tests (DB nahi chahiye)                                                                              |
 | `npm run test:integration`                              | Asli Postgres + Redis pe login flow (`npm run seed` pehle; `.env` wale database me nakli user banata hai) |
 | `npm run typecheck` · `npm run lint` · `npm run format` | Code quality                                                                                              |
 | `npm run build`                                         | `dist/` banata hai (production)                                                                           |
 | `npm run migrate`                                       | Naye SQL migrations chalata hai                                                                           |
 | `npm run job <name>`                                    | Ek scheduled job, jaise `cleanup-idempotency-keys`                                                        |
+| `npm run setup:sqs -- <env>`                            | AWS me us env ki SQS queues + dead-letter queues banata/update karta hai                                  |
 
 ## Folder structure
 
@@ -58,10 +73,11 @@ backend/
 │   │   ├── queue/            # SQS client + consumer loop
 │   │   ├── outbox/           # enqueue (same transaction) + relay
 │   │   ├── realtime/         # WebSocket hub, Redis pub/sub
-│   │   └── providers/        # SMS (aage: push, payments, storage)
+│   │   └── providers/        # SMS, push (Expo), storage (aage: payments)
 │   ├── modules/              # har feature ek module, /v1 ke neeche
 │   │   ├── identity/         # OTP login, refresh, logout, /me, sessions (reference module)
-│   │   └── colony/           # colony search, blocks, join request, nayi colony ki request
+│   │   ├── colony/           # colony search, blocks, join request, nayi colony ki request
+│   │   └── notifications/    # inbox, settings, notify() (push + live), EN/HI templates
 │   ├── workers/              # queue handlers (topic → function)
 │   └── jobs/                 # scheduled jobs
 ├── migrations/               # 0001_init.sql … (source of truth)
@@ -103,10 +119,12 @@ backend/
 | Root Directory    | `backend`                               |
 | Runtime           | Node                                    |
 | Build Command     | `npm ci --include=dev && npm run build` |
-| Start Command     | `node dist/main/api.js`                 |
+| Start Command     | `node dist/main/all-in-one.js`          |
 | Health Check Path | `/health/live`                          |
 
-Environment me `.env` ki values daalo, `APP_ENV=dev` aur `NODE_ENV=production` ke saath. `PORT` mat daalo, Render khud deta hai.
+Environment me `.env` ki values daalo, `APP_ENV=dev` aur `NODE_ENV=production` ke saath. `PORT` aur `SQS_ENDPOINT` mat daalo.
+
+**Dev me ek hi free service:** `all-in-one` API ke saath outbox relay, dono queue workers aur jobs (push receipts har 15 min, cleanups har ghante) bhi chalata hai. Free service 15 min bina request ke so jaati hai; events outbox aur SQS me surakshit rehte hain aur agli request pe service jaagte hi chale jaate hain (30–60 s). Staging/prod me ye command chalti hi nahi: wahan `api.js`, `relay.js`, `worker.js`, `alerts-worker.js` alag services hain aur jobs scheduler se.
 
 ## Scale ke niyam (inhe mat todo)
 
@@ -114,6 +132,8 @@ Environment me `.env` ki values daalo, `APP_ENV=dev` aur `NODE_ENV=production` k
 - **Har write idempotent.** POST/PATCH pe `Idempotency-Key` lagta hai (`config: { idempotent: true }`), aur queue consumers `event_id` se duplicate rokte hain.
 - **Outbox, seedha publish nahi.** Data aur event ek transaction me save hote hain. Relay unhe SQS me bhejta hai. Isse koi event khota nahi hai.
 - **SOS alag lane me.** `sos.*` aur `alert.*` topics alag queue aur alag worker me jaate hain.
+- **Fail hua message backoff se dobara.** default queue: 5, 10, 20, 40, 80 s; sos: 1, 2, 4, 8, 16 s. 5 baar fail = dead-letter queue.
+- **Notification ek event pe ek hi baar.** `notify()` (user, event id) pe unique row banata hai; retry sirf bache hue push bhejta hai.
 - **RLS doosri suraksha hai.** API `padosi_app` role se connect hoti hai, jo RLS bypass nahi kar sakta. Har tenant query `withTenantTx` se chalti hai.
 - **Secure by default.** Har route pe login chahiye, jab tak `config: { public: true }` na lagaya ho.
 - **Dependencies jaldi fail hoti hain.** Redis commands pe 1 s timeout aur DB statements pe 10 s timeout hai. Health check 1.5 s me jawab deta hai.
@@ -122,14 +142,16 @@ Environment me `.env` ki values daalo, `APP_ENV=dev` aur `NODE_ENV=production` k
 
 ## Kya ho gaya, kya baaki
 
-Ho gaya: platform layer, identity module (8 endpoints), colony search + join (5 endpoints), migrations (identity + colony tables, RLS, grants), outbox + relay, queue consumer, WebSocket hub, cleanup jobs, CI, Swagger docs, unit + integration tests.
+Ho gaya: platform layer, identity module (8 endpoints), colony search + join (5 endpoints), migrations (identity + colony tables, RLS, grants), outbox + relay (LISTEN/NOTIFY se turant), queue consumer (backoff + DLQ), WebSocket hub, notifications (inbox, read, settings, push token, Expo push, receipts job), cleanup jobs, CI, Swagger docs, unit + integration tests.
+
+Notifications kab jaate hain: naye phone pe login, purana login dobara use hona, vouch ki request, vouch mila, verified/rejected, document wapas, aur RWA admins ko naya join request ya document. Jobs: `check-push-receipts` (har 15 min), `cleanup-notifications` (roz).
 
 Agla kaam (dev-backlog ke order me):
 
 - **Verification:** 2 neighbours ka vouch, RWA approval, 30 din me pending request expire.
-- **Notices, complaints:** inke saath notifications module aur push provider (FCM).
+- **Notices, complaints:** apne notifications `templates.ts` me jodo aur handler se `notify()` call karo.
 - **Billing + payments:** Razorpay adapter, webhooks, ledger, recon job.
-- **Workers, alerts/SOS:** fan-out handlers.
+- **Workers, alerts/SOS:** fan-out handlers. SOS ka SMS (hamesha push ke saath) ke liye MSG91 me DLT-approved alert template chahiye; `SmsProvider` abhi sirf OTP bhejta hai.
 - **Abhi kaafi nahi hai:**
   - TR-AUTH-04 phone lock
   - JWT keys ko KMS pe le jaana

@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Container } from '@/platform/container.js';
 import { processedEvents } from '@/platform/db/schema.js';
 import type { Logger } from '@/platform/logger.js';
-import type { EventEnvelope, QueueName } from './sqs.js';
+import { retryDelayS, type EventEnvelope, type QueueName } from './sqs.js';
 
 export interface HandlerContext {
   c: Container;
@@ -78,7 +78,12 @@ export async function runConsumer({ c, queue, name, handlers, signal }: Consumer
       }
       await c.queue.delete(queue, m.ReceiptHandle);
     } catch (err) {
-      elog.error({ err, receiveCount: m.Attributes?.ApproximateReceiveCount }, 'handler failed, will retry');
+      const receiveCount = Number(m.Attributes?.ApproximateReceiveCount ?? 1);
+      const delay = retryDelayS(queue, receiveCount);
+      elog.error({ err, receiveCount, retryInS: delay }, 'handler failed, will retry');
+      await c.queue
+        .retryLater(queue, m.ReceiptHandle, delay)
+        .catch((e: unknown) => elog.warn({ err: e }, 'could not set retry delay, queue default applies'));
     }
   }
 }

@@ -34,6 +34,8 @@ const EnvSchema = z
     DATABASE_URL: z.string().min(1),
     MIGRATION_DATABASE_URL: z.string().min(1).optional(),
     DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
+    /** Relay's LISTEN connection. Defaults to DATABASE_URL; must not be a transaction pooler (port 6543). */
+    RELAY_LISTEN_DATABASE_URL: z.string().min(1).optional(),
     DATABASE_STATEMENT_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
 
     REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
@@ -72,6 +74,15 @@ const EnvSchema = z
     MESSAGECENTRAL_BASE_URL: z.url().default('https://cpaas.messagecentral.com'),
     SMS_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
 
+    /** console = log only (local). memory = tests. expo = Expo Push Service (Android + iOS). */
+    PUSH_PROVIDER: z.enum(['console', 'memory', 'expo']).default('console'),
+    /** Expo → Access tokens. Optional: only needed when "Enhanced push security" is on. Secret. */
+    EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+    EXPO_PUSH_BASE_URL: z.url().default('https://exp.host/--/api/v2/push'),
+    PUSH_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
+    /** Time zone for quiet hours and the daily push cap. */
+    NOTIFY_TIME_ZONE: z.string().default('Asia/Kolkata'),
+
     /** Swagger at /docs: open on local; on dev/staging it exists only with this password; never on prod. */
     DOCS_PASSWORD: z.string().min(12, 'must be at least 12 characters').optional(),
 
@@ -96,6 +107,9 @@ const EnvSchema = z
         path: ['SMS_PROVIDER'],
         message: 'staging/prod must use msg91',
       });
+    }
+    if (realEnv && e.PUSH_PROVIDER !== 'expo') {
+      ctx.addIssue({ code: 'custom', path: ['PUSH_PROVIDER'], message: 'staging/prod must use expo' });
     }
     if (e.SMS_PROVIDER === 'msg91') {
       for (const key of ['MSG91_AUTH_KEY', 'MSG91_OTP_TEMPLATE_ID'] as const) {

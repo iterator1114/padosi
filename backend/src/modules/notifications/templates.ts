@@ -1,0 +1,167 @@
+/**
+ * Every notification the system sends, in English and Hindi (Devanagari). The text is chosen by the
+ * user's language when the notification is created, and stored, so the inbox shows the same words.
+ * Keep push text short and free of personal data: no names, phone numbers or flat numbers.
+ */
+
+/** What a notification is about. Stored on every row; the app can pick an icon from it. */
+export const CATEGORIES = [
+  'safety',
+  'account',
+  'verification',
+  'rwa',
+  'notices',
+  'complaints',
+  'feed',
+] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+/**
+ * The switches under "Notify me about" in Settings (Figma RES-24), in screen order, with their default.
+ * Safety is shown on and disabled. Categories without a switch (account, verification, rwa) are always on.
+ */
+export const SWITCHES = { notices: true, complaints: true, feed: false, safety: true } as const;
+export type SwitchKey = keyof typeof SWITCHES;
+export const USER_SWITCHES = ['notices', 'complaints', 'feed'] as const;
+export type UserSwitch = (typeof USER_SWITCHES)[number];
+export const LOCKED_SWITCHES: SwitchKey[] = ['safety'];
+
+/** Also ignore quiet hours and the daily cap. */
+export const URGENT_CATEGORIES: readonly Category[] = ['safety', 'account'];
+
+type Params = Record<string, string | number>;
+interface Text {
+  title: string;
+  body: string;
+}
+interface Template {
+  category: Category;
+  /** High priority, `sos` Android channel. Only for safety. */
+  urgent?: boolean;
+  deeplink?: (p: Params) => string;
+  en: (p: Params) => Text;
+  hi: (p: Params) => Text;
+}
+
+export const TEMPLATES = {
+  'account.new_login': {
+    category: 'account',
+    deeplink: () => 'padosi://settings/devices',
+    en: () => ({
+      title: 'New login on your account',
+      body: 'Your Padosi account was opened on a new phone. Not you? Sign that phone out in Settings.',
+    }),
+    hi: () => ({
+      title: 'आपके खाते में नया लॉगिन',
+      body: 'आपका पड़ोसी खाता एक नए फ़ोन पर खोला गया। यह आप नहीं थे? सेटिंग्स में जाकर उस फ़ोन को लॉग आउट करें।',
+    }),
+  },
+  'account.login_reuse': {
+    category: 'account',
+    deeplink: () => 'padosi://settings/devices',
+    en: () => ({
+      title: 'A phone was signed out for safety',
+      body: 'An old login of your account was used again, so we signed that phone out. If it was you, log in again.',
+    }),
+    hi: () => ({
+      title: 'सुरक्षा के लिए एक फ़ोन लॉग आउट किया गया',
+      body: 'आपके खाते का एक पुराना लॉगिन फिर से इस्तेमाल हुआ, इसलिए वह फ़ोन लॉग आउट कर दिया गया। अगर वह आप थे, तो फिर से लॉग इन करें।',
+    }),
+  },
+  'verification.vouch_requested': {
+    category: 'verification',
+    deeplink: (p) => `padosi://verification/vouch/${p.membership_id}`,
+    en: () => ({
+      title: 'A neighbour needs your help',
+      body: 'A new neighbour asked you to confirm they live in your colony.',
+    }),
+    hi: () => ({
+      title: 'एक पड़ोसी को आपकी मदद चाहिए',
+      body: 'एक नए पड़ोसी ने आपसे पुष्टि माँगी है कि वे आपकी कॉलोनी में रहते हैं।',
+    }),
+  },
+  'verification.vouched': {
+    category: 'verification',
+    deeplink: () => 'padosi://verification',
+    en: (p) => ({
+      title: 'A neighbour confirmed you',
+      body: `${p.count} of ${p.needed} neighbours have confirmed you.`,
+    }),
+    hi: (p) => ({
+      title: 'एक पड़ोसी ने आपकी पुष्टि की',
+      body: `${p.needed} में से ${p.count} पड़ोसियों ने आपकी पुष्टि कर दी है।`,
+    }),
+  },
+  'verification.verified': {
+    category: 'verification',
+    deeplink: () => 'padosi://home',
+    en: () => ({ title: 'You are verified!', body: 'Welcome to your colony on Padosi.' }),
+    hi: () => ({ title: 'आप वेरिफ़ाई हो गए!', body: 'पड़ोसी पर अपनी कॉलोनी में आपका स्वागत है।' }),
+  },
+  'verification.rejected': {
+    category: 'verification',
+    deeplink: () => 'padosi://verification',
+    en: () => ({
+      title: 'Your join request was not approved',
+      body: 'Open the app to see why and what you can do next.',
+    }),
+    hi: () => ({
+      title: 'आपका जुड़ने का अनुरोध मंज़ूर नहीं हुआ',
+      body: 'कारण और आगे क्या करें, यह देखने के लिए ऐप खोलें।',
+    }),
+  },
+  'verification.document_rejected': {
+    category: 'verification',
+    deeplink: () => 'padosi://verification',
+    en: () => ({
+      title: 'Please send another document',
+      body: 'The document you sent could not be accepted. Open the app to see why.',
+    }),
+    hi: () => ({
+      title: 'कृपया दूसरा दस्तावेज़ भेजें',
+      body: 'आपका भेजा दस्तावेज़ स्वीकार नहीं हो सका। कारण देखने के लिए ऐप खोलें।',
+    }),
+  },
+  'rwa.join_requested': {
+    category: 'rwa',
+    en: () => ({
+      title: 'New join request',
+      body: 'A new resident wants to join your colony. Review it in Approvals.',
+    }),
+    hi: () => ({
+      title: 'जुड़ने का नया अनुरोध',
+      body: 'एक नए निवासी आपकी कॉलोनी से जुड़ना चाहते हैं। अनुमोदन में देखें।',
+    }),
+  },
+  'rwa.document_submitted': {
+    category: 'rwa',
+    en: () => ({
+      title: 'New document to review',
+      body: 'A resident sent a document to get verified. Review it in Approvals.',
+    }),
+    hi: () => ({
+      title: 'जाँच के लिए नया दस्तावेज़',
+      body: 'एक निवासी ने वेरिफ़िकेशन के लिए दस्तावेज़ भेजा है। अनुमोदन में देखें।',
+    }),
+  },
+} satisfies Record<string, Template>;
+
+export type NotificationType = keyof typeof TEMPLATES;
+
+export interface Rendered extends Text {
+  category: Category;
+  urgent: boolean;
+  deeplink: string | null;
+}
+
+/** Hindi for hi-*, English for everything else. */
+export function render(type: NotificationType, locale: string, params: Params = {}): Rendered {
+  const t: Template = TEMPLATES[type];
+  const text = locale.toLowerCase().startsWith('hi') ? t.hi(params) : t.en(params);
+  return {
+    ...text,
+    category: t.category,
+    urgent: t.urgent ?? false,
+    deeplink: t.deeplink ? t.deeplink(params) : null,
+  };
+}

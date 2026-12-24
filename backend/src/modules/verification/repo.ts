@@ -81,6 +81,21 @@ export async function hasRwaAdmin(tx: Tx, neighbourhoodId: string): Promise<bool
   return Boolean(row);
 }
 
+/** Users who run the colony's RWA dashboard (verified members with a committee role). */
+export async function rwaAdminUserIds(tx: Tx, neighbourhoodId: string): Promise<string[]> {
+  const rows = await tx
+    .selectDistinct({ userId: memberships.userId })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.neighbourhoodId, neighbourhoodId),
+        eq(memberships.status, 'verified'),
+        sql`cardinality(${memberships.adminRoles}) > 0`,
+      ),
+    );
+  return rows.map((r) => r.userId);
+}
+
 /** Vouches asked for or given on one request, with the neighbour's name. */
 export function vouchesFor(tx: Tx, membershipId: string) {
   return tx
