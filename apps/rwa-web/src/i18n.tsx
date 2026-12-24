@@ -217,6 +217,17 @@ const strings = {
   ops_soon: ['Coming soon', 'जल्द आ रहा है'],
   ops_console_link: ['Padosi team console', 'पड़ोसी टीम कंसोल'],
   rwa_dashboard_link: ['RWA dashboard', 'RWA डैशबोर्ड'],
+  // notifications (bell in the top bar)
+  notifications: ['Notifications', 'नोटिफ़िकेशन'],
+  notif_unread: ['{x} unread', '{x} बिना पढ़े'],
+  mark_all_read: ['Mark all read', 'सब पढ़ा हुआ करें'],
+  notif_empty_title: ['No notifications yet', 'अभी कोई नोटिफ़िकेशन नहीं'],
+  notif_empty_body: [
+    'Join requests and documents to review will show up here.',
+    'जुड़ने के अनुरोध और जाँचने वाले दस्तावेज़ यहाँ दिखेंगे।',
+  ],
+  show_older: ['Show older', 'पुराने दिखाएँ'],
+  just_now: ['Just now', 'अभी'],
   // misc
   coming_soon: ['Coming soon', 'जल्द आ रहा है'],
   coming_soon_body: [
@@ -303,6 +314,16 @@ export function requestedAgo(iso: string, lang: Lang) {
     'day',
   )
   return lang === 'hi' ? `अनुरोध ${ago}` : `Requested ${ago}`
+}
+
+/** "5 minutes ago", "2 hours ago", "yesterday"; under a minute is "Just now". */
+export function timeAgo(iso: string, lang: Lang) {
+  const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
+  if (s < 60) return strings.just_now[lang === 'hi' ? 1 : 0]
+  const fmt = new Intl.RelativeTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { numeric: 'auto' })
+  if (s < 3600) return fmt.format(-Math.floor(s / 60), 'minute')
+  if (s < 86_400) return fmt.format(-Math.floor(s / 3600), 'hour')
+  return fmt.format(-Math.floor(s / 86_400), 'day')
 }
 
 export function shortDate(iso: string | null, locale: string, withYear = false) {

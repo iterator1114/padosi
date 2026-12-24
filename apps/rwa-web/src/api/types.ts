@@ -115,3 +115,18 @@ export type OpsQueueItem = {
 }
 
 export type OpsQueue = { total: number; items: OpsQueueItem[]; next_cursor: string | null }
+
+/** GET /v1/me/notifications. title and body come in the user's language at the time it was sent. */
+export type NotificationItem = {
+  id: string
+  /** e.g. rwa.join_requested, verification.verified, account.new_login */
+  type: string
+  category: 'safety' | 'account' | 'verification' | 'rwa' | 'notices' | 'complaints' | 'feed'
+  title: string
+  body: string | null
+  deeplink: string | null
+  read: boolean
+  created_at: string
+}
+
+export type Inbox = { data: NotificationItem[]; unread_count: number; next_cursor: string | null }

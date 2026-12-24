@@ -107,6 +107,15 @@ export function refresh(): Promise<void> {
   return refreshing
 }
 
+/**
+ * WebSocket address for live events (wss://…/v1/rt?token=…). The server checks the token only when the
+ * socket opens, and closes with 4401 when it is not valid: call refresh() and open a new one.
+ */
+export async function realtimeUrl(): Promise<string> {
+  if (!access) await refresh()
+  return `${API_BASE.replace(/^http/, 'ws')}/v1/rt?token=${encodeURIComponent(access!)}`
+}
+
 /** Signed-in call. An expired access token is refreshed once and the call repeated. */
 export async function api<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: object): Promise<T> {
   if (!access) await refresh()
