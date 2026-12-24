@@ -3,6 +3,7 @@ import { notifyBucket } from '@/modules/feed/rules.js';
 import { FeedService } from '@/modules/feed/service.js';
 import { NoticeService } from '@/modules/notices/service.js';
 import { NotificationService, type NotifyInput } from '@/modules/notifications/service.js';
+import { StatusService } from '@/modules/status/service.js';
 import { VerificationService } from '@/modules/verification/service.js';
 import type { Container } from '@/platform/container.js';
 import type { HandlerContext, HandlerMap } from '@/platform/queue/consumer.js';
@@ -22,6 +23,7 @@ const services = new WeakMap<
     verification: VerificationService;
     notices: NoticeService;
     feed: FeedService;
+    status: StatusService;
   }
 >();
 function svc(c: Container) {
@@ -34,6 +36,7 @@ function svc(c: Container) {
       verification: new VerificationService(c, colony),
       notices,
       feed: new FeedService(c, notices),
+      status: new StatusService(c),
     };
     services.set(c, s);
   }
@@ -127,6 +130,33 @@ export const notificationHandlers: HandlerMap = {
         eventId: `feed.comment:${a.postId}:${bucket}`,
         params,
       });
+  },
+
+  // Colony Status: open apps refresh on every report. Followers get a push only when a problem starts
+  // or is fixed: one per status row, so merged reports never push twice.
+  'status.changed': async (event, ctx) => {
+    const p = event.payload as {
+      status_id: string;
+      neighbourhood_id: string;
+      kind: string;
+      change: 'issue_new' | 'issue_update' | 'restored' | 'ok';
+      by_rwa: boolean;
+      user_id: string;
+    };
+    await publishRealtime(ctx.c.redis, `nbhd:${p.neighbourhood_id}`, 'status.changed', {
+      id: p.status_id,
+      kind: p.kind,
+    }).catch((err: unknown) => ctx.log.warn({ err }, 'realtime publish failed'));
+    if (p.change !== 'issue_new' && p.change !== 'restored') return;
+    const a = await svc(ctx.c).status.audience(p.status_id, p.user_id);
+    if (!a || a.userIds.length === 0) return;
+    const type = p.change === 'issue_new' ? 'status.issue' : 'status.restored';
+    await send(ctx, {
+      type,
+      userIds: a.userIds,
+      eventId: `${type}:${p.status_id}`,
+      params: { kind: p.kind, by_rwa: String(p.by_rwa) },
+    });
   },
 
   'verification.vouch_requested': async (event, ctx) => {

@@ -13,12 +13,14 @@ export const CATEGORIES = [
   'notices',
   'complaints',
   'feed',
+  'status',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 /**
  * The switches under "Notify me about" in Settings (Figma RES-24), in screen order, with their default.
  * Safety is shown on and disabled. Categories without a switch (account, verification, rwa) are always on.
+ * Status has no switch either: people choose kinds to follow on the status screen.
  */
 export const SWITCHES = { notices: true, complaints: true, feed: false, safety: true } as const;
 export type SwitchKey = keyof typeof SWITCHES;
@@ -30,6 +32,17 @@ export const LOCKED_SWITCHES: SwitchKey[] = ['safety'];
 export const URGENT_CATEGORIES: readonly Category[] = ['safety', 'account'];
 
 type Params = Record<string, string | number>;
+
+/** Colony Status kinds in push text. */
+const KIND_TEXT: Record<string, { en: string; hi: string; backEn: string; backHi: string }> = {
+  power: { en: 'Power', hi: 'बिजली', backEn: 'Power is back', backHi: 'बिजली वापस आ गई' },
+  water: { en: 'Water', hi: 'पानी', backEn: 'Water is back', backHi: 'पानी वापस आ गया' },
+  gas: { en: 'Gas', hi: 'गैस', backEn: 'Gas is back', backHi: 'गैस वापस आ गई' },
+  internet: { en: 'Internet', hi: 'इंटरनेट', backEn: 'Internet is back', backHi: 'इंटरनेट फिर से चालू है' },
+  lift: { en: 'Lift', hi: 'लिफ़्ट', backEn: 'Lift is working again', backHi: 'लिफ़्ट फिर से चालू है' },
+  other: { en: 'Service', hi: 'सेवा', backEn: 'Service is back', backHi: 'सेवा फिर से चालू है' },
+};
+const kindText = (k: unknown) => KIND_TEXT[String(k)] ?? KIND_TEXT.other!;
 interface Text {
   title: string;
   body: string;
@@ -181,6 +194,30 @@ export const TEMPLATES = {
       title: 'आपकी टिप्पणी पर जवाब',
       body: `${p.name || 'एक पड़ोसी'} ने जवाब दिया। देखने के लिए टैप करें।`,
     }),
+  },
+  // Colony Status, to followers of the kind. A new problem also goes in quiet hours (FR-F25-03).
+  'status.issue': {
+    category: 'status',
+    ignoreQuiet: true,
+    deeplink: (p) => `padosi://status/${p.kind}`,
+    en: (p) => ({
+      title: `${kindText(p.kind).en} problem in your colony`,
+      body:
+        p.by_rwa === 'true'
+          ? 'Reported by your RWA. Tap for updates.'
+          : 'Reported by a neighbour. Tap for updates.',
+    }),
+    hi: (p) => ({
+      title: `आपकी कॉलोनी में ${kindText(p.kind).hi} की समस्या`,
+      body:
+        p.by_rwa === 'true' ? 'आपकी RWA ने बताया। अपडेट के लिए टैप करें।' : 'एक पड़ोसी ने बताया। अपडेट के लिए टैप करें।',
+    }),
+  },
+  'status.restored': {
+    category: 'status',
+    deeplink: (p) => `padosi://status/${p.kind}`,
+    en: (p) => ({ title: kindText(p.kind).backEn, body: 'The problem in your colony is fixed. Tap to see.' }),
+    hi: (p) => ({ title: kindText(p.kind).backHi, body: 'आपकी कॉलोनी में समस्या ठीक हो गई। देखने के लिए टैप करें।' }),
   },
 } satisfies Record<string, Template>;
 
