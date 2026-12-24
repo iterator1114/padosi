@@ -159,7 +159,7 @@ export const vouchRequests = pgTable('vouch_requests', {
 });
 
 // ---------- Uploads ----------
-export type UploadPurpose = 'verification_document' | 'notice_attachment';
+export type UploadPurpose = 'verification_document' | 'notice_attachment' | 'post_photo' | 'post_voice';
 export type UploadStatus = 'waiting' | 'attached' | 'deleted';
 
 export const uploads = pgTable('uploads', {
@@ -295,6 +295,102 @@ export const noticeReads = pgTable(
   },
   (t) => [primaryKey({ columns: [t.noticeId, t.userId] })],
 );
+
+// ---------- Feed ----------
+export type PostCategory = 'question' | 'info' | 'recommendation' | 'general';
+export type ContentStatus = 'active' | 'hidden' | 'removed';
+export type ReactionType = 'helpful' | 'thanks';
+
+/** A photo or voice note on a post, kept in private storage. */
+export interface PostFile {
+  upload_id: string;
+  bucket: 'documents';
+  object_key: string;
+  content_type: string;
+  size_bytes: number;
+}
+
+export const posts = pgTable('posts', {
+  id: uuid('id').primaryKey(),
+  neighbourhoodId: uuid('neighbourhood_id').notNull(),
+  authorId: uuid('author_id').notNull(),
+  category: text('category').$type<PostCategory>().notNull(),
+  body: text('body').notNull().default(''),
+  media: jsonb('media').$type<PostFile[]>().notNull().default([]),
+  voice: jsonb('voice').$type<PostFile | null>(),
+  helpfulCount: integer('helpful_count').notNull().default(0),
+  thanksCount: integer('thanks_count').notNull().default(0),
+  commentCount: integer('comment_count').notNull().default(0),
+  status: text('status').$type<ContentStatus>().notNull().default('active'),
+  editedAt: ts('edited_at'),
+  removedBy: uuid('removed_by'),
+  ...timestamps,
+});
+
+export const postComments = pgTable('post_comments', {
+  id: uuid('id').primaryKey(),
+  postId: uuid('post_id').notNull(),
+  neighbourhoodId: uuid('neighbourhood_id').notNull(),
+  authorId: uuid('author_id').notNull(),
+  parentId: uuid('parent_id'),
+  body: text('body').notNull(),
+  status: text('status').$type<ContentStatus>().notNull().default('active'),
+  removedBy: uuid('removed_by'),
+  ...timestamps,
+});
+
+export const postReactions = pgTable(
+  'post_reactions',
+  {
+    postId: uuid('post_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    neighbourhoodId: uuid('neighbourhood_id').notNull(),
+    type: text('type').$type<ReactionType>().notNull(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.userId] })],
+);
+
+// ---------- Moderation ----------
+export type ReportContentType = 'post' | 'comment' | 'user';
+export type ReportReason = 'spam' | 'abuse' | 'privacy' | 'fake' | 'safety' | 'other';
+
+export const userBlocks = pgTable(
+  'user_blocks',
+  {
+    blockerId: uuid('blocker_id').notNull(),
+    blockedId: uuid('blocked_id').notNull(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.blockerId, t.blockedId] })],
+);
+
+export const moderationItems = pgTable('moderation_items', {
+  id: uuid('id').primaryKey(),
+  contentType: text('content_type').$type<ReportContentType>().notNull(),
+  contentId: uuid('content_id').notNull(),
+  neighbourhoodId: uuid('neighbourhood_id'),
+  status: text('status').$type<'open' | 'resolved'>().notNull().default('open'),
+  topReason: text('top_reason').$type<ReportReason>().notNull(),
+  reportCount: integer('report_count').notNull().default(0),
+  dueAt: ts('due_at').notNull(),
+  decision: text('decision'),
+  resolvedBy: uuid('resolved_by'),
+  resolvedAt: ts('resolved_at'),
+  ...timestamps,
+});
+
+export const reports = pgTable('reports', {
+  id: uuid('id').primaryKey(),
+  reporterId: uuid('reporter_id').notNull(),
+  contentType: text('content_type').$type<ReportContentType>().notNull(),
+  contentId: uuid('content_id').notNull(),
+  neighbourhoodId: uuid('neighbourhood_id'),
+  reason: text('reason').$type<ReportReason>().notNull(),
+  note: text('note'),
+  moderationItemId: uuid('moderation_item_id').notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+});
 
 // ---------- Platform ----------
 export const outbox = pgTable('outbox', {

@@ -15,6 +15,7 @@ export type Topic =
   | 'verification.vouched'
   | 'verification.decided'
   | 'notice.published'
+  | 'post.commented'
   | (string & {});
 
 /**

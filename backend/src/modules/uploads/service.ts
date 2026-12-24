@@ -7,7 +7,7 @@ import { AppError } from '@/platform/http/errors.js';
 import type { AuthContext } from '@/platform/http/types.js';
 import { newId } from '@/platform/ids.js';
 import type { Bucket, ObjectStorage } from '@/platform/providers/storage.js';
-import { UPLOAD_RULES, type UploadInput, type UploadPurposeName } from './schemas.js';
+import { extensionFor, UPLOAD_RULES, type UploadInput, type UploadPurposeName } from './schemas.js';
 
 /** Upload and view links work for 5 minutes. */
 export const LINK_TTL_S = 5 * 60;
@@ -43,7 +43,7 @@ export class UploadService {
         throw new AppError('RATE_LIMITED', `At most ${DAILY_MAX} uploads in 24 hours.`);
 
       const id = newId();
-      const key = `${rule.folder}/${auth.userId}/${id}.${rule.types[input.content_type]}`;
+      const key = `${rule.folder}/${auth.userId}/${id}.${extensionFor(input.purpose, input.content_type)}`;
       await tx.insert(uploads).values({
         id,
         userId: auth.userId,
