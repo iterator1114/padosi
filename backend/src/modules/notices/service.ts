@@ -300,6 +300,14 @@ export class NoticeService {
     };
   }
 
+  /** The colony feed's top card: the newest pinned notice this resident gets, still showing. */
+  async pinnedFor(tx: Tx, userId: string, neighbourhoodId: string) {
+    const homes = await repo.myHomes(tx, userId, neighbourhoodId);
+    if (homes.length === 0) return null;
+    const [n] = await repo.feed(tx, neighbourhoodId, toViewer(userId, homes), { pinned: true, limit: 1 });
+    return n ? { id: n.id, title: n.title, priority: n.priority } : null;
+  }
+
   /** For the notification worker: who gets the push for a sent notice. null when it is gone. */
   async audience(noticeId: string) {
     return withTenantTx(this.c.db, SYSTEM, async (tx) => {

@@ -67,7 +67,15 @@ describe('push decision', () => {
 describe('templates', () => {
   it('every type has English and Hindi text and a known category', () => {
     for (const type of Object.keys(TEMPLATES) as NotificationType[]) {
-      const p = { membership_id: 'm1', count: 1, needed: 2, notice_id: 'n1', title: 'Water tank cleaning' };
+      const p = {
+        membership_id: 'm1',
+        count: 1,
+        needed: 2,
+        notice_id: 'n1',
+        title: 'Water tank cleaning',
+        post_id: 'p1',
+        name: 'Amit',
+      };
       const en = render(type, 'en-IN', p);
       const hi = render(type, 'hi-IN', p);
       assert.ok(en.title && en.body, type);

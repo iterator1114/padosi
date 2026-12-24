@@ -1,4 +1,6 @@
 import { ColonyService } from '@/modules/colony/service.js';
+import { notifyBucket } from '@/modules/feed/rules.js';
+import { FeedService } from '@/modules/feed/service.js';
 import { NoticeService } from '@/modules/notices/service.js';
 import { NotificationService, type NotifyInput } from '@/modules/notifications/service.js';
 import { VerificationService } from '@/modules/verification/service.js';
@@ -15,16 +17,23 @@ import { publishRealtime } from '@/platform/realtime/hub.js';
 // Services are built once per process, on first use.
 const services = new WeakMap<
   Container,
-  { notify: NotificationService; verification: VerificationService; notices: NoticeService }
+  {
+    notify: NotificationService;
+    verification: VerificationService;
+    notices: NoticeService;
+    feed: FeedService;
+  }
 >();
 function svc(c: Container) {
   let s = services.get(c);
   if (!s) {
     const colony = new ColonyService(c);
+    const notices = new NoticeService(c, colony);
     s = {
       notify: new NotificationService(c),
       verification: new VerificationService(c, colony),
-      notices: new NoticeService(c, colony),
+      notices,
+      feed: new FeedService(c, notices),
     };
     services.set(c, s);
   }
@@ -95,6 +104,29 @@ export const notificationHandlers: HandlerMap = {
       eventId: event.event_id,
       params: { notice_id: n.id, title: n.title },
     });
+  },
+
+  // RES-16: replies. One notification per post (or thread) per 30 minutes: the event id is the window.
+  'post.commented': async (event, ctx) => {
+    const p = event.payload as { comment_id: string };
+    const a = await svc(ctx.c).feed.commentAudience(p.comment_id);
+    if (!a) return;
+    const bucket = notifyBucket(new Date(event.occurred_at));
+    const params = { post_id: a.postId, name: a.commenterName ?? '' };
+    if (a.parentAuthor)
+      await send(ctx, {
+        type: 'feed.reply',
+        userIds: [a.parentAuthor],
+        eventId: `feed.reply:${a.threadId}:${bucket}`,
+        params,
+      });
+    if (a.postAuthor)
+      await send(ctx, {
+        type: 'feed.comment',
+        userIds: [a.postAuthor],
+        eventId: `feed.comment:${a.postId}:${bucket}`,
+        params,
+      });
   },
 
   'verification.vouch_requested': async (event, ctx) => {

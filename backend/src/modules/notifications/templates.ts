@@ -160,6 +160,28 @@ export const TEMPLATES = {
     en: (p) => ({ title: `Urgent: ${p.title}`, body: 'Urgent notice from your RWA. Tap to read.' }),
     hi: (p) => ({ title: `ज़रूरी: ${p.title}`, body: 'आपकी RWA की ज़रूरी सूचना। पढ़ने के लिए टैप करें।' }),
   },
+  // Feed: at most one per post (or thread) in 30 minutes, naming the first person who replied.
+  'feed.comment': {
+    category: 'feed',
+    deeplink: (p) => `padosi://posts/${p.post_id}`,
+    en: (p) => ({ title: 'New reply on your post', body: `${p.name || 'A neighbour'} replied. Tap to see.` }),
+    hi: (p) => ({
+      title: 'आपकी पोस्ट पर नया जवाब',
+      body: `${p.name || 'एक पड़ोसी'} ने जवाब दिया। देखने के लिए टैप करें।`,
+    }),
+  },
+  'feed.reply': {
+    category: 'feed',
+    deeplink: (p) => `padosi://posts/${p.post_id}`,
+    en: (p) => ({
+      title: 'New reply to your comment',
+      body: `${p.name || 'A neighbour'} replied. Tap to see.`,
+    }),
+    hi: (p) => ({
+      title: 'आपकी टिप्पणी पर जवाब',
+      body: `${p.name || 'एक पड़ोसी'} ने जवाब दिया। देखने के लिए टैप करें।`,
+    }),
+  },
 } satisfies Record<string, Template>;
 
 export type NotificationType = keyof typeof TEMPLATES;
