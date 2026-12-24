@@ -76,6 +76,8 @@ describe('templates', () => {
         post_id: 'p1',
         name: 'Amit',
         kind: 'water',
+        label: 'Water supply',
+        time: '06:30',
       };
       const en = render(type, 'en-IN', p);
       const hi = render(type, 'hi-IN', p);

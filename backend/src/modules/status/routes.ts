@@ -33,7 +33,7 @@ export const statusModule: FastifyPluginAsync = async (app) => {
 - \`current\` has the latest report of each kind from the last 6 hours, problems first. Empty means nobody reported anything: show "All fine".
 - A kind with \`state: restored\` or \`ok\` is working again: show it in green until it drops off.
 - \`can_confirm\` shows the "Same problem here" button. 2 households = \`confirmed\`.
-- \`history\` covers 30 days. \`timings\` stays empty until the timings board (BE-39) is built.
+- \`history\` covers 30 days. \`timings\` is the RWA's board (water, garbage van, milk). \`remind\` shows this user's "Remind me" (\`PUT /v1/neighbourhoods/{id}/timings/{timingId}/reminder\`).
 - Verified residents of this colony only: \`MEMBERSHIP_REQUIRED\` for anyone else.`,
         params: NeighbourhoodParams,
         querystring: StatusQuery,

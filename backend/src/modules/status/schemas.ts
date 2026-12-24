@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TimingItem } from '@/modules/essentials/schemas.js';
 
 /** Colony Status (Figma RES-14 status card, RES-19, RWA-08; BE-37, BE-38; rule BR-35). */
 
@@ -75,8 +76,8 @@ export const StatusResult = z.object({
     .array(z.object({ kind: Kind, state: State, by_rwa: z.boolean(), at: z.iso.datetime() }))
     .describe('Reports of the last 30 days, newest first (at most 200)'),
   timings: z
-    .array(z.object({ label: z.string(), time: z.string() }))
-    .describe('Timings board (water, garbage van, milk). Empty until BE-39'),
+    .array(TimingItem)
+    .describe('Timings board set by the RWA (water, garbage van, milk), with this user\'s "Remind me"'),
   following: z.array(Kind).describe('Kinds this user gets a push for'),
 });
 
