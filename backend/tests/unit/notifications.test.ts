@@ -67,11 +67,13 @@ describe('push decision', () => {
 describe('templates', () => {
   it('every type has English and Hindi text and a known category', () => {
     for (const type of Object.keys(TEMPLATES) as NotificationType[]) {
-      const p = { membership_id: 'm1', count: 1, needed: 2 };
+      const p = { membership_id: 'm1', count: 1, needed: 2, notice_id: 'n1', title: 'Water tank cleaning' };
       const en = render(type, 'en-IN', p);
       const hi = render(type, 'hi-IN', p);
       assert.ok(en.title && en.body, type);
-      assert.ok(/[ऀ-ॿ]/.test(hi.title) && /[ऀ-ॿ]/.test(hi.body), `${type} Hindi`);
+      // A notice title is the RWA's own words, in whatever language they wrote it.
+      const ownTitle = type.startsWith('notice.');
+      assert.ok((ownTitle || /[ऀ-ॿ]/.test(hi.title)) && /[ऀ-ॿ]/.test(hi.body), `${type} Hindi`);
       assert.ok(!/[ऀ-ॿ]/.test(en.title + en.body), `${type} English has no Devanagari`);
       assert.ok(CATEGORIES.includes(en.category), type);
       assert.ok(!/undefined/.test(en.body + hi.body + (en.deeplink ?? '')), `${type} params`);

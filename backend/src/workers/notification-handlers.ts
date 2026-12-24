@@ -1,8 +1,10 @@
 import { ColonyService } from '@/modules/colony/service.js';
+import { NoticeService } from '@/modules/notices/service.js';
 import { NotificationService, type NotifyInput } from '@/modules/notifications/service.js';
 import { VerificationService } from '@/modules/verification/service.js';
 import type { Container } from '@/platform/container.js';
 import type { HandlerContext, HandlerMap } from '@/platform/queue/consumer.js';
+import { publishRealtime } from '@/platform/realtime/hub.js';
 
 /**
  * Consumers of the default queue. One entry per topic; handlers must be idempotent.
@@ -11,13 +13,18 @@ import type { HandlerContext, HandlerMap } from '@/platform/queue/consumer.js';
  */
 
 // Services are built once per process, on first use.
-const services = new WeakMap<Container, { notify: NotificationService; verification: VerificationService }>();
+const services = new WeakMap<
+  Container,
+  { notify: NotificationService; verification: VerificationService; notices: NoticeService }
+>();
 function svc(c: Container) {
   let s = services.get(c);
   if (!s) {
+    const colony = new ColonyService(c);
     s = {
       notify: new NotificationService(c),
-      verification: new VerificationService(c, new ColonyService(c)),
+      verification: new VerificationService(c, colony),
+      notices: new NoticeService(c, colony),
     };
     services.set(c, s);
   }
@@ -70,6 +77,24 @@ export const notificationHandlers: HandlerMap = {
     const admins = await svc(ctx.c).verification.rwaAdminIds(p.neighbourhood_id);
     if (admins.length === 0) return;
     await send(ctx, { type: 'rwa.document_submitted', userIds: admins, eventId: event.event_id });
+  },
+
+  // RWA notice sent: everyone in its audience (not the author). Urgent also goes in quiet hours.
+  'notice.published': async (event, ctx) => {
+    const p = event.payload as { notice_id: string };
+    const n = await svc(ctx.c).notices.audience(p.notice_id);
+    if (!n) return;
+    // Open apps refresh their Notices list. Only the id: the colony channel also reaches people outside the audience.
+    await publishRealtime(ctx.c.redis, `nbhd:${n.neighbourhoodId}`, 'notice.published', { id: n.id }).catch(
+      (err: unknown) => ctx.log.warn({ err }, 'realtime publish failed'),
+    );
+    if (n.userIds.length === 0) return;
+    await send(ctx, {
+      type: n.priority === 'urgent' ? 'notice.urgent' : 'notice.published',
+      userIds: n.userIds,
+      eventId: event.event_id,
+      params: { notice_id: n.id, title: n.title },
+    });
   },
 
   'verification.vouch_requested': async (event, ctx) => {
