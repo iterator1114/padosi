@@ -1,20 +1,33 @@
 import { useCallback, useState } from 'react'
 import { useI18n } from '../i18n'
-import { navigate } from '../router'
+import { navigate, useLocation } from '../router'
 import { useSession } from '../session'
 import { AppIcon, Button } from '../ui'
-import { OpsShell } from './OpsShell'
+import { ClaimsQueue } from './ClaimsQueue'
+import { OPS_CLAIMS, OPS_VERIFICATION, OpsShell } from './OpsShell'
 import { VerificationQueue } from './VerificationQueue'
 
 /** /ops: the Padosi team console. The backend decides who is on the team (ROLE_FORBIDDEN otherwise). */
 export function OpsApp() {
-  const [count, setCount] = useState<number | null>(null)
+  const { path } = useLocation()
+  const [counts, setCounts] = useState<Record<string, number | null>>({})
   const [forbidden, setForbidden] = useState(false)
   const onForbidden = useCallback(() => setForbidden(true), [])
+  const countFor = useCallback(
+    (page: string) => (n: number) => setCounts((c) => (c[page] === n ? c : { ...c, [page]: n })),
+    [],
+  )
+  const onVerificationCount = useCallback((n: number) => countFor(OPS_VERIFICATION)(n), [countFor])
+  const onClaimsCount = useCallback((n: number) => countFor(OPS_CLAIMS)(n), [countFor])
   if (forbidden) return <NotStaff />
+  const page = path === OPS_CLAIMS ? OPS_CLAIMS : OPS_VERIFICATION
   return (
-    <OpsShell count={count}>
-      <VerificationQueue onCount={setCount} onForbidden={onForbidden} />
+    <OpsShell path={page} counts={counts}>
+      {page === OPS_CLAIMS ? (
+        <ClaimsQueue onCount={onClaimsCount} onForbidden={onForbidden} />
+      ) : (
+        <VerificationQueue onCount={onVerificationCount} onForbidden={onForbidden} />
+      )}
     </OpsShell>
   )
 }

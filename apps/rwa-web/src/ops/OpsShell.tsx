@@ -16,11 +16,14 @@ import { navigate } from '../router'
 import { useSession } from '../session'
 import { AppIcon, Avatar, Icon } from '../ui'
 
-/** Only Verification has a backend today; the rest show as "Coming soon" (Figma CON-01 … CON-16). */
-const NAV: { label: Key; icon: string; live?: boolean }[] = [
+/** Pages with a backend have a path; the rest show as "Coming soon" (Figma CON-01 … CON-16). */
+export const OPS_VERIFICATION = '/ops'
+export const OPS_CLAIMS = '/ops/rwa-claims'
+const NAV: { label: Key; icon: string; path?: string }[] = [
   { label: 'ops_nav_pilot', icon: homeIcon },
   { label: 'ops_nav_colonies', icon: pinIcon },
-  { label: 'ops_nav_verification', icon: checkIcon, live: true },
+  { label: 'ops_nav_verification', icon: checkIcon, path: OPS_VERIFICATION },
+  { label: 'ops_nav_rwa_claims', icon: shieldIcon, path: OPS_CLAIMS },
   { label: 'ops_nav_kyc', icon: toolIcon },
   { label: 'ops_nav_moderation', icon: shieldIcon },
   { label: 'ops_nav_alerts', icon: zapIcon },
@@ -36,7 +39,16 @@ const isProduction = !/localhost|127\.0\.0\.1|-dev\b|\.dev\b|staging/.test(API_B
  * Padosi team console frame: dark sidebar + top bar (Figma CON-05).
  * Desktop (lg+): full sidebar. Tablet (md): icons only. Phone: the sidebar opens from ☰.
  */
-export function OpsShell({ count, children }: { count: number | null; children: ReactNode }) {
+export function OpsShell({
+  path,
+  counts,
+  children,
+}: {
+  path: string
+  /** Waiting items per nav path (the badge). */
+  counts: Record<string, number | null>
+  children: ReactNode
+}) {
   const [navOpen, setNavOpen] = useState(false)
   useEffect(() => {
     const close = (e: KeyboardEvent) => e.key === 'Escape' && setNavOpen(false)
@@ -45,11 +57,17 @@ export function OpsShell({ count, children }: { count: number | null; children: 
   }, [])
   return (
     <div className="flex h-full">
-      <Sidebar count={count} className="hidden md:flex" />
+      <Sidebar path={path} counts={counts} className="hidden md:flex" />
       {navOpen && (
         <div className="bg-scrim fixed inset-0 z-40 md:hidden" onClick={() => setNavOpen(false)}>
           <div className="h-full w-[280px] max-w-[85%]" onClick={(e) => e.stopPropagation()}>
-            <Sidebar count={count} drawer className="flex h-full" />
+            <Sidebar
+              path={path}
+              counts={counts}
+              drawer
+              className="flex h-full"
+              onPick={() => setNavOpen(false)}
+            />
           </div>
         </div>
       )}
@@ -62,13 +80,17 @@ export function OpsShell({ count, children }: { count: number | null; children: 
 }
 
 function Sidebar({
-  count,
+  path,
+  counts,
   drawer = false,
   className,
+  onPick,
 }: {
-  count: number | null
+  path: string
+  counts: Record<string, number | null>
   drawer?: boolean
   className: string
+  onPick?: () => void
 }) {
   const { t } = useI18n()
   const compactHide = drawer ? '' : 'md:max-lg:sr-only'
@@ -86,7 +108,7 @@ function Sidebar({
       {NAV.map((item) => {
         const label = t(item.label)
         const row = `relative flex items-center gap-3 rounded-xl px-3 py-2 text-white ${drawer ? '' : 'max-lg:justify-center'}`
-        if (!item.live) {
+        if (!item.path) {
           return (
             <span
               key={item.label}
@@ -99,12 +121,20 @@ function Sidebar({
             </span>
           )
         }
+        const current = item.path === path
+        const count = counts[item.path] ?? null
         return (
-          <span
+          <a
             key={item.label}
-            aria-current="page"
+            href={item.path}
+            aria-current={current ? 'page' : undefined}
             title={label}
-            className={`${row} text-body-strong bg-white/16`}
+            onClick={(e) => {
+              e.preventDefault()
+              navigate(item.path!)
+              onPick?.()
+            }}
+            className={`${row} text-body-strong ${current ? 'bg-white/16' : 'hover:bg-white/8'}`}
           >
             <Icon src={item.icon} />
             <span className={`flex-1 ${compactHide}`}>{label}</span>
@@ -120,7 +150,7 @@ function Sidebar({
                 )}
               </>
             )}
-          </span>
+          </a>
         )
       })}
     </nav>

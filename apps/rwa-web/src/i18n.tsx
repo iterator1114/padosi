@@ -25,12 +25,72 @@ const strings = {
   seconds: ['s', 'से.'],
   resident_hint: ['Are you a resident? Use the Padosi app instead.', 'क्या आप निवासी हैं? पड़ोसी ऐप इस्तेमाल करें।'],
   trouble: ['Trouble logging in? Contact Padosi support', 'लॉगिन में दिक्कत? पड़ोसी सपोर्ट से संपर्क करें'],
-  // not an admin
-  not_admin_title: ['You are not an RWA admin yet', 'आप अभी RWA एडमिन नहीं हैं'],
-  not_admin_body: [
-    'This number is not an admin of any colony on Padosi. Ask your RWA, or claim admin access (coming soon).',
-    'यह नंबर पड़ोसी पर किसी कॉलोनी का एडमिन नहीं है। अपनी RWA से पूछें, या एडमिन बनने का अनुरोध करें (जल्द आ रहा है)।',
+  // RWA admin claim (RWA-02)
+  claim_title: ['Claim admin access', 'एडमिन एक्सेस का दावा करें'],
+  claim_sub: [
+    'Tell us your role. Our team checks every claim by hand.',
+    'अपनी भूमिका बताएं। हमारी टीम हर दावे को ख़ुद जांचती है।',
   ],
+  claim_colony: ['Colony', 'कॉलोनी'],
+  claim_role: ['Your role in the RWA', 'RWA में आपकी भूमिका'],
+  pos_president: ['President', 'अध्यक्ष'],
+  pos_secretary: ['Secretary', 'सचिव'],
+  pos_treasurer: ['Treasurer', 'कोषाध्यक्ष'],
+  pos_committee_member: ['Committee member', 'समिति सदस्य'],
+  claim_name: ['Full name', 'पूरा नाम'],
+  claim_flat: ['Your flat', 'आपका फ़्लैट'],
+  claim_proof: ['Proof of your role', 'भूमिका का प्रमाण'],
+  claim_upload: ['Drop a file or click to upload', 'फ़ाइल यहां छोड़ें या अपलोड करें'],
+  claim_upload_sub: [
+    'RWA letterhead, appointment letter or meeting minutes · PDF or JPG, up to 5 MB',
+    'RWA लेटरहेड, नियुक्ति पत्र या मीटिंग के मिनट्स · PDF या JPG, 5 MB तक',
+  ],
+  claim_uploading: ['Uploading…', 'अपलोड हो रहा है…'],
+  claim_too_many_files: ['At most 3 files.', 'ज़्यादा से ज़्यादा 3 फ़ाइलें।'],
+  claim_remove_file: ['Remove {x}', '{x} हटाएं'],
+  claim_phones: ['No document? Add 2 committee members', 'दस्तावेज़ नहीं है? समिति के 2 सदस्य जोड़ें'],
+  claim_phones_sub: [
+    'Our team will call them to confirm your role.',
+    'हमारी टीम आपकी भूमिका पक्की करने के लिए उन्हें फ़ोन करेगी।',
+  ],
+  claim_phone_n: ['Member {x} mobile', 'सदस्य {x} का मोबाइल'],
+  claim_note: ['Usually reviewed within 24 hours.', 'आमतौर पर 24 घंटे में जांच हो जाती है।'],
+  claim_submit: ['Submit for review', 'जांच के लिए भेजें'],
+  claim_need_name: ['Enter your full name.', 'अपना पूरा नाम लिखें।'],
+  claim_need_role: ['Choose your role in the RWA.', 'RWA में अपनी भूमिका चुनें।'],
+  claim_need_proof: [
+    'Upload a document, or add the numbers of 2 committee members.',
+    'कोई दस्तावेज़ अपलोड करें, या समिति के 2 सदस्यों के नंबर जोड़ें।',
+  ],
+  claim_bad_phone: ['Enter a 10-digit mobile number.', '10 अंकों का मोबाइल नंबर लिखें।'],
+  claim_already_open: [
+    'Your claim for this colony is already with the Padosi team.',
+    'इस कॉलोनी के लिए आपका दावा पहले से पड़ोसी टीम के पास है।',
+  ],
+  claim_no_home_title: ['Join your colony first', 'पहले अपनी कॉलोनी से जुड़ें'],
+  claim_no_home_body: [
+    'Open the Padosi app, join your colony and add your flat. Then come back here to claim admin access.',
+    'पड़ोसी ऐप खोलें, अपनी कॉलोनी से जुड़ें और अपना फ़्लैट जोड़ें। फिर एडमिन एक्सेस का दावा करने यहां लौटें।',
+  ],
+  claim_check_again: ['I have joined, check again', 'मैं जुड़ गया, फिर जांचें'],
+  // claim pending / rejected
+  claim_pending_title: ["We're checking your claim", 'हम आपका दावा जांच रहे हैं'],
+  claim_pending_sub: [
+    'Usually under 24 hours. We will send you a notification when it is done.',
+    'आमतौर पर 24 घंटे से कम। पूरा होने पर हम आपको सूचना भेजेंगे।',
+  ],
+  claim_step_sent: ['Claim submitted', 'दावा भेजा गया'],
+  claim_step_review: ['Padosi team review', 'पड़ोसी टीम जांच'],
+  claim_step_review_now: ['In progress', 'जारी है'],
+  claim_step_access: ['Admin access', 'एडमिन एक्सेस'],
+  claim_step_access_next: ['After approval', 'मंज़ूरी के बाद'],
+  claim_rejected_title: ['Your claim was not approved', 'आपका दावा मंज़ूर नहीं हुआ'],
+  claim_rejected_sub: [
+    'Fix what our team asked for and claim again.',
+    'हमारी टीम ने जो कहा है उसे ठीक करें और फिर से दावा करें।',
+  ],
+  claim_reason: ['Reason from the Padosi team', 'पड़ोसी टीम का कारण'],
+  claim_again: ['Claim again', 'फिर से दावा करें'],
   log_out: ['Log out', 'लॉग आउट'],
   // shell
   nav_dashboard: ['Dashboard', 'डैशबोर्ड'],
@@ -213,6 +273,49 @@ const strings = {
   ops_not_staff_body: [
     'This number is not on the Padosi team. RWA admins can use the dashboard.',
     'यह नंबर पड़ोसी टीम में नहीं है। RWA एडमिन डैशबोर्ड इस्तेमाल करें।',
+  ],
+  ops_nav_rwa_claims: ['RWA claims', 'RWA दावे'],
+  ops_claims_title: ['RWA admin claims', 'RWA एडमिन दावे'],
+  ops_claims_sub: [
+    'People who say they run their colony’s RWA. Call them, check the proof, then decide.',
+    'जो कहते हैं कि वे अपनी कॉलोनी की RWA चलाते हैं। फ़ोन करें, प्रमाण जांचें, फिर फ़ैसला करें।',
+  ],
+  ops_claims_empty_title: ['No claims to review', 'जांचने के लिए कोई दावा नहीं'],
+  ops_claims_empty_body: ['New RWA admin claims will show up here.', 'नए RWA एडमिन दावे यहां दिखेंगे।'],
+  ops_claim_wants: ['wants to be {x}', '{x} बनना चाहते हैं'],
+  ops_claim_home_pending: ['Home not verified yet', 'घर अभी सत्यापित नहीं'],
+  ops_claim_home_verified: ['Home verified', 'घर सत्यापित'],
+  ops_claim_call: ['Call', 'फ़ोन करें'],
+  ops_claim_dispute: [
+    'Dispute: {x} other open claims for this colony. Decide them together.',
+    'विवाद: इस कॉलोनी के {x} और खुले दावे हैं। सबका फ़ैसला साथ करें।',
+  ],
+  ops_claim_change: [
+    'This colony already has {x} admins. Approving adds one more — check with them.',
+    'इस कॉलोनी में पहले से {x} एडमिन हैं। मंज़ूरी से एक और जुड़ेगा — उनसे पूछ लें।',
+  ],
+  ops_claim_proof: ['Proof', 'प्रमाण'],
+  ops_claim_no_proof: [
+    'No document. Call the committee members below.',
+    'कोई दस्तावेज़ नहीं। नीचे दिए समिति सदस्यों को फ़ोन करें।',
+  ],
+  ops_claim_members: ['Committee members to call', 'फ़ोन करने के लिए समिति सदस्य'],
+  ops_claim_file_n: ['Document {x}', 'दस्तावेज़ {x}'],
+  ops_claim_reason: [
+    'Reason (needed for reject; the claimant sees it)',
+    'कारण (रिजेक्ट के लिए ज़रूरी; दावा करने वाले को दिखेगा)',
+  ],
+  ops_claim_reason_placeholder: [
+    'For example: the committee letter is not signed. Upload the signed letter.',
+    'जैसे: समिति का पत्र साइन नहीं है। साइन किया हुआ पत्र अपलोड करें।',
+  ],
+  ops_claim_need_reason: ['Write why, so they can fix it.', 'कारण लिखें, ताकि वे ठीक कर सकें।'],
+  ops_claim_approve: ['Approve as admin', 'एडमिन के रूप में मंज़ूर करें'],
+  ops_claim_approved: ['{x} is now an RWA admin.', '{x} अब RWA एडमिन हैं।'],
+  ops_claim_rejected: ['Rejected the claim of {x}.', '{x} का दावा रिजेक्ट किया गया।'],
+  ops_claim_conflict: [
+    'Already decided, or their home in this colony is no longer open. Reject the claim.',
+    'पहले ही फ़ैसला हो चुका है, या इस कॉलोनी में उनका घर अब खुला नहीं है। दावा रिजेक्ट करें।',
   ],
   ops_soon: ['Coming soon', 'जल्द आ रहा है'],
   ops_console_link: ['Padosi team console', 'पड़ोसी टीम कंसोल'],
@@ -491,6 +594,7 @@ const errors: Record<string, [string, string]> = {
   INVALID_STATE_TRANSITION: ['Already decided by someone else.', 'किसी और ने पहले ही फ़ैसला कर दिया।'],
   NETWORK: ['No internet, or the server is not answering.', 'इंटरनेट नहीं है, या सर्वर जवाब नहीं दे रहा।'],
   UPSTREAM_UNAVAILABLE: ['SMS could not be sent. Try again.', 'SMS नहीं भेजा जा सका। फिर कोशिश करें।'],
+  MEMBERSHIP_REQUIRED: ['Join this colony in the Padosi app first.', 'पहले पड़ोसी ऐप में इस कॉलोनी से जुड़ें।'],
   UPLOAD_FAILED: ['The file could not be uploaded. Try again.', 'फ़ाइल अपलोड नहीं हो सकी। फिर कोशिश करें।'],
 }
 
@@ -540,6 +644,7 @@ export function adminRoleLabel(role: string | undefined, lang: Lang) {
     secretary: ['Secretary', 'सचिव'],
     president: ['President', 'अध्यक्ष'],
     treasurer: ['Treasurer', 'कोषाध्यक्ष'],
+    committee_member: ['Committee member', 'समिति सदस्य'],
   }
   if (!role) return ''
   return (labels[role] ?? [role, role])[lang === 'hi' ? 1 : 0]

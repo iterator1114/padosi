@@ -17,6 +17,8 @@ export type Topic =
   | 'notice.published'
   | 'post.commented'
   | 'status.changed'
+  | 'rwa.claim_created'
+  | 'rwa.claim_decided'
   | (string & {});
 
 /**

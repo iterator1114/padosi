@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useI18n } from './i18n'
 import { Approvals } from './pages/Approvals'
+import { Claim } from './pages/Claim'
 import { ComingSoon } from './pages/ComingSoon'
 import { Dashboard } from './pages/Dashboard'
 import { Login } from './pages/Login'
@@ -10,7 +11,6 @@ import { Notices } from './pages/Notices'
 import { Settings } from './pages/Settings'
 import { Status } from './pages/Status'
 import { NotStaff, OpsApp } from './ops/OpsApp'
-import { NotAdmin } from './pages/NotAdmin'
 import { navigate, useLocation } from './router'
 import { ColonyProvider, useSession } from './session'
 import { Shell } from './Shell'
@@ -54,12 +54,12 @@ export function App() {
   if (ops) return state.me.is_staff ? <OpsApp /> : <NotStaff />
   if (!state.colonyId)
     return state.me.is_staff ? (
-      // On its way to /ops (effect above): no "not an admin" page in between.
+      // On its way to /ops (effect above): no claim page in between.
       <Centered>
         <Spinner />
       </Centered>
     ) : (
-      <NotAdmin />
+      <Claim />
     )
 
   return (

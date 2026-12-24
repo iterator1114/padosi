@@ -278,3 +278,56 @@ export type Essentials = {
   updated_at: string | null
   can_edit: boolean
 }
+
+// ---------------------------------------------------------------- RWA admin claim (RWA-02, CON-05)
+
+export type ClaimPosition = 'president' | 'secretary' | 'treasurer' | 'committee_member'
+export type ClaimStatus = 'pending_ops' | 'approved' | 'rejected'
+
+/** GET /v1/rwa/claims/mine, newest first. */
+export type MyClaim = {
+  id: string
+  neighbourhood_id: string
+  colony: LocalText
+  position: ClaimPosition
+  status: ClaimStatus
+  reason: string | null
+  created_at: string
+  decided_at: string | null
+}
+export type MyClaims = { data: MyClaim[] }
+export type ClaimCreated = { claim_id: string; status: 'pending_ops' }
+
+/** GET /v1/admin/rwa-claims (Padosi team). */
+export type ClaimQueueItem = {
+  id: string
+  colony: { id: string; name: LocalText }
+  claimant: {
+    user_id: string
+    name: string | null
+    phone_masked: string | null
+    unit_label: string | null
+    block: LocalText | null
+    home_status: 'pending' | 'verified'
+  }
+  position: ClaimPosition
+  status: ClaimStatus
+  files: number
+  member_phones: number
+  /** Other open claims for this colony: more than 0 is a dispute. */
+  other_claims: number
+  /** Admins the colony has now: more than 0 is a change of committee. */
+  current_admins: number
+  reason: string | null
+  created_at: string
+  decided_at: string | null
+}
+export type ClaimQueue = { data: ClaimQueueItem[]; next_cursor: string | null }
+
+/** GET /v1/admin/rwa-claims/{id}: opening it is in the audit log. */
+export type ClaimDetail = ClaimQueueItem & {
+  claimant_phone: string | null
+  member_phones_full: string[]
+  proof: { url: string; content_type: string; expires_at: string }[]
+  others: { id: string; name: string | null; position: ClaimPosition; created_at: string }[]
+}
