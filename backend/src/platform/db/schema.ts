@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigserial,
+  boolean,
   char,
   customType,
   inet,
@@ -158,7 +159,7 @@ export const vouchRequests = pgTable('vouch_requests', {
 });
 
 // ---------- Uploads ----------
-export type UploadPurpose = 'verification_document';
+export type UploadPurpose = 'verification_document' | 'notice_attachment';
 export type UploadStatus = 'waiting' | 'attached' | 'deleted';
 
 export const uploads = pgTable('uploads', {
@@ -234,6 +235,66 @@ export const pushTickets = pgTable('push_tickets', {
   sessionId: uuid('session_id').notNull(),
   createdAt: ts('created_at').notNull().defaultNow(),
 });
+
+// ---------- Notices ----------
+export type NoticePriority = 'normal' | 'important' | 'urgent';
+export type NoticeCategory = 'general' | 'event' | 'maintenance';
+export type NoticeScope = 'all' | 'blocks' | 'owners' | 'tenants';
+
+export interface NoticeAttachment {
+  upload_id: string;
+  name: string;
+  bucket: 'documents';
+  object_key: string;
+  content_type: string;
+  size_bytes: number;
+}
+
+export const notices = pgTable('notices', {
+  id: uuid('id').primaryKey(),
+  neighbourhoodId: uuid('neighbourhood_id').notNull(),
+  authorId: uuid('author_id').notNull(),
+  authorRole: text('author_role').notNull(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  priority: text('priority').$type<NoticePriority>().notNull(),
+  category: text('category').$type<NoticeCategory>().notNull().default('general'),
+  audienceScope: text('audience_scope').$type<NoticeScope>().notNull(),
+  audienceBlockIds: uuid('audience_block_ids')
+    .array()
+    .notNull()
+    .default(sql`'{}'::uuid[]`),
+  pinned: boolean('pinned').notNull().default(false),
+  attachments: jsonb('attachments').$type<NoticeAttachment[]>().notNull().default([]),
+  status: text('status').$type<'draft' | 'published'>().notNull(),
+  publishedAt: ts('published_at'),
+  expiresAt: ts('expires_at'),
+  ...timestamps,
+  deletedAt: ts('deleted_at'),
+});
+
+export const noticeRecipients = pgTable(
+  'notice_recipients',
+  {
+    noticeId: uuid('notice_id').notNull(),
+    neighbourhoodId: uuid('neighbourhood_id').notNull(),
+    unitId: uuid('unit_id').notNull(),
+    blockPlaceId: uuid('block_place_id'),
+  },
+  (t) => [primaryKey({ columns: [t.noticeId, t.unitId] })],
+);
+
+export const noticeReads = pgTable(
+  'notice_reads',
+  {
+    noticeId: uuid('notice_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    neighbourhoodId: uuid('neighbourhood_id').notNull(),
+    unitId: uuid('unit_id'),
+    readAt: ts('read_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.noticeId, t.userId] })],
+);
 
 // ---------- Platform ----------
 export const outbox = pgTable('outbox', {

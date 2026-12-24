@@ -38,6 +38,8 @@ interface Template {
   category: Category;
   /** High priority, `sos` Android channel. Only for safety. */
   urgent?: boolean;
+  /** Also pushed in quiet hours and past the daily cap, but still muted by the user's switch. */
+  ignoreQuiet?: boolean;
   deeplink?: (p: Params) => string;
   en: (p: Params) => Text;
   hi: (p: Params) => Text;
@@ -144,6 +146,20 @@ export const TEMPLATES = {
       body: 'एक निवासी ने वेरिफ़िकेशन के लिए दस्तावेज़ भेजा है। अनुमोदन में देखें।',
     }),
   },
+  // Notices: the title is the RWA's own words, shown as written. The body says who sent it.
+  'notice.published': {
+    category: 'notices',
+    deeplink: (p) => `padosi://notices/${p.notice_id}`,
+    en: (p) => ({ title: String(p.title), body: 'New notice from your RWA. Tap to read.' }),
+    hi: (p) => ({ title: String(p.title), body: 'आपकी RWA की नई सूचना। पढ़ने के लिए टैप करें।' }),
+  },
+  'notice.urgent': {
+    category: 'notices',
+    ignoreQuiet: true,
+    deeplink: (p) => `padosi://notices/${p.notice_id}`,
+    en: (p) => ({ title: `Urgent: ${p.title}`, body: 'Urgent notice from your RWA. Tap to read.' }),
+    hi: (p) => ({ title: `ज़रूरी: ${p.title}`, body: 'आपकी RWA की ज़रूरी सूचना। पढ़ने के लिए टैप करें।' }),
+  },
 } satisfies Record<string, Template>;
 
 export type NotificationType = keyof typeof TEMPLATES;
@@ -151,6 +167,7 @@ export type NotificationType = keyof typeof TEMPLATES;
 export interface Rendered extends Text {
   category: Category;
   urgent: boolean;
+  ignoreQuiet: boolean;
   deeplink: string | null;
 }
 
@@ -162,6 +179,7 @@ export function render(type: NotificationType, locale: string, params: Params = 
     ...text,
     category: t.category,
     urgent: t.urgent ?? false,
+    ignoreQuiet: t.ignoreQuiet ?? false,
     deeplink: t.deeplink ? t.deeplink(params) : null,
   };
 }

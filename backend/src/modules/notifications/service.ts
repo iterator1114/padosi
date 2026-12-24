@@ -74,7 +74,7 @@ export class NotificationService {
         dedupeKey,
       };
     });
-    const urgent = render(input.type, 'en', params).urgent;
+    const { urgent, ignoreQuiet } = render(input.type, 'en', params);
 
     const { created, pending, prefs, pushedToday } = await withTenantTx(this.c.db, SYSTEM, async (tx) => {
       const created = await repo.insertMany(tx, rows);
@@ -109,6 +109,7 @@ export class NotificationService {
         pushedToday.get(n.userId) ?? 0,
         now,
         this.c.env.NOTIFY_TIME_ZONE,
+        ignoreQuiet,
       );
       if (reason) skip.add(n.id);
       return !reason;

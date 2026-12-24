@@ -14,6 +14,7 @@ export type Topic =
   | 'verification.vouch_requested'
   | 'verification.vouched'
   | 'verification.decided'
+  | 'notice.published'
   | (string & {});
 
 /**

@@ -28,7 +28,18 @@ export const DashboardResult = z.object({
       .describe('Shown under the name, like Secretary. The name comes from GET /v1/me'),
   }),
   approvals: ApprovalsSummary,
-  last_notice: notYet('notices'),
+  last_notice: z
+    .object({
+      id: z.uuid(),
+      title: z.string(),
+      priority: z.enum(['normal', 'important', 'urgent']),
+      published_at: z.iso.datetime(),
+      recipients: z.int().describe('Homes it was sent to'),
+      read: z.int().describe('Homes that read it'),
+      read_percent: z.int(),
+    })
+    .nullable()
+    .describe('The newest sent notice with its read %. null = none sent yet: show "Send your first notice"'),
   collections: notYet('billing'),
   complaints: notYet('complaints'),
   colony_status: notYet('colony status'),

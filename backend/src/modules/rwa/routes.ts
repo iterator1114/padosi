@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { ColonyService } from '@/modules/colony/service.js';
+import { NoticeService } from '@/modules/notices/service.js';
 import { VerificationService } from '@/modules/verification/service.js';
 import { parse } from '@/platform/http/errors.js';
 import { requireAuth } from '@/platform/http/plugins/auth.js';
@@ -9,7 +10,12 @@ import { RwaService } from './service.js';
 /** RWA web dashboard home (Figma RWA-03). Approvals and Members are in the verification module. */
 export const rwaModule: FastifyPluginAsync = async (app) => {
   const colony = new ColonyService(app.c);
-  const svc = new RwaService(app.c, colony, new VerificationService(app.c, colony));
+  const svc = new RwaService(
+    app.c,
+    colony,
+    new VerificationService(app.c, colony),
+    new NoticeService(app.c, colony),
+  );
 
   app.get(
     '/neighbourhoods/:id/dashboard',
@@ -27,7 +33,8 @@ export const rwaModule: FastifyPluginAsync = async (app) => {
 **Good to know**
 - Only RWA admins of this colony (\`ROLE_FORBIDDEN\` for anyone else).
 - \`approvals.items\` are the 4 oldest waiting residents. Approve / Reject with \`POST /v1/neighbourhoods/{id}/memberships/decide\`. "View all" opens Approvals (\`GET /v1/neighbourhoods/{id}/memberships\`).
-- \`last_notice\`, \`collections\`, \`complaints\`, \`colony_status\` and \`plan\` are null until those modules are built. Hide those cards.`,
+- \`last_notice\` is the newest sent notice with its read %; null until the first one is sent.
+- \`collections\`, \`complaints\`, \`colony_status\` and \`plan\` are null until those modules are built. Hide those cards.`,
         params: NeighbourhoodParams,
         response: { 200: DashboardResult },
       },

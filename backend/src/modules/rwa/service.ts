@@ -1,4 +1,5 @@
 import type { ColonyService } from '@/modules/colony/service.js';
+import type { NoticeService } from '@/modules/notices/service.js';
 import type { VerificationService } from '@/modules/verification/service.js';
 import type { Container } from '@/platform/container.js';
 import { withTenantTx } from '@/platform/db/tx.js';
@@ -13,6 +14,7 @@ export class RwaService {
     private readonly c: Container,
     private readonly colony: ColonyService,
     private readonly verification: VerificationService,
+    private readonly notices: NoticeService,
   ) {}
 
   async dashboard(auth: AuthContext, neighbourhoodId: string) {
@@ -22,8 +24,8 @@ export class RwaService {
         colony: await this.colony.summary(tx, neighbourhoodId),
         me: { admin_roles: roles },
         approvals: await this.verification.approvalsSummary(tx, neighbourhoodId),
-        // Filled in by their modules: notices, billing, complaints, colony status, plans.
-        last_notice: null,
+        last_notice: await this.notices.dashboardCard(tx, neighbourhoodId),
+        // Filled in by their modules: billing, complaints, colony status, plans.
         collections: null,
         complaints: null,
         colony_status: null,

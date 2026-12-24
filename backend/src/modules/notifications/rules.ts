@@ -47,17 +47,22 @@ export function switchOn(prefs: Prefs | undefined, key: UserSwitch): boolean {
   return prefs?.categories[key] ?? SWITCHES[key];
 }
 
-/** Whether to push now. Safety and account messages always go. */
+/**
+ * Whether to push now. Safety and account messages always go. `ignoreQuiet` (urgent notices) skips
+ * quiet hours and the daily cap, but a switch the user turned off still wins.
+ */
 export function pushDecision(
   category: Category,
   prefs: Prefs | undefined,
   pushedToday: number,
   now: Date,
   timeZone: string,
+  ignoreQuiet = false,
 ): SkipReason | null {
   if (URGENT_CATEGORIES.includes(category)) return null;
   if ((USER_SWITCHES as readonly string[]).includes(category) && !switchOn(prefs, category as UserSwitch))
     return 'muted';
+  if (ignoreQuiet) return null;
   const from = prefs?.quietFrom ?? DEFAULT_QUIET.from;
   const to = prefs?.quietTo ?? DEFAULT_QUIET.to;
   if (inQuietHours(now, timeZone, from, to)) return 'quiet_hours';
