@@ -159,6 +159,7 @@ export async function registerDocs(app: FastifyInstance): Promise<void> {
         { name: 'Feed', description: 'Colony feed: posts, replies, reactions' },
         { name: 'Safety', description: 'Report and block' },
         { name: 'Colony Status', description: 'Power, water, gas, internet and lift' },
+        { name: 'Essentials', description: 'Essential numbers and the timings board' },
         { name: 'Notifications', description: 'Inbox, settings and push tokens' },
         { name: 'Sessions', description: 'Signed-in devices' },
         { name: 'Health', description: 'For monitoring, not for the app' },

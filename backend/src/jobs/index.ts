@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { EssentialsService } from '@/modules/essentials/service.js';
 import { NotificationService } from '@/modules/notifications/service.js';
 import type { Container } from '@/platform/container.js';
 import {
@@ -107,6 +108,9 @@ export const jobs: Record<string, Job> = {
 
   // Removes tokens of phones that uninstalled the app (Expo push receipts). Run every 15 minutes.
   'check-push-receipts': (c) => new NotificationService(c).checkReceipts(),
+
+  // Timings board: "Water supply at 6:30 am" 30 minutes before. Run every 5 minutes.
+  'timing-reminders': (c) => new EssentialsService(c).sendReminders(),
 
   // Inbox keeps 90 days. Run daily.
   'cleanup-notifications': (c) => new NotificationService(c).cleanup(),

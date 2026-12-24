@@ -44,9 +44,12 @@ const running = [
   runJobs(c, ac.signal),
 ];
 
-/** Every job is safe to run twice. Receipts every 15 minutes, the cleanups once an hour. */
+/** Every job is safe to run twice. Timing reminders every 5 minutes, receipts every 15, the cleanups once an hour. */
 async function runJobs(c: Container, signal: AbortSignal): Promise<void> {
-  const every: Record<string, number> = { 'check-push-receipts': 15 * 60_000 };
+  const every: Record<string, number> = {
+    'check-push-receipts': 15 * 60_000,
+    'timing-reminders': 5 * 60_000,
+  };
   const lastRun = new Map<string, number>();
   while (!signal.aborted) {
     for (const [name, job] of Object.entries(jobs)) {

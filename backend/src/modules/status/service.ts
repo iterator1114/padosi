@@ -1,3 +1,4 @@
+import { EssentialsService } from '@/modules/essentials/service.js';
 import type { Container } from '@/platform/container.js';
 import type { Tx } from '@/platform/db/client.js';
 import { withTenantTx } from '@/platform/db/tx.js';
@@ -28,14 +29,19 @@ interface Viewer {
  * sent by the notification worker after the `status.changed` event.
  */
 export class StatusService {
-  constructor(private readonly c: Container) {}
+  private readonly essentials: EssentialsService;
+
+  constructor(private readonly c: Container) {
+    this.essentials = new EssentialsService(c);
+  }
 
   async list(auth: AuthContext, neighbourhoodId: string, kind: StatusKind | undefined) {
     return this.inColony(auth, neighbourhoodId, async (tx, v) => {
-      const [current, history, following] = await Promise.all([
+      const [current, history, following, timings] = await Promise.all([
         repo.current(tx, neighbourhoodId, v.households, kind),
         repo.history(tx, neighbourhoodId, kind),
         repo.following(tx, v.userId, neighbourhoodId),
+        this.essentials.timingsFor(tx, v.userId, neighbourhoodId),
       ]);
       return {
         current: current.map((s) => view(s)),
@@ -45,7 +51,7 @@ export class StatusService {
           by_rwa: h.by_rwa,
           at: h.created_at.toISOString(),
         })),
-        timings: [],
+        timings,
         following,
       };
     });

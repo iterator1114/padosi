@@ -31,6 +31,8 @@ export const LOCKED_SWITCHES: SwitchKey[] = ['safety'];
 /** Also ignore quiet hours and the daily cap. */
 export const URGENT_CATEGORIES: readonly Category[] = ['safety', 'account'];
 
+import { spokenTime } from '@/modules/essentials/rules.js';
+
 type Params = Record<string, string | number>;
 
 /** Colony Status kinds in push text. */
@@ -218,6 +220,19 @@ export const TEMPLATES = {
     deeplink: (p) => `padosi://status/${p.kind}`,
     en: (p) => ({ title: kindText(p.kind).backEn, body: 'The problem in your colony is fixed. Tap to see.' }),
     hi: (p) => ({ title: kindText(p.kind).backHi, body: 'आपकी कॉलोनी में समस्या ठीक हो गई। देखने के लिए टैप करें।' }),
+  },
+  // Timings board: 30 minutes before, to people who turned on "Remind me". The label is the RWA's words.
+  'timing.reminder': {
+    category: 'status',
+    deeplink: () => 'padosi://status',
+    en: (p) => ({
+      title: `${p.label} at ${spokenTime(String(p.time), 'en')}`,
+      body: 'A reminder from your colony’s timings board.',
+    }),
+    hi: (p) => ({
+      title: `${p.label}: ${spokenTime(String(p.time), 'hi')}`,
+      body: 'आपकी कॉलोनी के टाइमिंग बोर्ड से याद दिला रहे हैं।',
+    }),
   },
 } satisfies Record<string, Template>;
 
