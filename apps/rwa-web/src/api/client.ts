@@ -118,7 +118,7 @@ export async function realtimeUrl(): Promise<string> {
 
 /** Signed-in call. An expired access token is refreshed once and the call repeated. */
 export async function api<T>(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   path: string,
   body?: object,
 ): Promise<T> {
