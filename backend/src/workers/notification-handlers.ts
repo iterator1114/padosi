@@ -218,6 +218,57 @@ export const notificationHandlers: HandlerMap = {
     });
   },
 
+  // Complaints (F19): a new one goes to the RWA admins; RWA updates to the raiser and "Me too" people.
+  'complaint.created': async (event, ctx) => {
+    const p = event.payload as {
+      ticket_id: string;
+      neighbourhood_id: string;
+      number: number;
+      category: string;
+    };
+    const admins = await svc(ctx.c).verification.rwaAdminIds(p.neighbourhood_id);
+    if (admins.length === 0) return;
+    await send(ctx, {
+      type: 'complaint.new',
+      userIds: admins,
+      eventId: event.event_id,
+      params: { ticket_id: p.ticket_id, number: p.number, category: p.category },
+    });
+  },
+
+  'complaint.updated': async (event, ctx) => {
+    const p = event.payload as { ticket_id: string; number: number; resolved: boolean; user_ids: string[] };
+    await send(ctx, {
+      type: p.resolved ? 'complaint.resolved' : 'complaint.updated',
+      userIds: p.user_ids,
+      eventId: event.event_id,
+      params: { ticket_id: p.ticket_id, number: p.number },
+    });
+  },
+
+  'complaint.reopened': async (event, ctx) => {
+    const p = event.payload as { ticket_id: string; neighbourhood_id: string; number: number };
+    const admins = await svc(ctx.c).verification.rwaAdminIds(p.neighbourhood_id);
+    if (admins.length === 0) return;
+    await send(ctx, {
+      type: 'complaint.reopened',
+      userIds: admins,
+      eventId: event.event_id,
+      params: { ticket_id: p.ticket_id, number: p.number },
+    });
+  },
+
+  // BE-67: past the time limit, to the President (or Secretary).
+  'complaint.escalated': async (event, ctx) => {
+    const p = event.payload as { ticket_id: string; number: number; user_ids: string[] };
+    await send(ctx, {
+      type: 'complaint.escalated',
+      userIds: p.user_ids,
+      eventId: event.event_id,
+      params: { ticket_id: p.ticket_id, number: p.number },
+    });
+  },
+
   'verification.vouch_requested': async (event, ctx) => {
     const p = event.payload as { membership_id: string; voucher_user_id: string };
     await send(ctx, {

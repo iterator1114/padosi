@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { ComplaintService } from '@/modules/complaints/service.js';
 import { EssentialsService } from '@/modules/essentials/service.js';
 import { NotificationService } from '@/modules/notifications/service.js';
 import type { Container } from '@/platform/container.js';
@@ -111,6 +112,12 @@ export const jobs: Record<string, Job> = {
 
   // Timings board: "Water supply at 6:30 am" 30 minutes before. Run every 5 minutes.
   'timing-reminders': (c) => new EssentialsService(c).sendReminders(),
+
+  // BE-67: complaints past their time limit go to the President, once. Run every 15 minutes.
+  'escalate-complaints': (c) => new ComplaintService(c).escalate(),
+
+  // Resolved complaints nobody confirmed in 72 hours close. Run hourly.
+  'close-resolved-complaints': (c) => new ComplaintService(c).autoClose(),
 
   // Inbox keeps 90 days. Run daily.
   'cleanup-notifications': (c) => new NotificationService(c).cleanup(),

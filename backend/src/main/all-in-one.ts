@@ -49,6 +49,7 @@ async function runJobs(c: Container, signal: AbortSignal): Promise<void> {
   const every: Record<string, number> = {
     'check-push-receipts': 15 * 60_000,
     'timing-reminders': 5 * 60_000,
+    'escalate-complaints': 15 * 60_000,
   };
   const lastRun = new Map<string, number>();
   while (!signal.aborted) {

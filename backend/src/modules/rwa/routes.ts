@@ -34,7 +34,8 @@ export const rwaModule: FastifyPluginAsync = async (app) => {
 - Only RWA admins of this colony (\`ROLE_FORBIDDEN\` for anyone else).
 - \`approvals.items\` are the 4 oldest waiting residents. Approve / Reject with \`POST /v1/neighbourhoods/{id}/memberships/decide\`. "View all" opens Approvals (\`GET /v1/neighbourhoods/{id}/memberships\`).
 - \`last_notice\` is the newest sent notice with its read %; null until the first one is sent.
-- \`collections\`, \`complaints\`, \`colony_status\` and \`plan\` are null until those modules are built. Hide those cards.`,
+- \`complaints\`: open complaints and how many are overdue. The list is \`GET /v1/neighbourhoods/{id}/tickets?sort=overdue\`.
+- \`collections\`, \`colony_status\` and \`plan\` are null until those modules are built. Hide those cards.`,
         params: NeighbourhoodParams,
         response: { 200: DashboardResult },
       },

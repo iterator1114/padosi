@@ -21,6 +21,10 @@ export type Topic =
   | 'rwa.claim_created'
   | 'rwa.claim_decided'
   | 'membership.ended'
+  | 'complaint.created'
+  | 'complaint.updated'
+  | 'complaint.reopened'
+  | 'complaint.escalated'
   | 'rwa.committee_changed'
   | (string & {});
 

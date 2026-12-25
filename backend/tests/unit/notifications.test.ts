@@ -78,6 +78,9 @@ describe('templates', () => {
         kind: 'water',
         label: 'Water supply',
         time: '06:30',
+        ticket_id: 't1',
+        number: 214,
+        category: 'water',
       };
       const en = render(type, 'en-IN', p);
       const hi = render(type, 'hi-IN', p);

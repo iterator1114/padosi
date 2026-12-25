@@ -41,7 +41,12 @@ export const DashboardResult = z.object({
     .nullable()
     .describe('The newest sent notice with its read %. null = none sent yet: show "Send your first notice"'),
   collections: notYet('billing'),
-  complaints: notYet('complaints'),
+  complaints: z
+    .object({
+      open: z.int().describe('Open or in progress: "5 open"'),
+      overdue: z.int().describe('Of those, past their time limit'),
+    })
+    .describe('Complaints card. The list is GET /v1/neighbourhoods/{id}/tickets?sort=overdue'),
   colony_status: notYet('colony status'),
   plan: notYet('plans').describe('The "Free trial · 18 days left" box'),
 });
