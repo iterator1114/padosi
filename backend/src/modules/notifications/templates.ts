@@ -150,6 +150,16 @@ export const TEMPLATES = {
       body: 'आपका भेजा दस्तावेज़ स्वीकार नहीं हो सका। कारण देखने के लिए ऐप खोलें।',
     }),
   },
+  // A family member opened the link and joined the flat (RES-13, BE-09). Goes to whoever sent it.
+  'household.joined': {
+    category: 'verification',
+    deeplink: () => 'padosi://household',
+    en: () => ({ title: 'Family member added', body: 'Someone you invited joined your home on Padosi.' }),
+    hi: () => ({
+      title: 'परिवार का सदस्य जुड़ गया',
+      body: 'आपके बुलाए हुए एक सदस्य Padosi पर आपके घर से जुड़ गए।',
+    }),
+  },
   'rwa.join_requested': {
     category: 'rwa',
     en: () => ({

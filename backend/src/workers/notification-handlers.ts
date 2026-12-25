@@ -168,6 +168,22 @@ export const notificationHandlers: HandlerMap = {
     );
   },
 
+  // RES-13: a family invite was sent. The inviter shares it on WhatsApp; nothing to push.
+  'household.invited': async (event, { log }) => {
+    log.info({ invite_id: (event.payload as { invite_id: string }).invite_id }, 'household invite sent');
+  },
+
+  // RES-13: tell the person who sent the link that their family member joined.
+  'household.joined': async (event, ctx) => {
+    const p = event.payload as { invited_by: string; membership_id: string };
+    await send(ctx, {
+      type: 'household.joined',
+      userIds: [p.invited_by],
+      eventId: event.event_id,
+      params: { membership_id: p.membership_id },
+    });
+  },
+
   // A new RWA admin claim waits in the Padosi team console (CON-05). No push to the team yet.
   'rwa.claim_created': async (event, { log }) => {
     log.info(

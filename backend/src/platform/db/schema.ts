@@ -158,6 +158,39 @@ export const memberships = pgTable('memberships', {
   ...timestamps,
 });
 
+// ---------- Household (RES-13, BE-09) ----------
+export const HOUSEHOLD_RELATIONS = [
+  'spouse',
+  'father',
+  'mother',
+  'son',
+  'daughter',
+  'brother',
+  'sister',
+  'grandparent',
+  'grandchild',
+  'other',
+] as const;
+export type HouseholdRelation = (typeof HOUSEHOLD_RELATIONS)[number];
+
+export const householdInvites = pgTable('household_invites', {
+  id: uuid('id').primaryKey(),
+  code: text('code').notNull(),
+  neighbourhoodId: uuid('neighbourhood_id').notNull(),
+  unitId: uuid('unit_id').notNull(),
+  membershipId: uuid('membership_id').notNull(),
+  invitedBy: uuid('invited_by').notNull(),
+  name: text('name').notNull(),
+  relation: text('relation').$type<HouseholdRelation>().notNull(),
+  senior: boolean('senior').notNull().default(false),
+  status: text('status').$type<'open' | 'accepted' | 'cancelled'>().notNull().default('open'),
+  expiresAt: ts('expires_at').notNull(),
+  acceptedBy: uuid('accepted_by'),
+  acceptedMembershipId: uuid('accepted_membership_id'),
+  acceptedAt: ts('accepted_at'),
+  ...timestamps,
+});
+
 export const vouchRequests = pgTable('vouch_requests', {
   id: uuid('id').primaryKey(),
   neighbourhoodId: uuid('neighbourhood_id').notNull(),
