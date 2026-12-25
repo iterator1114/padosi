@@ -80,13 +80,19 @@ export class IdentityService {
     await this.otp.checkLimits(phoneHash, meta.ip);
 
     // No user lookup here: the response is the same whether or not the number exists (TR-AUTH-06).
-    const code = randomOtp();
+    // Demo numbers (local/dev only, refused by loadEnv elsewhere): fixed code, no SMS.
+    const testCode = this.testOtp(phone);
+    const code = testCode ?? randomOtp();
     const sid = await this.otp.create({
       phoneHash,
       phoneEnc: this.c.pii.encrypt(phone).toString('base64'),
       codeHash: this.codeHash(phoneHash, code),
     });
     let resendAfterS: number = OTP_RULES.resendAfterS;
+    if (testCode) {
+      this.c.log.info('otp: demo number, no SMS sent');
+      return { otp_session_id: sid, resend_after_s: resendAfterS };
+    }
     try {
       const receipt = await this.c.sms.sendOtp({ to: phone, code, channel: input.channel });
       if (receipt) {
@@ -485,6 +491,13 @@ export class IdentityService {
       this.c.log.error({ err }, 'otp check failed');
       throw new AppError('UPSTREAM_UNAVAILABLE', 'Could not check the code. Try again.');
     }
+  }
+
+  /** DEV_TEST_OTP for a number in DEV_TEST_PHONES (E.164 +91 numbers), else null. */
+  private testOtp(phone: string): string | null {
+    const { DEV_TEST_PHONES: list, DEV_TEST_OTP: otp } = this.c.env;
+    if (!list?.length || !otp) return null;
+    return list.some((p) => `+91${p}` === phone) ? otp : null;
   }
 
   private codeHash(phoneHash: string, code: string): string {
