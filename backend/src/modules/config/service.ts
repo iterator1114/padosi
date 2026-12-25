@@ -37,6 +37,14 @@ export async function recordTermsAtLogin(tx: Tx, userId: string) {
   await repo.grant(tx, { id: newId(), userId, purpose: 'terms_privacy', version });
 }
 
+/**
+ * Analytics events are kept only while the user's Terms and Privacy consent is live (TR-DATA-04).
+ * RLS: needs app.user_id. For other modules.
+ */
+export function hasTermsConsent(tx: Tx, userId: string) {
+  return repo.hasLive(tx, userId, 'terms_privacy');
+}
+
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
 /** An empty Hindi text is no Hindi text: the app then shows English. */

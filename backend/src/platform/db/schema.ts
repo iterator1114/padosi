@@ -158,6 +158,21 @@ export const memberships = pgTable('memberships', {
   ...timestamps,
 });
 
+// ---------- Analytics (BE-17, TR-DATA-01) ----------
+export const analyticsEvents = pgTable('analytics_events', {
+  eventId: uuid('event_id').primaryKey(),
+  eventName: text('event_name').notNull(),
+  eventTs: ts('event_ts').notNull(),
+  receivedAt: ts('received_at').notNull().defaultNow(),
+  anonUserId: text('anon_user_id').notNull(),
+  nbhdId: uuid('nbhd_id'),
+  platform: text('platform'),
+  appVersion: text('app_version'),
+  locale: text('locale'),
+  catalogueVersion: integer('catalogue_version').notNull(),
+  props: jsonb('props').$type<Record<string, unknown>>().notNull().default({}),
+});
+
 // ---------- Household (RES-13, BE-09) ----------
 export const HOUSEHOLD_RELATIONS = [
   'spouse',
