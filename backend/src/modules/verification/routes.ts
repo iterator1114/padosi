@@ -287,7 +287,8 @@ export const verificationModule: FastifyPluginAsync = async (app) => {
 - Only a verified resident (\`INVALID_STATE_TRANSITION\` otherwise). A waiting request is rejected in Approvals instead.
 - Not your own home (\`INVALID_STATE_TRANSITION\`): to step down use Colony settings; to leave, move out in the app.
 - Their access to the colony ends at once and their RWA roles go. Their posts stay, as "Former resident".
-- The resident gets a notification without the reason. The reason stays in the audit log.`,
+- The resident gets a notification without the reason. The reason stays in the audit log.
+- If they were the last owner or tenant of the flat, its family members are removed too (each gets a notification), and their open family invites stop working. If one of them is the only RWA admin you get \`INVALID_STATE_TRANSITION\`.`,
         params: MemberParams,
         body: RemoveBody,
         response: { 200: EndedResult },

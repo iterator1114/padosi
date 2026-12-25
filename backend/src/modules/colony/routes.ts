@@ -175,6 +175,7 @@ export const colonyModule: FastifyPluginAsync = async (app) => {
 **Good to know**
 - Colony content closes at once. Their posts and replies stay, with \`author.former: true\` ("Former resident").
 - Their RWA roles end too. The only RWA admin of a colony gets \`INVALID_STATE_TRANSITION\`: add another admin in Colony settings first.
+- Family invites they sent stop working. If they were the last owner or tenant of the flat, the family members there leave too and get a notification: show this in the confirm dialog when \`GET /v1/me/household\` has other people. If one of them is the colony's only RWA admin you get \`INVALID_STATE_TRANSITION\`: add another admin first.
 - A pending request is not moved out: cancel it with \`DELETE /v1/me/memberships/{id}\`.`,
         params: MembershipParams,
         body: MoveOutBody,

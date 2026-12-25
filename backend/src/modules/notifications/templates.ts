@@ -195,6 +195,18 @@ export const TEMPLATES = {
       body: 'एक RWA एडमिन ने कॉलोनी में आपका घर हटा दिया है। अगर यह गलती है, तो अपने RWA से बात करें।',
     }),
   },
+  // BE-09: the last owner or tenant of the flat left, so the family members' homes ended too.
+  'membership.household_ended': {
+    category: 'account',
+    en: () => ({
+      title: 'Your home in the colony has ended',
+      body: 'The owner or tenant of your flat left Padosi. To stay, join again with your address.',
+    }),
+    hi: () => ({
+      title: 'कॉलोनी में आपका घर हटा दिया गया',
+      body: 'आपके फ़्लैट के मालिक या किरायेदार ने Padosi छोड़ दिया है। जुड़े रहने के लिए अपने पते से फिर जुड़ें।',
+    }),
+  },
   'rwa.claim_rejected': {
     category: 'rwa',
     en: () => ({

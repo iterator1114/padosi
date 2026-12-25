@@ -1,4 +1,5 @@
 import type { ColonyService } from '@/modules/colony/service.js';
+import { HouseholdService } from '@/modules/household/service.js';
 import { UPLOAD_RULES } from '@/modules/uploads/schemas.js';
 import { UploadService } from '@/modules/uploads/service.js';
 import { normalizeIndianPhone } from '@/modules/identity/phone.js';
@@ -60,12 +61,14 @@ function personView(p: {
  */
 export class VerificationService {
   private readonly uploads: UploadService;
+  private readonly household: HouseholdService;
 
   constructor(
     private readonly c: Container,
     private readonly colony: ColonyService,
   ) {
     this.uploads = new UploadService(c);
+    this.household = new HouseholdService(c);
   }
 
   // ---------------------------------------------------------------- the person joining
@@ -293,9 +296,10 @@ export class VerificationService {
         ...this.memberRow(m),
         status: m.status,
         admin_roles: m.adminRoles,
-        verification_method: m.verificationMethod as VerificationPath | 'founding' | null,
+        verification_method: m.verificationMethod as VerificationPath | 'founding' | 'household' | null,
         verified_by: m.decidedByName,
         reason: m.decisionReason,
+        household: m.unitId ? await this.household.flatmates(tx, m.unitId, m.id) : [],
       };
     });
   }
@@ -514,7 +518,8 @@ export class VerificationService {
     return {
       membership_id: m.id,
       status: m.status as 'pending' | 'verified' | 'rejected' | 'expired',
-      method: (m.status === 'verified' ? m.verificationMethod : m.requestedMethod) as VerificationPath | null,
+      method: (m.status === 'verified' ? m.verificationMethod : m.requestedMethod) as
+        VerificationPath | 'founding' | 'household' | null,
       reason: m.decisionReason,
       expires_at:
         m.status === 'pending'

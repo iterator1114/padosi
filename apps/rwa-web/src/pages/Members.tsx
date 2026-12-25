@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Block, MemberDetail, MemberRow, MembersPage } from '../api/types'
 import { RejectDialog } from '../decide'
-import { adminRoleLabel, fill, initials, roleLabel, shortDate, useI18n } from '../i18n'
+import { adminRoleLabel, fill, initials, relationLabel, roleLabel, shortDate, useI18n } from '../i18n'
 import { setQuery, useLocation } from '../router'
 import { useColony, useSession } from '../session'
 import { Avatar, Button, Chip, ErrorText, Spinner } from '../ui'
@@ -320,15 +320,17 @@ function MemberDrawer({
 
   const m = detail ?? row
   const verifiedHow =
-    detail?.verified_by != null
-      ? `${t('verified_by')} ${detail.verified_by}`
-      : detail?.verification_method === 'vouch'
-        ? t('by_neighbours')
-        : detail?.verification_method === 'founding'
-          ? t('by_padosi')
-          : detail?.verification_method === 'document'
-            ? t('by_document')
-            : ''
+    detail?.verification_method === 'household' && detail.verified_by != null
+      ? fill(t('added_by_x'), { x: detail.verified_by })
+      : detail?.verified_by != null
+        ? `${t('verified_by')} ${detail.verified_by}`
+        : detail?.verification_method === 'vouch'
+          ? t('by_neighbours')
+          : detail?.verification_method === 'founding'
+            ? t('by_padosi')
+            : detail?.verification_method === 'document'
+              ? t('by_document')
+              : ''
 
   return (
     <div className="bg-scrim fixed inset-0 z-30 flex justify-end" onClick={onClose}>
@@ -374,7 +376,24 @@ function MemberDrawer({
             </div>
             {error && <ErrorText>{err(error)}</ErrorText>}
             <Block title={t('col_phone')}>{m.phone_masked ?? '—'}</Block>
-            <Block title={t('details')}>{t('family_vehicles_later')}</Block>
+            <Block title={t('family')}>
+              {!detail
+                ? '…'
+                : detail.household.length === 0
+                  ? t('no_family')
+                  : detail.household.map((f) => (
+                      <span key={f.membership_id} className="block">
+                        {[
+                          f.name ?? '—',
+                          f.relation ? relationLabel(f.relation, lang) : roleLabel(f.role, lang),
+                          f.senior ? t('senior') : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    ))}
+            </Block>
+            <Block title={t('details')}>{t('vehicles_later')}</Block>
             <Block title={t('joined_on')}>
               {shortDate(m.verified_at, locale, true)}
               {verifiedHow && ` · ${verifiedHow}`}

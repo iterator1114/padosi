@@ -225,10 +225,10 @@ export const notificationHandlers: HandlerMap = {
 
   // BR-06: removed by the RWA. A move-out is the user's own doing: nothing to tell.
   'membership.ended': async (event, ctx) => {
-    const p = event.payload as { user_id: string; by: 'self' | 'rwa' };
-    if (p.by !== 'rwa') return;
+    const p = event.payload as { user_id: string; by: 'self' | 'rwa' | 'household' };
+    if (p.by === 'self') return;
     await send(ctx, {
-      type: 'membership.removed',
+      type: p.by === 'rwa' ? 'membership.removed' : 'membership.household_ended',
       userIds: [p.user_id],
       eventId: event.event_id,
       params: {},

@@ -30,6 +30,10 @@ export const CodeParams = z.object({
     .describe('The code at the end of the family invite link: `…/family/{code}`'),
 });
 
+export const InviteParams = z.object({
+  id: z.uuid().describe('Invite id: `id` of an `invited` row in GET /v1/me/household'),
+});
+
 export const AcceptBody = z.object({
   consent: z
     .literal(true, 'must be accepted')

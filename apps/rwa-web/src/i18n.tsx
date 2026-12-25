@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import type { LocalText, Occupancy } from './api/types'
+import type { LocalText, Occupancy, Relation } from './api/types'
 
 export type Lang = 'en' | 'hi'
 
@@ -205,7 +205,11 @@ const strings = {
   by_neighbours: ['verified by 2 neighbours', '2 पड़ोसियों ने सत्यापित किया'],
   by_padosi: ['verified by the Padosi team', 'पड़ोसी टीम ने सत्यापित किया'],
   by_document: ['verified by a document', 'दस्तावेज़ से सत्यापित'],
-  family_vehicles_later: ['Family and vehicles will show here soon.', 'परिवार और वाहन जल्द यहाँ दिखेंगे।'],
+  vehicles_later: ['Vehicles will show here soon.', 'वाहन जल्द यहाँ दिखेंगे।'],
+  family: ['Family', 'परिवार'],
+  no_family: ['No one else from this flat is on Padosi yet.', 'इस फ़्लैट से अभी कोई और Padosi पर नहीं है।'],
+  senior: ['Senior', 'वरिष्ठ'],
+  added_by_x: ['added by {x} (family)', '{x} ने जोड़ा (परिवार)'],
   close: ['Close', 'बंद करें'],
   // Padosi team console (Figma CON-05). {x} parts are filled in by fill().
   ops_brand: ['Padosi', 'पड़ोसी'],
@@ -1194,6 +1198,22 @@ export function roleLabel(role: Occupancy, lang: Lang) {
     family: ['Family', 'परिवार'],
   }
   return labels[role][lang === 'hi' ? 1 : 0]
+}
+
+export function relationLabel(relation: Relation, lang: Lang) {
+  const labels: Record<Relation, [string, string]> = {
+    spouse: ['Spouse', 'पति / पत्नी'],
+    father: ['Father', 'पिता'],
+    mother: ['Mother', 'माँ'],
+    son: ['Son', 'बेटा'],
+    daughter: ['Daughter', 'बेटी'],
+    brother: ['Brother', 'भाई'],
+    sister: ['Sister', 'बहन'],
+    grandparent: ['Grandparent', 'दादा / दादी'],
+    grandchild: ['Grandchild', 'पोता / पोती'],
+    other: ['Family', 'परिवार'],
+  }
+  return labels[relation][lang === 'hi' ? 1 : 0]
 }
 
 export function adminRoleLabel(role: string | undefined, lang: Lang) {

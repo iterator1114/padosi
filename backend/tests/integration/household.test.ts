@@ -33,7 +33,7 @@ describe('household (integration)', () => {
       headers: { 'idempotency-key': randomUUID() },
       remoteAddress: `10.${randomInt(255)}.${randomInt(255)}.${randomInt(255)}`,
     });
-  const call = (u: User, method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object) =>
+  const call = (u: User, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) =>
     app.inject({
       method,
       url: `/v1${url}`,
@@ -60,15 +60,15 @@ describe('household (integration)', () => {
     users.push(u);
     return u;
   };
-  /** A verified home in flat C-402, made straight in the database. */
-  const verify = async (u: User, role: 'owner' | 'tenant') => {
+  /** A verified home in a flat (C-402 unless named), made straight in the database. */
+  const verify = async (u: User, role: 'owner' | 'tenant', flat = 'C-402') => {
     const r = await owner.query<{ id: string }>(
       `INSERT INTO memberships (id, user_id, neighbourhood_id, unit_id, role, status, verification_method,
          verified_at, consent_at)
        SELECT gen_random_uuid(), $1, $2, u.id, $3, 'verified', 'rwa_approval', now(), now()
-       FROM units u WHERE u.neighbourhood_id = $2 AND u.label = 'C-402'
+       FROM units u WHERE u.neighbourhood_id = $2 AND u.label = $4
        RETURNING id`,
-      [u.id, nbhd, role],
+      [u.id, nbhd, role, flat],
     );
     return r.rows[0]!.id;
   };
@@ -99,6 +99,10 @@ describe('household (integration)', () => {
 
   after(async () => {
     if (owner) {
+      await owner.query(
+        `UPDATE household_invites SET status = 'cancelled' WHERE invited_by = ANY ($1::uuid[]) AND status = 'open'`,
+        [users.map((u) => u.id)],
+      );
       await owner.query(
         `UPDATE memberships SET status = 'ended', ended_at = now()
          WHERE user_id = ANY ($1::uuid[]) AND status IN ('pending', 'verified')`,
@@ -239,6 +243,35 @@ describe('household (integration)', () => {
     assert.equal(mine.filter((x: { status: string }) => x.status === 'invited').length, 0);
     assert.ok(mine.some((x: { id: string }) => x.id === joined.membership_id));
 
+    // Kamla's own verification screen, and the RWA member panel (RWA-05) with the family.
+    const v = (await call(kamla, 'GET', '/me/verification')).json();
+    assert.equal(v.status, 'verified');
+    assert.equal(v.method, 'household');
+    const rwa = await login('Admin Household Test');
+    await owner.query(
+      `INSERT INTO memberships (id, user_id, neighbourhood_id, unit_id, role, admin_roles, status,
+         verification_method, verified_at, consent_at)
+       SELECT gen_random_uuid(), $1, $2, u.id, 'owner', '{treasurer}', 'verified', 'founding', now(), now()
+       FROM units u WHERE u.neighbourhood_id = $2 AND u.label = 'C-201'`,
+      [rwa.id, nbhd],
+    );
+    const panel = await call(rwa, 'GET', `/neighbourhoods/${nbhd}/memberships/${headHome}`);
+    assert.equal(panel.statusCode, 200, panel.body);
+    assert.deepEqual(
+      panel.json().household.find((x: { membership_id: string }) => x.membership_id === joined.membership_id),
+      {
+        membership_id: joined.membership_id,
+        name: 'Kamla Household Test',
+        role: 'family',
+        relation: 'mother',
+        senior: true,
+      },
+    );
+    assert.ok(!panel.json().household.some((x: { membership_id: string }) => x.membership_id === headHome));
+    const kp = (await call(rwa, 'GET', `/neighbourhoods/${nbhd}/memberships/${joined.membership_id}`)).json();
+    assert.equal(kp.verification_method, 'household');
+    assert.equal(kp.verified_by, 'Priya Household Test');
+
     // Used once: a second person cannot use it, and the link says so.
     const other = await login('Other Household Test');
     const again = await call(other, 'POST', `/household-invites/${code}/accept`, { consent: true });
@@ -301,5 +334,103 @@ describe('household (integration)', () => {
       (await call(late, 'POST', `/household-invites/${code}/accept`, { consent: true })).statusCode,
       409,
     );
+  });
+
+  it('lets the owner or tenant remove an invite, and nobody else', async () => {
+    const boss = await login('Boss Household Test');
+    await verify(boss, 'owner', 'C-401');
+    const inv = (
+      await call(boss, 'POST', '/me/household/invites', { name: 'Rahul', relation: 'son' })
+    ).json();
+    const code = codeOf(inv.url);
+
+    const stranger = await login('Stranger Household Test');
+    assert.equal((await call(stranger, 'DELETE', `/me/household/invites/${inv.id}`)).statusCode, 403);
+    assert.equal((await call(boss, 'DELETE', `/me/household/invites/${randomUUID()}`)).statusCode, 404);
+
+    const del = await call(boss, 'DELETE', `/me/household/invites/${inv.id}`);
+    assert.equal(del.statusCode, 204, del.body);
+    assert.equal((await call(boss, 'DELETE', `/me/household/invites/${inv.id}`)).statusCode, 409);
+    assert.equal((await call(stranger, 'GET', `/household-invites/${code}`)).json().status, 'cancelled');
+    assert.equal(
+      (await call(stranger, 'POST', `/household-invites/${code}/accept`, { consent: true })).statusCode,
+      409,
+    );
+    assert.equal(
+      (await call(boss, 'GET', '/me/household')).json().items.some((x: { id: string }) => x.id === inv.id),
+      false,
+    );
+
+    // A family member cannot remove invites.
+    const second = (
+      await call(boss, 'POST', '/me/household/invites', { name: 'Meena', relation: 'spouse' })
+    ).json();
+    const meena = await login('Meena Household Test');
+    const joined = await call(meena, 'POST', `/household-invites/${codeOf(second.url)}/accept`, {
+      consent: true,
+    });
+    assert.equal(joined.statusCode, 200, joined.body);
+    const third = (
+      await call(boss, 'POST', '/me/household/invites', { name: 'Raju', relation: 'son' })
+    ).json();
+    assert.equal((await call(meena, 'DELETE', `/me/household/invites/${third.id}`)).statusCode, 403);
+    // Joined already: it cannot be removed as an invite.
+    assert.equal((await call(boss, 'DELETE', `/me/household/invites/${second.id}`)).statusCode, 409);
+  });
+
+  it('ends the family when the last owner or tenant moves out', async () => {
+    const ownerA = await login('Owner Household Test');
+    const tenantB = await login('Tenant Household Test');
+    const homeA = await verify(ownerA, 'owner', 'C-102');
+    const homeB = await verify(tenantB, 'tenant', 'C-102');
+
+    const fromA = (
+      await call(ownerA, 'POST', '/me/household/invites', { name: 'Dadi', relation: 'grandparent' })
+    ).json();
+    const spare = (
+      await call(ownerA, 'POST', '/me/household/invites', { name: 'Chotu', relation: 'son' })
+    ).json();
+    const fromB = (
+      await call(tenantB, 'POST', '/me/household/invites', { name: 'Bittu', relation: 'son' })
+    ).json();
+    const dadi = await login('Dadi Household Test');
+    const joined = await call(dadi, 'POST', `/household-invites/${codeOf(fromA.url)}/accept`, {
+      consent: true,
+    });
+    assert.equal(joined.statusCode, 200, joined.body);
+    const dadiHome = joined.json().membership_id;
+
+    const status = async (id: string) =>
+      (await owner.query<{ status: string }>(`SELECT status FROM memberships WHERE id = $1`, [id])).rows[0]!
+        .status;
+    const inviteStatus = async (url: string) =>
+      (
+        await owner.query<{ status: string }>(`SELECT status FROM household_invites WHERE code = $1`, [
+          codeOf(url),
+        ])
+      ).rows[0]!.status;
+
+    // The owner leaves; the tenant still lives there, so Dadi stays. The owner's open link stops working.
+    const outA = await call(ownerA, 'POST', `/me/memberships/${homeA}/move-out`, {});
+    assert.equal(outA.statusCode, 200, outA.body);
+    assert.equal(await status(dadiHome), 'verified');
+    assert.equal(await inviteStatus(spare.url), 'cancelled');
+    assert.equal(await inviteStatus(fromB.url), 'open');
+
+    // The tenant leaves too: nobody heads the flat, so Dadi's home ends, with a notice for her.
+    const outB = await call(tenantB, 'POST', `/me/memberships/${homeB}/move-out`, {});
+    assert.equal(outB.statusCode, 200, outB.body);
+    assert.equal(await status(dadiHome), 'ended');
+    assert.equal(await inviteStatus(fromB.url), 'cancelled');
+    const ev = await owner.query(`SELECT payload FROM outbox WHERE topic = 'membership.ended' AND key = $1`, [
+      dadiHome,
+    ]);
+    assert.equal(ev.rows[0]?.payload.by, 'household');
+    const log = await owner.query(
+      `SELECT actor_id FROM audit_log WHERE action = 'membership.household_ended' AND target_id = $1`,
+      [dadiHome],
+    );
+    assert.equal(log.rows[0]?.actor_id, tenantB.id);
+    assert.equal((await call(dadi, 'GET', '/me/household')).statusCode, 403);
   });
 });
