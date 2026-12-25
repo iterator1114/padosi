@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { claimsModule } from './claims/routes.js';
 import { colonyModule } from './colony/routes.js';
+import { colonySetupModule } from './colony-setup/routes.js';
 import { identityModule } from './identity/routes.js';
 import { essentialsModule } from './essentials/routes.js';
 import { feedModule } from './feed/routes.js';
@@ -9,6 +10,7 @@ import { noticesModule } from './notices/routes.js';
 import { notificationsModule } from './notifications/routes.js';
 import { opsModule } from './ops/routes.js';
 import { rwaModule } from './rwa/routes.js';
+import { rwaSettingsModule } from './rwa-settings/routes.js';
 import { statusModule } from './status/routes.js';
 import { uploadsModule } from './uploads/routes.js';
 import { verificationModule } from './verification/routes.js';
@@ -32,4 +34,6 @@ export const registerModules: FastifyPluginAsync = async (app) => {
   await app.register(statusModule);
   await app.register(essentialsModule);
   await app.register(claimsModule);
+  await app.register(colonySetupModule);
+  await app.register(rwaSettingsModule);
 };

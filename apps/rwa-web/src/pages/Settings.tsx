@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Block, Essential, EssentialCategory, Essentials } from '../api/types'
-import { adminRoleLabel, fill, initials, useI18n, type Key } from '../i18n'
-import { useColony, useSession } from '../session'
-import { Avatar, Button, Card, Chip, ErrorText, Spinner } from '../ui'
+import { fill, initials, useI18n, type Key } from '../i18n'
+import { useColony } from '../session'
+import { Button, Card, Chip, ErrorText, Spinner } from '../ui'
+import { CommitteeSummary, CommitteeTab } from './Committee'
 
 const CATEGORIES: EssentialCategory[] = [
   'emergency',
@@ -35,11 +36,12 @@ const phoneOk = (p: string) => {
 type Row = { id?: string; category: EssentialCategory; name: string; phone: string; is_default: boolean }
 const asRows = (data: Essential[]): Row[] => data.map((e) => ({ ...e }))
 
-/** RWA-14 Colony settings: profile, essential numbers, committee. Only the numbers can be changed today. */
+/** RWA-14 Colony settings: profile (read only), essential numbers, committee. */
 export function Settings() {
   const { t, err, lang } = useI18n()
   const { colonyId } = useColony()
   const [tab, setTab] = useState<Tab>('profile')
+  const [addMember, setAddMember] = useState(false)
   const [saved, setSaved] = useState<Essentials | null>(null)
   const [rows, setRows] = useState<Row[]>([])
   const [busy, setBusy] = useState(false)
@@ -110,7 +112,9 @@ export function Settings() {
           <h1 className="text-h1">{t('settings_title')}</h1>
           <p className="text-body text-ink-2">{t('settings_sub')}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div
+          className={`flex items-center gap-3 ${tab === 'profile' || tab === 'essentials' ? '' : 'hidden'}`}
+        >
           {dirty ? (
             <span className="text-caption text-accent-ink">{t('unsaved')}</span>
           ) : (
@@ -128,7 +132,10 @@ export function Settings() {
             key={x}
             role="tab"
             aria-selected={tab === x}
-            onClick={() => setTab(x)}
+            onClick={() => {
+              setAddMember(false)
+              setTab(x)
+            }}
             className={`text-label -mb-px cursor-pointer border-b-2 pb-2.5 whitespace-nowrap transition-colors ${tab === x ? 'border-brand text-brand-ink' : 'text-ink-2 hover:text-ink border-transparent'}`}
           >
             {t(TAB_KEY[x])}
@@ -143,7 +150,13 @@ export function Settings() {
           <Profile />
           <div className="flex flex-col gap-4">
             <NumbersCard items={saved ? rows : null} onAdd={addNumber} onOpen={() => setTab('essentials')} />
-            <CommitteeCard />
+            <CommitteeSummary
+              onAdd={() => {
+                setAddMember(true)
+                setTab('committee')
+              }}
+              onManage={() => setTab('committee')}
+            />
           </div>
         </div>
       )}
@@ -158,11 +171,7 @@ export function Settings() {
         ) : (
           <Spinner />
         ))}
-      {tab === 'committee' && (
-        <div className="max-w-[560px]">
-          <CommitteeCard />
-        </div>
-      )}
+      {tab === 'committee' && <CommitteeTab startAdding={addMember} />}
       {(tab === 'volunteers' || tab === 'bank') && (
         <Card className="max-w-[560px]">
           <p className="text-body text-ink-2">{t('tab_soon')}</p>
@@ -263,35 +272,6 @@ function NumbersCard({
           )}
         </ul>
       )}
-    </Card>
-  )
-}
-
-/** The committee as far as Padosi knows it today: the signed-in admin. Adding members comes later. */
-function CommitteeCard() {
-  const { t, lang } = useI18n()
-  const { dash } = useColony()
-  const { state } = useSession()
-  const me = state.kind === 'ready' ? state.me : null
-  const role = dash?.me.admin_roles[0]
-  return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-h2">{t('committee_title')}</h2>
-        <span className="text-label text-ink-2" title={t('committee_soon')}>
-          {t('add_member')}
-        </span>
-      </div>
-      {me && (
-        <div className="flex items-center gap-3">
-          <Avatar text={initials(me.name)} />
-          <span className="text-body min-w-0 flex-1 truncate">
-            {me.name ?? '—'} · {t('you')}
-          </span>
-          {role && <Chip tone="brand">{adminRoleLabel(role, lang)}</Chip>}
-        </div>
-      )}
-      <p className="text-caption text-ink-2">{t('committee_soon')}</p>
     </Card>
   )
 }

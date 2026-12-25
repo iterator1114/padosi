@@ -68,16 +68,17 @@ async function send<T>(
   return json as T
 }
 
-/** POST with an Idempotency-Key. If the answer is lost, the same request is sent once more, safely. */
-async function post<T>(path: string, body: object, token?: string | null): Promise<T> {
+/** POST or PATCH with an Idempotency-Key. If the answer is lost, the same request is sent once more, safely. */
+async function keyed<T>(method: string, path: string, body: object, token?: string | null): Promise<T> {
   const key = crypto.randomUUID()
   try {
-    return await send<T>('POST', path, body, token, key)
+    return await send<T>(method, path, body, token, key)
   } catch (e) {
-    if (e instanceof ApiError && e.code === 'NETWORK') return send<T>('POST', path, body, token, key)
+    if (e instanceof ApiError && e.code === 'NETWORK') return send<T>(method, path, body, token, key)
     throw e
   }
 }
+const post = <T>(path: string, body: object, token?: string | null) => keyed<T>('POST', path, body, token)
 
 function keep(tokens: Tokens) {
   access = tokens.access_token
@@ -124,7 +125,9 @@ export async function api<T>(
 ): Promise<T> {
   if (!access) await refresh()
   const run = () =>
-    method === 'POST' ? post<T>(path, body ?? {}, access) : send<T>(method, path, body, access)
+    method === 'POST' || method === 'PATCH'
+      ? keyed<T>(method, path, body ?? {}, access)
+      : send<T>(method, path, body, access)
   try {
     return await run()
   } catch (e) {

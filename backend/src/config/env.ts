@@ -88,6 +88,17 @@ const EnvSchema = z
 
     RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(120),
 
+    /** Colony invite links (QR on the poster) are `${INVITE_BASE_URL}/${code}`. The app opens them. */
+    INVITE_BASE_URL: z
+      .url()
+      .default('https://padosi.app/join')
+      .transform((u) => u.replace(/\/+$/, '')),
+    /** RWA web dashboard, for the "claim admin access" link sent to an RWA. */
+    RWA_WEB_URL: z
+      .url()
+      .default('https://rwa.padosi.app')
+      .transform((u) => u.replace(/\/+$/, '')),
+
     /** Cloudflare R2 for uploads. All four unset = uploads off (the routes answer UPSTREAM_UNAVAILABLE). */
     R2_ACCOUNT_ID: z
       .string()

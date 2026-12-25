@@ -173,6 +173,29 @@ export const TEMPLATES = {
       body: 'वजह जानने के लिए पड़ोसी RWA खोलें। सही प्रमाण के साथ फिर से अनुरोध कर सकते हैं।',
     }),
   },
+  // Committee changed in Colony settings (RWA-14, BE-41). No names: the app shows the roles.
+  'rwa.committee_added': {
+    category: 'rwa',
+    en: () => ({
+      title: 'You are now on the RWA committee',
+      body: 'An RWA admin added you. Open Padosi RWA to approve residents and send notices.',
+    }),
+    hi: () => ({
+      title: 'अब आप RWA समिति में हैं',
+      body: 'एक RWA एडमिन ने आपको जोड़ा है। निवासियों को मंज़ूरी देने और सूचना भेजने के लिए पड़ोसी RWA खोलें।',
+    }),
+  },
+  'rwa.committee_removed': {
+    category: 'rwa',
+    en: () => ({
+      title: 'You are no longer on the RWA committee',
+      body: 'An RWA admin changed the committee. You can still use Padosi as a resident.',
+    }),
+    hi: () => ({
+      title: 'अब आप RWA समिति में नहीं हैं',
+      body: 'एक RWA एडमिन ने समिति बदली है। आप निवासी के रूप में पड़ोसी इस्तेमाल करते रहेंगे।',
+    }),
+  },
   'rwa.document_submitted': {
     category: 'rwa',
     en: () => ({

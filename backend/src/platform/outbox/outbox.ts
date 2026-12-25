@@ -11,6 +11,7 @@ export type Topic =
   | 'identity.role_added'
   | 'colony.join_requested'
   | 'colony.founding_requested'
+  | 'colony.created'
   | 'verification.vouch_requested'
   | 'verification.vouched'
   | 'verification.decided'
@@ -19,6 +20,7 @@ export type Topic =
   | 'status.changed'
   | 'rwa.claim_created'
   | 'rwa.claim_decided'
+  | 'rwa.committee_changed'
   | (string & {});
 
 /**

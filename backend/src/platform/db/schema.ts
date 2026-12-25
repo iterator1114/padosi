@@ -101,6 +101,11 @@ export const neighbourhoods = pgTable('neighbourhoods', {
   kind: text('kind').$type<'gated' | 'open'>().notNull(),
   plan: text('plan').$type<'basic' | 'pro' | 'enterprise'>().notNull().default('basic'),
   settings: jsonb('settings').$type<Record<string, unknown>>().notNull().default({}),
+  inviteCode: text('invite_code')
+    .notNull()
+    .default(sql`new_invite_code()`),
+  languages: text('languages').array().$type<('en' | 'hi')[]>().notNull().default(['en', 'hi']),
+  createdBy: uuid('created_by'),
   ...timestamps,
 });
 

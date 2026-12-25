@@ -331,3 +331,20 @@ export type ClaimDetail = ClaimQueueItem & {
   proof: { url: string; content_type: string; expires_at: string }[]
   others: { id: string; name: string | null; position: ClaimPosition; created_at: string }[]
 }
+
+/** RWA-14 Colony settings: GET/PATCH /neighbourhoods/{id}/settings. */
+export type Position = 'president' | 'secretary' | 'treasurer' | 'committee_member'
+export type CommitteeMember = {
+  membership_id: string
+  name: string | null
+  flat: string | null
+  block: LocalText | null
+  admin_roles: string[]
+  is_me: boolean
+}
+export type ColonySettings = {
+  colony: { id: string; name: LocalText; area: LocalText | null; city: LocalText | null; families: number }
+  committee: CommitteeMember[]
+  /** false only after taking yourself off the committee: leave the dashboard. */
+  can_edit: boolean
+}

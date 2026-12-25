@@ -159,6 +159,14 @@ export const notificationHandlers: HandlerMap = {
     });
   },
 
+  // A colony made in the Padosi team console (CON-03). Nobody to tell yet: residents join by invite link.
+  'colony.created': async (event, { log }) => {
+    log.info(
+      { neighbourhood_id: (event.payload as { neighbourhood_id: string }).neighbourhood_id },
+      'colony created',
+    );
+  },
+
   // A new RWA admin claim waits in the Padosi team console (CON-05). No push to the team yet.
   'rwa.claim_created': async (event, { log }) => {
     log.info(
@@ -176,6 +184,26 @@ export const notificationHandlers: HandlerMap = {
       eventId: event.event_id,
       params: { claim_id: p.claim_id },
     });
+  },
+
+  // BE-41: an RWA admin changed the committee. Tell who was added or taken off, not the one who did it.
+  'rwa.committee_changed': async (event, ctx) => {
+    const p = event.payload as { changed_by: string; added: string[]; removed: string[] };
+    const others = (ids: string[]) => ids.filter((id) => id !== p.changed_by);
+    if (others(p.added).length)
+      await send(ctx, {
+        type: 'rwa.committee_added',
+        userIds: others(p.added),
+        eventId: event.event_id,
+        params: {},
+      });
+    if (others(p.removed).length)
+      await send(ctx, {
+        type: 'rwa.committee_removed',
+        userIds: others(p.removed),
+        eventId: event.event_id,
+        params: {},
+      });
   },
 
   'verification.vouch_requested': async (event, ctx) => {
