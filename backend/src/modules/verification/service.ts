@@ -351,7 +351,14 @@ export class VerificationService {
             status: 'rejected',
           });
         }
-        await this.audit(tx, auth.userId, `membership.${input.decision}d`, id, ip, input.reason);
+        await this.audit(
+          tx,
+          auth.userId,
+          `membership.${input.decision === 'approve' ? 'approved' : 'rejected'}`,
+          id,
+          ip,
+          input.reason,
+        );
         updated++;
       }
       return { updated, failed };
@@ -444,7 +451,7 @@ export class VerificationService {
       await this.audit(
         tx,
         auth.userId,
-        `document.${input.decision}d`,
+        `document.${input.decision === 'approve' ? 'approved' : 'rejected'}`,
         d.id,
         ip,
         input.reason,

@@ -399,6 +399,40 @@ export type AppBanner = {
 export type BannerList = { live: AppBanner[]; history: AppBanner[] }
 export type OpsColony = { id: string; name: LocalText; status: string }
 
+/** CON-13 Audit log: /v1/admin/audit-log. Secrets inside before / after come as •••. */
+export type AuditEntry = {
+  id: string
+  at: string
+  actor: {
+    id: string | null
+    name: string | null
+    kind: 'team' | 'rwa' | 'resident' | 'system'
+    role: string | null
+  }
+  action: string
+  target: {
+    type: string | null
+    id: string | null
+    /** A person's name, a flag key, a legal page. */
+    name: string | null
+    /** "u_8f21c", "p_55a1", "#214" */
+    ref: string | null
+    place: LocalText | null
+    /** Flags and banners: country, cohort, city, neighbourhood. */
+    scope: string | null
+  }
+  reason: string | null
+  ip: string | null
+  before: unknown
+  after: unknown
+}
+export type AuditList = {
+  data: AuditEntry[]
+  total: number
+  next_cursor: string | null
+  team: { id: string; name: string | null; role: string }[]
+}
+
 /** CON-12 Feature flags: /v1/admin/feature-flags. The most specific rule wins; no rule = off. */
 export type FlagScope = 'country' | 'city' | 'cohort' | 'neighbourhood'
 export type FlagRule = {

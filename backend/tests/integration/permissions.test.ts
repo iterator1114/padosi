@@ -424,7 +424,6 @@ describe('permission matrix and colony leakage (integration)', () => {
   it('the database hides and protects other colonies’ rows (RLS)', async () => {
     // Tables without row-level security, on purpose: no colony data, or only the API's own bookkeeping.
     const NO_RLS = [
-      'audit_log', // written by services; never returned to users
       'country_config',
       'idempotency_keys',
       'neighbourhoods', // colony search and invites are public
