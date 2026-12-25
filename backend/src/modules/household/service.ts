@@ -143,6 +143,63 @@ export class HouseholdService {
     });
   }
 
+  /**
+   * The other verified people in a flat, for the RWA member panel (RWA-05). Call inside a transaction
+   * scoped to the colony, after the caller was checked as an RWA admin.
+   */
+  async flatmates(tx: Tx, unitId: string, exceptMembershipId: string) {
+    const people = await repo.members(tx, unitId);
+    return people
+      .filter((p) => p.id !== exceptMembershipId)
+      .map((p) => ({
+        membership_id: p.id,
+        name: p.name,
+        role: p.role,
+        relation: p.relation,
+        senior: p.senior ?? false,
+      }));
+  }
+
+  /** "Invited" row removed by the owner or tenant: the link stops working. */
+  async cancelInvite(auth: AuthContext, inviteId: string, ip: string): Promise<void> {
+    await withTenantTx(this.c.db, { userId: auth.userId, nbhdIds: [] }, async (tx) => {
+      const home = await this.home(tx, auth);
+      const locked = await repo.lockHome(tx, home.id);
+      if (locked?.status !== 'verified' || !isHead(locked.role))
+        throw new AppError('ROLE_FORBIDDEN', 'Only the owner or tenant of the flat can remove an invite.');
+      const invite = await repo.lockInvite(tx, inviteId, home.unit_id);
+      if (!invite) throw new AppError('NOT_FOUND');
+      if (invite.status !== 'open')
+        throw new AppError(
+          'INVALID_STATE_TRANSITION',
+          invite.status === 'accepted' ? 'They have already joined.' : 'This invite was already removed.',
+        );
+      await repo.cancelInvite(tx, invite.id);
+      await tx.insert(auditLog).values({
+        id: newId(),
+        actorId: auth.userId,
+        actorType: 'user',
+        action: 'household.invite_cancelled',
+        targetType: 'household_invite',
+        targetId: invite.id,
+        ip,
+      });
+    });
+  }
+
+  /**
+   * Called by the colony module in the same transaction, after a verified home ended (move-out or
+   * removal). Its open invites stop working. When no owner or tenant is left in the flat, returns the
+   * family members there, locked, for the caller to end as well.
+   */
+  async afterHomeEnded(tx: Tx, m: { id: string; role: string; unitId: string | null }) {
+    await repo.cancelInvitesFrom(tx, m.id);
+    if (!m.unitId || !isHead(m.role)) return [];
+    await repo.lockFlat(tx, m.unitId);
+    if ((await repo.headsLeft(tx, m.unitId)) > 0) return [];
+    return repo.lockFamily(tx, m.unitId);
+  }
+
   /** What the family invite link shows before the user accepts. */
   async preview(auth: AuthContext, code: string) {
     const nbhd = await repo.colonyOfCode(this.c.db, code);

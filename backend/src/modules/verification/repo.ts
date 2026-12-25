@@ -416,6 +416,7 @@ export async function memberDetail(tx: Tx, neighbourhoodId: string, id: string) 
       requestedMethod: memberships.requestedMethod,
       decisionReason: memberships.decisionReason,
       decidedByName: decider.name,
+      unitId: memberships.unitId,
       vouchCount,
       documentId: openDoc.id,
       documentType: openDoc.docType,

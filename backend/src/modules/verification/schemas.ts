@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LocalText } from '@/modules/colony/schemas.js';
+import { HOUSEHOLD_RELATIONS } from '@/platform/db/schema.js';
 
 export const MembershipParams = z.object({
   id: z.uuid().describe('Membership id (the join request)'),
@@ -123,9 +124,12 @@ export const VerificationResult = z.object({
   status: z
     .enum(['pending', 'verified', 'rejected', 'expired'])
     .describe('rejected and expired: show the reason and let the user join again'),
-  method: Path.nullable().describe(
-    'Pending: the option the user picked (null = not picked yet). Verified: how they were verified',
-  ),
+  method: z
+    .enum(['vouch', 'rwa_approval', 'document', 'founding', 'household'])
+    .nullable()
+    .describe(
+      'Pending: the option the user picked (null = not picked yet). Verified: how they were verified (founding = by the Padosi team, household = added by the owner or tenant of their flat)',
+    ),
   reason: z.string().nullable().describe('Why the RWA or the Padosi team rejected the request'),
   expires_at: z.iso.datetime().nullable().describe('A pending request expires 30 days after joining'),
   methods_available: z
@@ -234,11 +238,34 @@ export const MemberResult = MemberRow.extend({
   status: z.enum(['pending', 'verified', 'rejected', 'expired', 'ended']),
   admin_roles: z.array(z.string()).describe('RWA committee roles, like secretary'),
   verification_method: z
-    .enum(['vouch', 'rwa_approval', 'document', 'founding'])
+    .enum(['vouch', 'rwa_approval', 'document', 'founding', 'household'])
     .nullable()
-    .describe('How they were verified. founding = by the Padosi team'),
-  verified_by: z.string().nullable().describe('Name of the RWA admin who approved or rejected'),
+    .describe(
+      'How they were verified. founding = by the Padosi team, household = added by the owner or tenant of their flat',
+    ),
+  verified_by: z
+    .string()
+    .nullable()
+    .describe(
+      'Name of the RWA admin who approved or rejected; for household, the owner or tenant who added them',
+    ),
   reason: z.string().nullable().describe('Reject reason'),
+  household: z
+    .array(
+      z.object({
+        membership_id: z.uuid(),
+        name: z.string().nullable(),
+        role: z.enum(['owner', 'tenant', 'family']),
+        relation: z
+          .enum(HOUSEHOLD_RELATIONS)
+          .nullable()
+          .describe(
+            'From the family invite they joined with; null for an owner, a tenant, or one who joined on their own',
+          ),
+        senior: z.boolean(),
+      }),
+    )
+    .describe('The other verified people in the same flat (the "Family" part of the panel). Empty if none'),
 });
 
 export const ApprovalsSummary = z.object({

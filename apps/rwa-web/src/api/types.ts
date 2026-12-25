@@ -51,9 +51,31 @@ export type MembersPage = { total: number; items: MemberRow[]; next_cursor: stri
 export type MemberDetail = MemberRow & {
   status: Membership['status']
   admin_roles: string[]
-  verification_method: Method | 'founding' | null
+  verification_method: Method | 'founding' | 'household' | null
   verified_by: string | null
   reason: string | null
+  /** The other verified people in the same flat. */
+  household: Flatmate[]
+}
+
+export type Relation =
+  | 'spouse'
+  | 'father'
+  | 'mother'
+  | 'son'
+  | 'daughter'
+  | 'brother'
+  | 'sister'
+  | 'grandparent'
+  | 'grandchild'
+  | 'other'
+
+export type Flatmate = {
+  membership_id: string
+  name: string | null
+  role: Occupancy
+  relation: Relation | null
+  senior: boolean
 }
 
 export type Dashboard = {

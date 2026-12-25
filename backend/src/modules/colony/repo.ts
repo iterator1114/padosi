@@ -263,6 +263,8 @@ export async function lockVerified(tx: Tx, neighbourhoodId: string, id: string) 
       neighbourhoodId: memberships.neighbourhoodId,
       status: memberships.status,
       adminRoles: memberships.adminRoles,
+      role: memberships.role,
+      unitId: memberships.unitId,
     })
     .from(memberships)
     .where(and(eq(memberships.id, id), eq(memberships.neighbourhoodId, neighbourhoodId)))

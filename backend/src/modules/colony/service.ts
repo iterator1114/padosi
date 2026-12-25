@@ -1,3 +1,4 @@
+import { HouseholdService } from '@/modules/household/service.js';
 import type { Container } from '@/platform/container.js';
 import type { Tx } from '@/platform/db/client.js';
 import { auditLog, type LocalText } from '@/platform/db/schema.js';
@@ -28,7 +29,11 @@ function areaAndCity(r: { parent: Above | null; grandparent: Above | null }) {
 }
 
 export class ColonyService {
-  constructor(private readonly c: Container) {}
+  private readonly household: HouseholdService;
+
+  constructor(private readonly c: Container) {
+    this.household = new HouseholdService(c);
+  }
 
   async search(auth: AuthContext, q: string) {
     const words = q.split(/[\s,]+/).filter(Boolean);
@@ -252,11 +257,32 @@ export class ColonyService {
     return this.endHome(tx, m, { by: 'rwa', actorId: adminId, reason, ip });
   }
 
+  /**
+   * Ends a verified home. When the last owner or tenant of a flat leaves, the family members there end
+   * too (BE-09): they were in the colony through that household.
+   */
   private async endHome(
     tx: Tx,
-    m: { id: string; userId: string; neighbourhoodId: string; adminRoles: string[] },
-    o: { by: 'self' | 'rwa'; actorId: string; reason: string | null; ip: string },
-  ) {
+    m: {
+      id: string;
+      userId: string;
+      neighbourhoodId: string;
+      adminRoles: string[];
+      role: string;
+      unitId: string | null;
+    },
+    o: { by: 'self' | 'rwa' | 'household'; actorId: string; reason: string | null; ip: string },
+  ): Promise<{ status: 'ended' }> {
+    // Never leave the colony without an RWA admin: the whole move-out or removal is refused.
+    if (
+      o.by === 'household' &&
+      m.adminRoles.length > 0 &&
+      (await repo.otherAdmins(tx, m.neighbourhoodId, m.id)) === 0
+    )
+      throw new AppError(
+        'INVALID_STATE_TRANSITION',
+        'A family member in this flat is the only RWA admin. Add another admin in Colony settings first.',
+      );
     if (!(await repo.finishMembership(tx, m.id, o.actorId, o.reason)))
       throw new AppError('INVALID_STATE_TRANSITION', 'This home has already ended.');
     await repo.closeVouchesAskedOf(tx, m.id);
@@ -264,7 +290,11 @@ export class ColonyService {
       id: newId(),
       actorId: o.actorId,
       actorType: 'user',
-      action: o.by === 'self' ? 'membership.moved_out' : 'membership.removed',
+      action: {
+        self: 'membership.moved_out',
+        rwa: 'membership.removed',
+        household: 'membership.household_ended',
+      }[o.by],
       targetType: 'membership',
       targetId: m.id,
       before: { status: 'verified', admin_roles: m.adminRoles },
@@ -278,6 +308,8 @@ export class ColonyService {
       neighbourhood_id: m.neighbourhoodId,
       by: o.by,
     });
+    const family = await this.household.afterHomeEnded(tx, m);
+    for (const f of family) await this.endHome(tx, f, { ...o, by: 'household', reason: null });
     return { status: 'ended' as const };
   }
 

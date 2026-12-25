@@ -81,6 +81,8 @@ export function openInvites(tx: Tx, unitId: string) {
         eq(householdInvites.unitId, unitId),
         eq(householdInvites.status, 'open'),
         sql`${householdInvites.expiresAt} > now()`,
+        // The home that sent it must still be verified.
+        sql`EXISTS (SELECT 1 FROM memberships m WHERE m.id = ${householdInvites.membershipId} AND m.status = 'verified')`,
       ),
     )
     .orderBy(householdInvites.createdAt, householdInvites.id);
@@ -138,4 +140,57 @@ export async function markAccepted(tx: Tx, id: string, userId: string, membershi
       acceptedAt: new Date(),
     })
     .where(eq(householdInvites.id, id));
+}
+
+/** One home leaving a flat at a time, so two heads moving out together still end the family. */
+export async function lockFlat(tx: Tx, unitId: string) {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`household:${unitId}`}, 0))`);
+}
+
+/** Open invites sent from this home stop working. */
+export async function cancelInvitesFrom(tx: Tx, membershipId: string) {
+  await tx
+    .update(householdInvites)
+    .set({ status: 'cancelled' })
+    .where(and(eq(householdInvites.membershipId, membershipId), eq(householdInvites.status, 'open')));
+}
+
+/** Verified owners or tenants still in the flat. RLS: scope to the colony. */
+export async function headsLeft(tx: Tx, unitId: string) {
+  const r = await tx.execute<{ n: number }>(sql`
+    SELECT count(*)::int AS n FROM memberships
+    WHERE unit_id = ${unitId} AND status = 'verified' AND role IN ('owner', 'tenant')`);
+  return r.rows[0]?.n ?? 0;
+}
+
+/** Verified family members of the flat, locked. RLS: scope to the colony. */
+export function lockFamily(tx: Tx, unitId: string) {
+  return tx
+    .select({
+      id: memberships.id,
+      userId: memberships.userId,
+      neighbourhoodId: memberships.neighbourhoodId,
+      adminRoles: memberships.adminRoles,
+      role: memberships.role,
+      unitId: memberships.unitId,
+    })
+    .from(memberships)
+    .where(
+      and(eq(memberships.unitId, unitId), eq(memberships.status, 'verified'), eq(memberships.role, 'family')),
+    )
+    .for('update');
+}
+
+/** An invite of this flat, locked. RLS: scope to the colony. */
+export async function lockInvite(tx: Tx, id: string, unitId: string) {
+  const [row] = await tx
+    .select({ id: householdInvites.id, status: householdInvites.status })
+    .from(householdInvites)
+    .where(and(eq(householdInvites.id, id), eq(householdInvites.unitId, unitId)))
+    .for('update');
+  return row;
+}
+
+export async function cancelInvite(tx: Tx, id: string) {
+  await tx.update(householdInvites).set({ status: 'cancelled' }).where(eq(householdInvites.id, id));
 }

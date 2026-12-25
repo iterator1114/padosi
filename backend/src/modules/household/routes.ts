@@ -7,6 +7,7 @@ import {
   CodeParams,
   HouseholdResult,
   InviteBody,
+  InviteParams,
   InviteResult,
   PreviewResult,
 } from './schemas.js';
@@ -62,6 +63,33 @@ export const householdModule: FastifyPluginAsync = async (app) => {
       },
     },
     async (req) => svc.invite(requireAuth(req), parse(InviteBody, req.body), req.ip),
+  );
+
+  app.delete(
+    '/me/household/invites/:id',
+    {
+      config: { errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'INVALID_STATE_TRANSITION'] },
+      schema: {
+        tags: ['Household'],
+        summary: 'Remove a family invite',
+        description: `Removes an "Invited" row: the link stops working at once.
+
+**When to call:** the owner or tenant removes an invite on the "Add your family" screen (sent to the wrong person, or no longer needed).
+
+**Next:** reload \`GET /v1/me/household\`.
+
+**Good to know**
+- Only when \`can_invite\` is true: \`ROLE_FORBIDDEN\` otherwise.
+- \`INVALID_STATE_TRANSITION\`: they already joined, or the invite was already removed.
+- The response has no body.`,
+        params: InviteParams,
+        response: { 204: { type: 'null', description: 'Done' } },
+      },
+    },
+    async (req, reply) => {
+      await svc.cancelInvite(requireAuth(req), parse(InviteParams, req.params).id, req.ip);
+      return reply.code(204).send();
+    },
   );
 
   app.get(
