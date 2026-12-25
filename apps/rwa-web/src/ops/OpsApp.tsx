@@ -1,15 +1,21 @@
-import { useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { useI18n } from '../i18n'
 import { navigate, useLocation } from '../router'
 import { useSession } from '../session'
-import { AppIcon, Button } from '../ui'
+import { AppIcon, Button, Spinner } from '../ui'
 import { ClaimsQueue } from './ClaimsQueue'
+import { OPS_COLONIES } from './colonies/paths'
 import { LegalPagesEditor } from './LegalPages'
 import { StaffGate } from './Mfa'
 import { OPS_CLAIMS, OPS_LEGAL, OPS_SYSTEM, OPS_USERS, OPS_VERIFICATION, OpsShell } from './OpsShell'
 import { SystemPage } from './System'
 import { UsersPage } from './Users'
 import { VerificationQueue } from './VerificationQueue'
+
+/** Loaded when opened: the boundary map (Leaflet) is the largest part of the console. */
+const ColoniesSection = lazy(() =>
+  import('./colonies/Colonies').then((m) => ({ default: m.ColoniesSection })),
+)
 
 /**
  * /ops: the Padosi team console. The backend decides who is on the team (ROLE_FORBIDDEN otherwise),
@@ -27,11 +33,19 @@ export function OpsApp() {
   const onVerificationCount = useCallback((n: number) => countFor(OPS_VERIFICATION)(n), [countFor])
   const onClaimsCount = useCallback((n: number) => countFor(OPS_CLAIMS)(n), [countFor])
   if (forbidden) return <NotStaff />
-  const page = [OPS_CLAIMS, OPS_LEGAL, OPS_SYSTEM, OPS_USERS].includes(path) ? path : OPS_VERIFICATION
+  const page = path.startsWith(OPS_COLONIES)
+    ? OPS_COLONIES
+    : [OPS_CLAIMS, OPS_LEGAL, OPS_SYSTEM, OPS_USERS].includes(path)
+      ? path
+      : OPS_VERIFICATION
   return (
     <StaffGate onForbidden={onForbidden}>
       <OpsShell path={page} counts={counts}>
-        {page === OPS_CLAIMS ? (
+        {page === OPS_COLONIES ? (
+          <Suspense fallback={<Spinner />}>
+            <ColoniesSection onForbidden={onForbidden} />
+          </Suspense>
+        ) : page === OPS_CLAIMS ? (
           <ClaimsQueue onCount={onClaimsCount} onForbidden={onForbidden} />
         ) : page === OPS_LEGAL ? (
           <LegalPagesEditor onForbidden={onForbidden} />

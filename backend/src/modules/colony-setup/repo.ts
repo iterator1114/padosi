@@ -70,12 +70,14 @@ export async function insertNeighbourhood(
     status: ColonyStatus;
     kind: 'gated' | 'open';
     languages: string[];
+    pincode: string | null;
     createdBy: string;
   },
 ) {
   const r = await tx.execute<{ invite_code: string }>(sql`
-    INSERT INTO neighbourhoods (id, place_id, status, kind, languages, created_by, launched_at)
-    VALUES (${n.id}, ${n.placeId}, ${n.status}, ${n.kind}, ${sql.param(n.languages)}::text[], ${n.createdBy},
+    INSERT INTO neighbourhoods (id, place_id, status, kind, languages, pincode, created_by, launched_at)
+    VALUES (${n.id}, ${n.placeId}, ${n.status}, ${n.kind}, ${sql.param(n.languages)}::text[], ${n.pincode},
+      ${n.createdBy},
       ${n.status === 'setup' ? null : sql`now()`})
     RETURNING invite_code`);
   return r.rows[0]!.invite_code;
@@ -122,6 +124,7 @@ export type Row = {
   name: LocalText;
   area: LocalText | null;
   city: LocalText | null;
+  pincode: string | null;
   status: ColonyStatus;
   kind: 'gated' | 'open';
   units: number;
@@ -136,7 +139,7 @@ const ROW = sql`
   SELECT n.id, p.name,
     CASE WHEN a.level = 'area' THEN a.name END AS area,
     CASE WHEN a.level = 'city' THEN a.name ELSE c.name END AS city,
-    n.status, n.kind, n.created_at,
+    n.pincode, n.status, n.kind, n.created_at,
     (SELECT count(*)::int FROM units u WHERE u.neighbourhood_id = n.id) AS units,
     (SELECT count(*)::int FROM memberships m
       WHERE m.neighbourhood_id = n.id AND m.status IN ('pending', 'verified')) AS residents,
@@ -158,7 +161,7 @@ export async function list(
   limit: number,
 ) {
   const words = (f.q ?? '').split(/\s+/).filter(Boolean);
-  const haystack = sql`concat_ws(' ', p.name->>'en', p.name->>'hi', a.name->>'en', a.name->>'hi', c.name->>'en', c.name->>'hi')`;
+  const haystack = sql`concat_ws(' ', p.name->>'en', p.name->>'hi', a.name->>'en', a.name->>'hi', c.name->>'en', c.name->>'hi', n.pincode)`;
   const r = await tx.execute<Row>(sql`${ROW}
     WHERE true
       ${f.status ? sql`AND n.status = ${f.status}` : sql``}
@@ -179,16 +182,74 @@ export type DetailRow = Row & {
   lat: number | null;
   lng: number | null;
   has_polygon: boolean;
+  polygon: { type: 'MultiPolygon'; coordinates: number[][][][] } | null;
   place_id: string;
+  created_by: string | null;
+  created_by_name: string | null;
+  verified_homes: number;
+  pending: number;
+  pending_over_sla: number;
+  joins_from_link: number;
 };
 
-export async function get(tx: Tx, id: string) {
+/** Staff mode. `slaHours`: a request waiting longer counts in `pending_over_sla`. */
+export async function get(tx: Tx, id: string, slaHours: number) {
   const r = await tx.execute<DetailRow>(sql`
     SELECT x.*, n.languages, n.invite_code, n.launched_at, n.place_id,
-      ST_Y(p.centroid) AS lat, ST_X(p.centroid) AS lng, p.geom IS NOT NULL AS has_polygon
+      ST_Y(p.centroid) AS lat, ST_X(p.centroid) AS lng, p.geom IS NOT NULL AS has_polygon,
+      ST_AsGeoJSON(p.geom, 7)::json AS polygon,
+      n.created_by, cb.name AS created_by_name,
+      (SELECT count(DISTINCT m.unit_id)::int FROM memberships m
+        WHERE m.neighbourhood_id = n.id AND m.status = 'verified') AS verified_homes,
+      (SELECT count(*)::int FROM memberships m
+        WHERE m.neighbourhood_id = n.id AND m.status = 'pending') AS pending,
+      (SELECT count(*)::int FROM memberships m
+        WHERE m.neighbourhood_id = n.id AND m.status = 'pending'
+          AND m.created_at < now() - make_interval(hours => ${slaHours})) AS pending_over_sla,
+      (SELECT count(*)::int FROM memberships m
+        WHERE m.neighbourhood_id = n.id AND m.joined_via = n.invite_code
+          AND m.status IN ('pending', 'verified')) AS joins_from_link
     FROM (${ROW} WHERE n.id = ${id}) x
-    JOIN neighbourhoods n ON n.id = x.id JOIN places p ON p.id = n.place_id`);
+    JOIN neighbourhoods n ON n.id = x.id JOIN places p ON p.id = n.place_id
+    LEFT JOIN users cb ON cb.id = n.created_by`);
   return r.rows[0] ?? null;
+}
+
+/** Verified residents with an RWA admin role, longest-serving first. Staff mode. */
+export async function admins(tx: Tx, neighbourhoodId: string) {
+  const r = await tx.execute<{ user_id: string; name: string | null; roles: string[] }>(sql`
+    SELECT m.user_id, u.name, m.admin_roles AS roles
+    FROM memberships m JOIN users u ON u.id = m.user_id
+    WHERE m.neighbourhood_id = ${neighbourhoodId} AND m.status = 'verified'
+      AND cardinality(m.admin_roles) > 0
+    ORDER BY m.verified_at NULLS LAST, m.created_at`);
+  return r.rows;
+}
+
+/** Cities with how many colonies, and the middle of their colony pins. */
+export async function cities(tx: Tx) {
+  const r = await tx.execute<{
+    id: string;
+    name: LocalText;
+    lat: number | null;
+    lng: number | null;
+    colonies: number;
+  }>(sql`
+    WITH col AS (
+      SELECT coalesce(c.id, a.id) AS city_id, p.centroid
+      FROM neighbourhoods n JOIN places p ON p.id = n.place_id
+      JOIN places a ON a.id = p.parent_id
+      LEFT JOIN places c ON c.id = a.parent_id AND a.level = 'area'
+    )
+    SELECT ci.id, ci.name,
+      ST_Y(ST_Centroid(ST_Collect(col.centroid))) AS lat,
+      ST_X(ST_Centroid(ST_Collect(col.centroid))) AS lng,
+      count(col.city_id)::int AS colonies
+    FROM places ci LEFT JOIN col ON col.city_id = ci.id
+    WHERE ci.level = 'city'
+    GROUP BY ci.id, ci.name
+    ORDER BY ci.name->>'en'`);
+  return r.rows;
 }
 
 /** Units per block, for the detail page. Staff mode. */
@@ -205,10 +266,11 @@ export async function blockCounts(tx: Tx, colonyPlaceId: string, neighbourhoodId
 export async function update(
   tx: Tx,
   id: string,
-  p: { status?: ColonyStatus; kind?: 'gated' | 'open'; languages?: string[] },
+  p: { status?: ColonyStatus; kind?: 'gated' | 'open'; languages?: string[]; pincode?: string | null },
 ) {
   const r = await tx.execute(sql`
     UPDATE neighbourhoods SET
+      ${p.pincode !== undefined ? sql`pincode = ${p.pincode},` : sql``}
       status = coalesce(${p.status ?? null}, status),
       kind = coalesce(${p.kind ?? null}, kind),
       languages = coalesce(${p.languages ? sql.param(p.languages) : null}::text[], languages),
@@ -216,6 +278,20 @@ export async function update(
         THEN coalesce(launched_at, now()) ELSE launched_at END
     WHERE id = ${id}`);
   return (r.rowCount ?? 0) > 0;
+}
+
+/** New boundary and pin of the colony's place. */
+export async function reshapePlace(
+  tx: Tx,
+  placeId: string,
+  polygon: PolygonInput,
+  point: { lat: number; lng: number },
+) {
+  await tx.execute(sql`
+    UPDATE places SET
+      geom = ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(polygon)}), 4326)),
+      centroid = ST_SetSRID(ST_MakePoint(${point.lng}, ${point.lat}), 4326)
+    WHERE id = ${placeId}`);
 }
 
 export async function renamePlace(tx: Tx, placeId: string, name: LocalText) {

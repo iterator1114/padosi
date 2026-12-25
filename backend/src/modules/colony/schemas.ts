@@ -39,6 +39,12 @@ export const FoundingRequestBody = z.object({
   requester_role: z.enum(['resident', 'rwa_member']).describe('"I am": a resident or an RWA member'),
 });
 
+const InviteCode = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9]{6,12}$/)
+  .transform((s) => s.toUpperCase());
+
 export const JoinBody = z.object({
   neighbourhood_id: z.uuid().describe('Colony id from the search'),
   block_id: z
@@ -56,9 +62,27 @@ export const JoinBody = z.object({
   consent: z
     .literal(true, 'must be accepted')
     .describe('The "I agree to share these details with my RWA" tick. Must be true'),
+  invite: z
+    .object({
+      code: InviteCode.describe('The code at the end of the invite link: `…/join/{code}`'),
+      ref: InviteCode.optional().describe('The `r` value of the link, when a neighbour shared it'),
+    })
+    .optional()
+    .describe(
+      'Send it when the app was opened from an invite link or poster QR (kept through install and login). A code of another colony is ignored',
+    ),
 });
 
 /** Responses (API docs). */
+
+export const InviteResult = z.object({
+  neighbourhood_id: z.uuid(),
+  url: z.string().describe('The link to share. It names the colony and this user as the one who invited'),
+  qr_url: z.string().describe('Same link, to show as a QR code (make the QR in the app)'),
+  message_hi: z.string().describe('WhatsApp message in Hindi, with the link'),
+  message_en: z.string().describe('WhatsApp message in English, with the link'),
+  joined_count: z.int().describe("Neighbours who joined from this user's link (waiting or verified)"),
+});
 
 export const LocalText = z
   .object({ en: z.string(), hi: z.string().optional() })

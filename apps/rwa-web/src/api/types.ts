@@ -515,3 +515,54 @@ export type OpsUser = {
 }
 export type RevealReason = 'police' | 'callback' | 'safety'
 export type Revealed = { phone: string; visible_for_s: number; reveals_left_today: number }
+
+/** Colonies in the Padosi team console (Figma CON-03, CON-04). */
+export type SetupStatus = 'setup' | 'pilot' | 'live' | 'paused'
+export type ColonyItem = {
+  id: string
+  name: LocalText
+  area: LocalText | null
+  city: LocalText | null
+  pincode: string | null
+  status: SetupStatus
+  kind: 'gated' | 'open'
+  units: number
+  residents: number
+  verified: number
+  admins: number
+  open_claims: number
+  created_at: string
+}
+export type ColonyDetail = ColonyItem & {
+  languages: ('en' | 'hi')[]
+  location: { lat: number; lng: number } | null
+  has_polygon: boolean
+  polygon: { type: 'MultiPolygon'; coordinates: number[][][][] } | null
+  blocks: { id: string; name: LocalText; units: number }[]
+  launched_at: string | null
+  created_by: { id: string; name: string | null } | null
+  verified_homes: number
+  pending: number
+  pending_over_sla: number
+  rwa_admins: { user_id: string; name: string | null; roles: string[] }[]
+  joins_from_link: number
+  invite_code: string
+  invite_url: string
+  poster_pdf_url: string
+  claim_url: string
+}
+export type City = {
+  id: string
+  name: LocalText
+  center: { lat: number; lng: number } | null
+  colonies: number
+}
+export type UnitRow = { block?: string | null; label: string; type?: 'flat' | 'house' | 'shop' | 'plot' }
+export type ColonyCreated = {
+  id: string
+  invite_code: string
+  invite_url: string
+  units_imported: number
+  blocks_created: number
+  warnings: { overlaps: { id: string; name: LocalText }[]; pin_outside: boolean }
+}

@@ -110,6 +110,7 @@ export const neighbourhoods = pgTable('neighbourhoods', {
     .default(sql`new_invite_code()`),
   languages: text('languages').array().$type<('en' | 'hi')[]>().notNull().default(['en', 'hi']),
   createdBy: uuid('created_by'),
+  pincode: text('pincode'),
   ...timestamps,
 });
 
@@ -151,6 +152,9 @@ export const memberships = pgTable('memberships', {
   decisionReason: text('decision_reason'),
   consentAt: ts('consent_at'),
   endedAt: ts('ended_at'),
+  joinedVia: text('joined_via'),
+  invitedBy: uuid('invited_by'),
+  inviteRef: text('invite_ref'),
   ...timestamps,
 });
 

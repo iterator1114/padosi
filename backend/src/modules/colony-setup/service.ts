@@ -7,6 +7,7 @@ import type { AuthContext } from '@/platform/http/types.js';
 import { newId } from '@/platform/ids.js';
 import { enqueue } from '@/platform/outbox/outbox.js';
 import { enterStaffMode } from '@/platform/security/staff.js';
+import { olaAutocomplete, PlacesUnavailable } from './places.js';
 import { renderPoster } from './poster.js';
 import * as repo from './repo.js';
 import {
@@ -15,6 +16,7 @@ import {
   inviteUrl,
   PAGE,
   posterFileName,
+  SLA_HOURS,
   posterPath,
   unitKey,
   unitLabel,
@@ -82,6 +84,7 @@ export class ColonySetupService {
         status: input.status,
         kind: input.kind,
         languages: [...new Set(input.languages)],
+        pincode: input.pincode ?? null,
         createdBy: auth.userId,
       });
       const imported = await this.importUnits(tx, id, placeId, input.units);
@@ -126,15 +129,55 @@ export class ColonySetupService {
     return this.asStaff(auth, [], (tx) => this.read(tx, id));
   }
 
+  /** Cities for the New colony form, with where to centre the map. */
+  async cities(auth: AuthContext) {
+    const rows = await this.asStaff(auth, [], (tx) => repo.cities(tx));
+    return {
+      data: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        center: r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null,
+        colonies: r.colonies,
+      })),
+    };
+  }
+
+  /** Place suggestions for the boundary map. UPSTREAM_UNAVAILABLE: no key, or Ola is down (use OSM search). */
+  async places(auth: AuthContext, q: string, near: { lat: number; lng: number } | null) {
+    await this.asStaff(auth, [], async () => undefined);
+    const apiKey = this.c.env.OLA_MAPS_API_KEY;
+    if (!apiKey) throw new AppError('UPSTREAM_UNAVAILABLE', 'Place search is not set up.');
+    try {
+      const r = await olaAutocomplete(
+        { baseUrl: this.c.env.OLA_MAPS_BASE_URL, apiKey, timeoutMs: 5000 },
+        q,
+        near,
+      );
+      if (r.predictions > 0 && r.hits.length === 0)
+        this.c.log.warn({ predictions: r.predictions }, 'ola maps predictions had no coordinates');
+      return { data: r.hits };
+    } catch (err) {
+      if (!(err instanceof PlacesUnavailable)) throw err;
+      this.c.log.warn({ reason: err.message }, 'place search unavailable');
+      throw new AppError('UPSTREAM_UNAVAILABLE', 'Place search is not answering.');
+    }
+  }
+
   async update(auth: AuthContext, id: string, input: PatchInput, ip: string) {
     return this.asStaff(auth, [], async (tx) => {
       const placeId = await repo.colonyPlace(tx, id);
       if (!placeId) throw new AppError('NOT_FOUND', 'Colony not found.');
       if (input.name) await repo.renamePlace(tx, placeId, input.name);
+      if (input.polygon && input.location) {
+        const check = await repo.checkPolygon(tx, input.polygon, input.location);
+        if (!check.valid) throw invalid('polygon', `The boundary is not a valid shape: ${check.reason}.`);
+        await repo.reshapePlace(tx, placeId, input.polygon, input.location);
+      }
       await repo.update(tx, id, {
         status: input.status,
         kind: input.kind,
         languages: input.languages ? [...new Set(input.languages)] : undefined,
+        pincode: input.pincode,
       });
       await this.audit(tx, auth.userId, 'colony.updated', id, ip, {
         fields: Object.keys(input).filter((k) => input[k as keyof PatchInput] !== undefined),
@@ -146,7 +189,7 @@ export class ColonySetupService {
 
   /** The A4 poster as PDF bytes. */
   async poster(auth: AuthContext, id: string) {
-    const row = await this.asStaff(auth, [], (tx) => repo.get(tx, id));
+    const row = await this.asStaff(auth, [], (tx) => repo.get(tx, id, SLA_HOURS));
     if (!row) throw new AppError('NOT_FOUND', 'Colony not found.');
     const pdf = await renderPoster({
       name: row.name,
@@ -178,16 +221,24 @@ export class ColonySetupService {
   // ---------------------------------------------------------------- helpers
 
   private async read(tx: Tx, id: string) {
-    const r = await repo.get(tx, id);
+    const r = await repo.get(tx, id, SLA_HOURS);
     if (!r) throw new AppError('NOT_FOUND', 'Colony not found.');
     const blocks = await repo.blockCounts(tx, r.place_id, id);
+    const admins = await repo.admins(tx, id);
     return {
       ...this.item(r),
       languages: r.languages,
       location: r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null,
       has_polygon: r.has_polygon,
+      polygon: r.polygon,
       blocks,
       launched_at: iso(r.launched_at),
+      created_by: r.created_by ? { id: r.created_by, name: r.created_by_name } : null,
+      verified_homes: r.verified_homes,
+      pending: r.pending,
+      pending_over_sla: r.pending_over_sla,
+      rwa_admins: admins,
+      joins_from_link: r.joins_from_link,
       invite_code: r.invite_code,
       invite_url: inviteUrl(this.c.env.INVITE_BASE_URL, r.invite_code),
       poster_pdf_url: posterPath(id),
@@ -201,6 +252,7 @@ export class ColonySetupService {
       name: r.name,
       area: r.area,
       city: r.city,
+      pincode: r.pincode,
       status: r.status,
       kind: r.kind,
       units: r.units,

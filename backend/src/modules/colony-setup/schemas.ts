@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LocalText } from '@/modules/colony/schemas.js';
-import { MAX_UNITS } from './rules.js';
+import { MAX_UNITS, SLA_HOURS } from './rules.js';
 
 /** Colony setup by the Padosi team (Figma CON-03, CON-04; BE-41, BE-42) and the public invite link. */
 
@@ -17,6 +17,13 @@ const NameIn = z.object({
   en: z.string().trim().min(2).max(80).describe('English name'),
   hi: z.string().trim().min(1).max(80).optional().describe('Hindi name in Devanagari. Leave out if unknown'),
 });
+
+const Pincode = z
+  .string()
+  .trim()
+  .regex(/^[1-9][0-9]{5}$/, 'A PIN code is 6 digits and does not start with 0')
+  .describe('6-digit PIN code')
+  .meta({ examples: ['122011'] });
 
 const Lng = z.number().min(-180).max(180);
 const Lat = z.number().min(-90).max(90);
@@ -77,6 +84,7 @@ export const CreateBody = z.object({
   name: NameIn,
   area: NameIn.optional().describe('Sector or locality, like "Sector 56"'),
   city: NameIn,
+  pincode: Pincode.optional(),
   kind: Kind.default('gated'),
   status: z.enum(['setup', 'pilot']).default('pilot').describe('`pilot` = residents can join now'),
   location: z.object({ lat: Lat, lng: Lng }).describe('Pin at the main gate or the middle of the colony'),
@@ -111,7 +119,7 @@ export const UnitsResult = z.object({
 });
 
 export const ListQuery = z.object({
-  q: z.string().trim().max(80).optional().describe('Part of the colony, area or city name'),
+  q: z.string().trim().max(80).optional().describe('Part of the colony, area or city name, or the PIN code'),
   status: Status.optional(),
   cursor: z.string().max(200).optional().describe('next_cursor from the previous page'),
 });
@@ -129,6 +137,7 @@ export const ListItem = z.object({
   name: LocalText,
   area: LocalText.nullable(),
   city: LocalText.nullable(),
+  pincode: z.string().nullable(),
   status: Status,
   kind: Kind,
   ...Counts,
@@ -140,8 +149,25 @@ export const Detail = ListItem.extend({
   languages: z.array(Language),
   location: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   has_polygon: z.boolean(),
+  polygon: z
+    .object({ type: z.literal('MultiPolygon'), coordinates: z.array(z.array(z.array(z.array(z.number())))) })
+    .nullable()
+    .describe('The boundary as GeoJSON ([longitude, latitude] pairs), to show on the map'),
   blocks: z.array(z.object({ id: z.uuid(), name: LocalText, units: z.int() })),
   launched_at: z.iso.datetime().nullable(),
+  created_by: z
+    .object({ id: z.uuid(), name: z.string().nullable() })
+    .nullable()
+    .describe('Who on the Padosi team made the draft'),
+  verified_homes: z.int().describe('Flats with a verified resident. Share of `units` = activation'),
+  pending: z.int().describe('Join requests waiting for verification'),
+  pending_over_sla: z.int().describe(`Waiting longer than ${SLA_HOURS} hours`),
+  rwa_admins: z
+    .array(z.object({ user_id: z.uuid(), name: z.string().nullable(), roles: z.array(z.string()) }))
+    .describe('Verified residents with an RWA admin role'),
+  joins_from_link: z
+    .int()
+    .describe('Join requests (waiting or verified) that came from the invite link or the poster QR'),
   invite_code: z.string(),
   invite_url: z.string().describe('Share on WhatsApp. The QR on the poster opens it'),
   poster_pdf_url: z
@@ -155,11 +181,21 @@ export const Detail = ListItem.extend({
 export const PatchBody = z
   .object({
     name: NameIn.optional(),
+    pincode: Pincode.nullable().optional().describe('`null` removes it'),
     status: Status.optional(),
     kind: Kind.optional(),
     languages: z.array(Language).min(1).max(2).optional(),
+    polygon: Polygon.optional().describe('New boundary. Send `location` with it'),
+    location: z
+      .object({ lat: Lat, lng: Lng })
+      .optional()
+      .describe('New pin, usually the middle of the new boundary'),
   })
-  .refine((b) => Object.values(b).some((v) => v !== undefined), { message: 'Send at least one field' });
+  .refine((b) => Object.values(b).some((v) => v !== undefined), { message: 'Send at least one field' })
+  .refine((b) => (b.polygon === undefined) === (b.location === undefined), {
+    path: ['location'],
+    message: 'Send the boundary and the pin together',
+  });
 
 export const InviteParams = z.object({
   code: z
@@ -175,6 +211,35 @@ export const InviteResult = z.object({
   city: LocalText.nullable(),
   families: z.int().describe('Homes with a verified resident. Hide the line when 0'),
 });
+
+export const City = z.object({
+  id: z.uuid(),
+  name: LocalText,
+  center: z
+    .object({ lat: z.number(), lng: z.number() })
+    .nullable()
+    .describe('Middle of its colonies, to centre the map. `null` when it has none with a pin'),
+  colonies: z.int(),
+});
+export const PlacesQuery = z.object({
+  q: z.string().trim().min(3).max(120).describe('What the team typed: colony, sector or area name'),
+  lat: z.coerce.number().min(-90).max(90).optional().describe('Bias towards this point (the chosen city)'),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+});
+export const PlacesResult = z.object({
+  data: z
+    .array(
+      z.object({
+        name: z.string().describe('Main name, like "Sushant Lok Phase 1"'),
+        where: z.string().describe('The rest of the address, like "Sector 43, Gurugram, Haryana"'),
+        lat: z.number(),
+        lng: z.number(),
+      }),
+    )
+    .describe('Up to about 5 places, best first'),
+});
+
+export const CitiesResult = z.object({ data: z.array(City) });
 
 export type CreateInput = z.infer<typeof CreateBody>;
 export type UnitInput = z.infer<typeof UnitIn>;
