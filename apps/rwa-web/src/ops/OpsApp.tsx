@@ -5,11 +5,16 @@ import { useSession } from '../session'
 import { AppIcon, Button } from '../ui'
 import { ClaimsQueue } from './ClaimsQueue'
 import { LegalPagesEditor } from './LegalPages'
-import { OPS_CLAIMS, OPS_LEGAL, OPS_SYSTEM, OPS_VERIFICATION, OpsShell } from './OpsShell'
+import { StaffGate } from './Mfa'
+import { OPS_CLAIMS, OPS_LEGAL, OPS_SYSTEM, OPS_USERS, OPS_VERIFICATION, OpsShell } from './OpsShell'
 import { SystemPage } from './System'
+import { UsersPage } from './Users'
 import { VerificationQueue } from './VerificationQueue'
 
-/** /ops: the Padosi team console. The backend decides who is on the team (ROLE_FORBIDDEN otherwise). */
+/**
+ * /ops: the Padosi team console. The backend decides who is on the team (ROLE_FORBIDDEN otherwise),
+ * and every page waits for the authenticator code of this login (StaffGate, Figma CON-01).
+ */
 export function OpsApp() {
   const { path } = useLocation()
   const [counts, setCounts] = useState<Record<string, number | null>>({})
@@ -22,19 +27,23 @@ export function OpsApp() {
   const onVerificationCount = useCallback((n: number) => countFor(OPS_VERIFICATION)(n), [countFor])
   const onClaimsCount = useCallback((n: number) => countFor(OPS_CLAIMS)(n), [countFor])
   if (forbidden) return <NotStaff />
-  const page = [OPS_CLAIMS, OPS_LEGAL, OPS_SYSTEM].includes(path) ? path : OPS_VERIFICATION
+  const page = [OPS_CLAIMS, OPS_LEGAL, OPS_SYSTEM, OPS_USERS].includes(path) ? path : OPS_VERIFICATION
   return (
-    <OpsShell path={page} counts={counts}>
-      {page === OPS_CLAIMS ? (
-        <ClaimsQueue onCount={onClaimsCount} onForbidden={onForbidden} />
-      ) : page === OPS_LEGAL ? (
-        <LegalPagesEditor onForbidden={onForbidden} />
-      ) : page === OPS_SYSTEM ? (
-        <SystemPage onForbidden={onForbidden} />
-      ) : (
-        <VerificationQueue onCount={onVerificationCount} onForbidden={onForbidden} />
-      )}
-    </OpsShell>
+    <StaffGate onForbidden={onForbidden}>
+      <OpsShell path={page} counts={counts}>
+        {page === OPS_CLAIMS ? (
+          <ClaimsQueue onCount={onClaimsCount} onForbidden={onForbidden} />
+        ) : page === OPS_LEGAL ? (
+          <LegalPagesEditor onForbidden={onForbidden} />
+        ) : page === OPS_SYSTEM ? (
+          <SystemPage onForbidden={onForbidden} />
+        ) : page === OPS_USERS ? (
+          <UsersPage onForbidden={onForbidden} />
+        ) : (
+          <VerificationQueue onCount={onVerificationCount} onForbidden={onForbidden} />
+        )}
+      </OpsShell>
+    </StaffGate>
   )
 }
 

@@ -399,3 +399,56 @@ export type AppBanner = {
 }
 export type BannerList = { live: AppBanner[]; history: AppBanner[] }
 export type OpsColony = { id: string; name: LocalText; status: string }
+
+/** CON-01 console login: /v1/admin/mfa. */
+export type MfaStatus = { enrolled: boolean; verified_until: string | null; phone_masked: string }
+export type MfaSetup = { secret: string; otpauth_uri: string }
+
+/** CON-10 User lookup: /v1/admin/users. */
+export type OpsUserStatus = 'active' | 'suspended' | 'banned'
+export type OpsHome = {
+  membership_id: string
+  colony: { id: string; name: LocalText }
+  block: LocalText | null
+  unit_label: string | null
+  role: Occupancy
+  status: 'pending' | 'verified'
+  admin_roles: string[]
+}
+export type OpsUserItem = {
+  id: string
+  short_id: string
+  name: string | null
+  phone_masked: string
+  status: OpsUserStatus
+  joined_at: string
+  home: OpsHome | null
+}
+export type OpsUser = {
+  id: string
+  short_id: string
+  name: string | null
+  locale: string
+  joined_at: string
+  status: OpsUserStatus
+  restricted_until: string | null
+  restricted_reason: string | null
+  phone_masked: string
+  homes: OpsHome[]
+  roles: ('resident' | 'worker')[]
+  active_mode: 'resident' | 'worker' | null
+  devices: {
+    active: number
+    items: {
+      platform: 'android' | 'ios' | 'web'
+      model: string | null
+      app_version: string | null
+      last_seen_at: string | null
+    }[]
+  }
+  reports_against: number
+  is_staff: boolean
+  reveals_left_today: number
+}
+export type RevealReason = 'police' | 'callback' | 'safety'
+export type Revealed = { phone: string; visible_for_s: number; reveals_left_today: number }

@@ -15,12 +15,14 @@ import { initials, useI18n, type Key } from '../i18n'
 import { navigate } from '../router'
 import { useSession } from '../session'
 import { AppIcon, Avatar, Icon } from '../ui'
+import { SessionLeft } from './Mfa'
 
 /** Pages with a backend have a path; the rest show as "Coming soon" (Figma CON-01 … CON-16). */
 export const OPS_VERIFICATION = '/ops'
 export const OPS_CLAIMS = '/ops/rwa-claims'
 export const OPS_LEGAL = '/ops/legal'
 export const OPS_SYSTEM = '/ops/system'
+export const OPS_USERS = '/ops/users'
 const NAV: { label: Key; icon: string; path?: string }[] = [
   { label: 'ops_nav_pilot', icon: homeIcon },
   { label: 'ops_nav_colonies', icon: pinIcon },
@@ -29,7 +31,7 @@ const NAV: { label: Key; icon: string; path?: string }[] = [
   { label: 'ops_nav_kyc', icon: toolIcon },
   { label: 'ops_nav_moderation', icon: shieldIcon },
   { label: 'ops_nav_alerts', icon: zapIcon },
-  { label: 'ops_nav_users', icon: usersIcon },
+  { label: 'ops_nav_users', icon: usersIcon, path: OPS_USERS },
   { label: 'ops_nav_support', icon: noticeIcon },
   { label: 'ops_nav_plans', icon: billsIcon },
   { label: 'ops_nav_legal', icon: noticeIcon, path: OPS_LEGAL },
@@ -156,6 +158,14 @@ function Sidebar({
           </a>
         )
       })}
+      <div
+        className={`mt-auto flex flex-col gap-1 rounded-[14px] bg-white/8 p-3.5 text-white ${drawer ? '' : 'md:max-lg:hidden'}`}
+      >
+        <p className="text-caption opacity-75">{t('mfa_on')}</p>
+        <p className="text-label">
+          <SessionLeft />
+        </p>
+      </div>
     </nav>
   )
 }
@@ -186,17 +196,23 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
         {t('ops_all_colonies')}
       </p>
       <div className="hidden flex-1 lg:block" />
-      <label
-        title={t('ops_soon')}
-        className="bg-canvas border-line text-body text-ink-2 hidden h-10 w-[240px] cursor-not-allowed items-center gap-3 rounded-xl border px-3.5 md:flex xl:w-[380px]"
+      {/* Finds users for now (CON-10); colonies come with the Colonies page. */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          const q = new FormData(e.currentTarget).get('q')?.toString().trim()
+          if (q) navigate(`${OPS_USERS}?q=${encodeURIComponent(q)}`)
+        }}
+        className="bg-canvas border-line text-body text-ink-2 focus-within:border-brand hidden h-10 w-[240px] items-center gap-3 rounded-xl border px-3.5 md:flex xl:w-[380px]"
       >
         <span aria-hidden>⌕</span>
         <input
-          disabled
-          placeholder={t('ops_search')}
-          className="placeholder:text-ink-2 min-w-0 flex-1 cursor-not-allowed bg-transparent outline-none"
+          name="q"
+          placeholder={t('ops_search_users')}
+          aria-label={t('ops_search_users')}
+          className="placeholder:text-ink-2 text-ink min-w-0 flex-1 bg-transparent outline-none"
         />
-      </label>
+      </form>
       <div className="bg-muted flex items-center rounded-full p-1">
         {(['en', 'hi'] as const).map((l) => (
           <button
