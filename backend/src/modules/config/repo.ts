@@ -116,6 +116,15 @@ export async function liveConsent(tx: Tx, userId: string, purpose: Purpose) {
   return r.rows[0] ? consentRow(r.rows[0]) : null;
 }
 
+/** Whether the user has a live grant, without locking it. */
+export async function hasLive(tx: Tx, userId: string, purpose: Purpose) {
+  const r = await tx.execute<{ ok: boolean }>(sql`
+    SELECT EXISTS (
+      SELECT 1 FROM consents WHERE user_id = ${userId} AND purpose = ${purpose} AND withdrawn_at IS NULL
+    ) AS ok`);
+  return r.rows[0]?.ok === true;
+}
+
 export async function grant(tx: Tx, row: { id: string; userId: string; purpose: Purpose; version: string }) {
   const r = await tx.execute<ConsentRow>(sql`
     INSERT INTO consents (id, user_id, purpose, notice_version)
