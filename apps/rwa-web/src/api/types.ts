@@ -348,3 +348,36 @@ export type ColonySettings = {
   /** false only after taking yourself off the committee: leave the dashboard. */
   can_edit: boolean
 }
+
+/** Padosi team: GET/PATCH /v1/admin/config (what GET /v1/config gives the app). */
+export type BannerSeverity = 'info' | 'warn' | 'critical'
+export type AppConfig = {
+  min_supported_version: string
+  recommended_version: string
+  update: { size_mb: number | null; whats_new: LocalText[] }
+  flags: Record<string, boolean | string | number>
+  banner: { text: LocalText; severity: BannerSeverity } | null
+  grievance: { name: string; email: string; reply_days: number } | null
+  updated_at: string
+  updated_by: string | null
+}
+
+/** Padosi team: GET /v1/admin/legal, POST /v1/admin/legal/{page}. */
+export type LegalPageName = 'guidelines' | 'privacy' | 'terms'
+export type AdminLegalPage = {
+  page: LegalPageName
+  /** 0 = never published. */
+  version: number
+  title: LocalText | null
+  body: LocalText | null
+  note: string | null
+  published_at: string | null
+  published_by: string | null
+}
+export type AdminLegal = { pages: AdminLegalPage[]; terms_version: string }
+export type PublishResult = {
+  page: LegalPageName
+  version: number
+  published_at: string
+  terms_version: string
+}

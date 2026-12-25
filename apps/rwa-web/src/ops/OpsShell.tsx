@@ -19,6 +19,8 @@ import { AppIcon, Avatar, Icon } from '../ui'
 /** Pages with a backend have a path; the rest show as "Coming soon" (Figma CON-01 … CON-16). */
 export const OPS_VERIFICATION = '/ops'
 export const OPS_CLAIMS = '/ops/rwa-claims'
+export const OPS_LEGAL = '/ops/legal'
+export const OPS_SYSTEM = '/ops/system'
 const NAV: { label: Key; icon: string; path?: string }[] = [
   { label: 'ops_nav_pilot', icon: homeIcon },
   { label: 'ops_nav_colonies', icon: pinIcon },
@@ -30,7 +32,8 @@ const NAV: { label: Key; icon: string; path?: string }[] = [
   { label: 'ops_nav_users', icon: usersIcon },
   { label: 'ops_nav_support', icon: noticeIcon },
   { label: 'ops_nav_plans', icon: billsIcon },
-  { label: 'ops_nav_system', icon: userIcon },
+  { label: 'ops_nav_legal', icon: noticeIcon, path: OPS_LEGAL },
+  { label: 'ops_nav_system', icon: userIcon, path: OPS_SYSTEM },
 ]
 
 const isProduction = !/localhost|127\.0\.0\.1|-dev\b|\.dev\b|staging/.test(API_BASE)
