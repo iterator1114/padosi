@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { EndedResult, RemoveBody } from '@/modules/colony/schemas.js';
 import { ColonyService } from '@/modules/colony/service.js';
 import { parse } from '@/platform/http/errors.js';
 import { requireAuth } from '@/platform/http/plugins/auth.js';
@@ -258,7 +259,7 @@ export const verificationModule: FastifyPluginAsync = async (app) => {
 
 **Good to know**
 - Family members and vehicles are not here yet: they come with the household module.
-- "Remove from colony" and "Block" are not built yet.`,
+- "Remove from colony": \`POST /v1/neighbourhoods/{id}/memberships/{membershipId}/remove\`.`,
         params: MemberParams,
         response: { 200: MemberResult },
       },
@@ -266,6 +267,41 @@ export const verificationModule: FastifyPluginAsync = async (app) => {
     async (req) => {
       const p = parse(MemberParams, req.params);
       return svc.member(requireAuth(req), p.id, p.membershipId);
+    },
+  );
+
+  app.post(
+    '/neighbourhoods/:id/memberships/:membershipId/remove',
+    {
+      config: { idempotent: true, errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'INVALID_STATE_TRANSITION'] },
+      schema: {
+        tags: ['RWA admin'],
+        summary: 'Remove a resident from the colony',
+        description: `"Remove from colony" in the member panel (RWA-05). RWA admins only (\`ROLE_FORBIDDEN\` for anyone else).
+
+**When to call:** the admin confirms with a reason, such as "Moved out last month".
+
+**Next:** close the panel and reload Members and the dashboard.
+
+**Good to know**
+- Only a verified resident (\`INVALID_STATE_TRANSITION\` otherwise). A waiting request is rejected in Approvals instead.
+- Not your own home (\`INVALID_STATE_TRANSITION\`): to step down use Colony settings; to leave, move out in the app.
+- Their access to the colony ends at once and their RWA roles go. Their posts stay, as "Former resident".
+- The resident gets a notification without the reason. The reason stays in the audit log.`,
+        params: MemberParams,
+        body: RemoveBody,
+        response: { 200: EndedResult },
+      },
+    },
+    async (req) => {
+      const p = parse(MemberParams, req.params);
+      return svc.removeMember(
+        requireAuth(req),
+        p.id,
+        p.membershipId,
+        parse(RemoveBody, req.body).reason,
+        req.ip,
+      );
     },
   );
 

@@ -357,7 +357,9 @@ function author(r: repo.AuthorCols & { author_id: string }) {
   return {
     id: r.author_id,
     name: r.author_name,
-    block: r.author_block,
-    badges: r.author_roles ?? [],
+    // A former resident shows no block or roles, only the label.
+    block: r.author_former ? null : r.author_block,
+    badges: r.author_former ? [] : (r.author_roles ?? []),
+    former: r.author_former === true,
   };
 }

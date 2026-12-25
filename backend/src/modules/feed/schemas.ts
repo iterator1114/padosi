@@ -86,6 +86,7 @@ const Author = z.object({
   name: z.string().nullable(),
   block: LocalText.nullable().describe('"Block C"'),
   badges: z.array(z.string()).describe('RWA roles: secretary, president, treasurer…'),
+  former: z.boolean().describe('Moved out or removed: show "Former resident" instead of the block'),
 });
 
 const FileView = z.object({

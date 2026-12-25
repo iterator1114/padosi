@@ -89,3 +89,26 @@ export const JoinResult = z.object({
 
 export type FoundingRequestInput = z.infer<typeof FoundingRequestBody>;
 export type JoinInput = z.infer<typeof JoinBody>;
+
+/** Move-out (BE-26, BR-06). */
+export const MoveOutBody = z.object({
+  reason: z
+    .string()
+    .trim()
+    .max(300)
+    .optional()
+    .describe('Optional, up to 300 characters: "Shifted to Pune". Only the Padosi team sees it'),
+});
+
+/** RWA admin removes a resident (BE-26, BR-06). */
+export const RemoveBody = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Write why, at least 3 characters')
+    .max(300)
+    .describe('Why, up to 300 characters. Kept in the audit log; the resident does not see it')
+    .meta({ examples: ['Moved out last month'] }),
+});
+
+export const EndedResult = z.object({ status: z.literal('ended') });

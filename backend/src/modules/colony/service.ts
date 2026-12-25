@@ -173,6 +173,80 @@ export class ColonyService {
     });
   }
 
+  /**
+   * "Colony chhod di" (BR-06): the user ends their own verified home. Access ends at once (every colony
+   * route checks the membership in the database). Posts stay, shown as "Former resident".
+   * The last RWA admin must hand over first, so the colony is never left without one.
+   */
+  async moveOut(auth: AuthContext, membershipId: string, reason: string | null, ip: string) {
+    const own = await withTenantTx(this.c.db, { userId: auth.userId, nbhdIds: [] }, (tx) =>
+      repo.getOpenMembership(tx, auth.userId, membershipId),
+    );
+    if (!own) throw new AppError('NOT_FOUND');
+    if (own.status !== 'verified')
+      throw new AppError('INVALID_STATE_TRANSITION', 'This request is still pending: cancel it instead.');
+    return withTenantTx(this.c.db, { userId: auth.userId, nbhdIds: [own.neighbourhoodId] }, async (tx) => {
+      const m = await repo.lockVerified(tx, own.neighbourhoodId, membershipId);
+      if (!m || m.userId !== auth.userId) throw new AppError('NOT_FOUND');
+      if (m.adminRoles.length > 0 && (await repo.otherAdmins(tx, m.neighbourhoodId, m.id)) === 0)
+        throw new AppError(
+          'INVALID_STATE_TRANSITION',
+          'You are the only RWA admin. Add another admin in Colony settings first.',
+        );
+      return this.endHome(tx, m, { by: 'self', actorId: auth.userId, reason, ip });
+    });
+  }
+
+  /**
+   * An RWA admin removes a verified resident (BR-06). Runs inside the caller's colony-scoped transaction,
+   * after the caller was checked as an admin. Not for the admin's own home: that is move-out.
+   */
+  async removeMember(
+    tx: Tx,
+    adminId: string,
+    neighbourhoodId: string,
+    membershipId: string,
+    reason: string,
+    ip: string,
+  ) {
+    const m = await repo.lockVerified(tx, neighbourhoodId, membershipId);
+    if (!m) throw new AppError('NOT_FOUND');
+    if (m.status !== 'verified')
+      throw new AppError('INVALID_STATE_TRANSITION', 'Only verified residents can be removed.');
+    if (m.userId === adminId)
+      throw new AppError('INVALID_STATE_TRANSITION', 'To leave the colony yourself, use move-out.');
+    return this.endHome(tx, m, { by: 'rwa', actorId: adminId, reason, ip });
+  }
+
+  private async endHome(
+    tx: Tx,
+    m: { id: string; userId: string; neighbourhoodId: string; adminRoles: string[] },
+    o: { by: 'self' | 'rwa'; actorId: string; reason: string | null; ip: string },
+  ) {
+    if (!(await repo.finishMembership(tx, m.id, o.actorId, o.reason)))
+      throw new AppError('INVALID_STATE_TRANSITION', 'This home has already ended.');
+    await repo.closeVouchesAskedOf(tx, m.id);
+    await tx.insert(auditLog).values({
+      id: newId(),
+      actorId: o.actorId,
+      actorType: 'user',
+      action: o.by === 'self' ? 'membership.moved_out' : 'membership.removed',
+      targetType: 'membership',
+      targetId: m.id,
+      before: { status: 'verified', admin_roles: m.adminRoles },
+      after: { status: 'ended' },
+      reason: o.reason,
+      ip: o.ip,
+    });
+    await enqueue(tx, 'membership.ended', m.id, {
+      membership_id: m.id,
+      user_id: m.userId,
+      neighbourhood_id: m.neighbourhoodId,
+      by: o.by,
+    });
+    return { status: 'ended' as const };
+  }
+
   async cancelJoin(auth: AuthContext, membershipId: string, ip: string): Promise<void> {
     await withTenantTx(this.c.db, { userId: auth.userId, nbhdIds: [] }, async (tx) => {
       const m = await repo.getOpenMembership(tx, auth.userId, membershipId);

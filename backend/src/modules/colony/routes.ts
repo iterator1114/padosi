@@ -3,11 +3,13 @@ import { parse } from '@/platform/http/errors.js';
 import { requireAuth } from '@/platform/http/plugins/auth.js';
 import {
   BlocksResult,
+  EndedResult,
   FoundingRequestBody,
   FoundingRequestResult,
   JoinBody,
   JoinResult,
   MembershipParams,
+  MoveOutBody,
   NeighbourhoodParams,
   SearchQuery,
   SearchResult,
@@ -133,5 +135,35 @@ export const colonyModule: FastifyPluginAsync = async (app) => {
       await svc.cancelJoin(requireAuth(req), parse(MembershipParams, req.params).id, req.ip);
       return reply.code(204).send();
     },
+  );
+  app.post(
+    '/me/memberships/:id/move-out',
+    {
+      config: { idempotent: true, errors: ['NOT_FOUND', 'INVALID_STATE_TRANSITION'] },
+      schema: {
+        tags: ['Colony'],
+        summary: 'Leave my colony (move-out)',
+        description: `"Colony chhod di" on Profile (RES-23): ends the user's verified home in this colony.
+
+**When to call:** the user confirms they have moved out.
+
+**Next:** reload \`GET /v1/me\` and refresh the token: the colony is gone from both. The user can join another colony.
+
+**Good to know**
+- Colony content closes at once. Their posts and replies stay, with \`author.former: true\` ("Former resident").
+- Their RWA roles end too. The only RWA admin of a colony gets \`INVALID_STATE_TRANSITION\`: add another admin in Colony settings first.
+- A pending request is not moved out: cancel it with \`DELETE /v1/me/memberships/{id}\`.`,
+        params: MembershipParams,
+        body: MoveOutBody,
+        response: { 200: EndedResult },
+      },
+    },
+    async (req) =>
+      svc.moveOut(
+        requireAuth(req),
+        parse(MembershipParams, req.params).id,
+        parse(MoveOutBody, req.body ?? {}).reason || null,
+        req.ip,
+      ),
   );
 };

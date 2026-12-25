@@ -270,6 +270,20 @@ export class VerificationService {
     });
   }
 
+  /** "Remove from colony" in the member panel (BE-26, BR-06). RWA admins only. */
+  async removeMember(
+    auth: AuthContext,
+    neighbourhoodId: string,
+    membershipId: string,
+    reason: string,
+    ip: string,
+  ) {
+    return withTenantTx(this.c.db, { userId: auth.userId, nbhdIds: [neighbourhoodId] }, async (tx) => {
+      await this.colony.requireAdmin(tx, auth.userId, neighbourhoodId);
+      return this.colony.removeMember(tx, auth.userId, neighbourhoodId, membershipId, reason, ip);
+    });
+  }
+
   async member(auth: AuthContext, neighbourhoodId: string, membershipId: string) {
     return withTenantTx(this.c.db, { userId: auth.userId, nbhdIds: [neighbourhoodId] }, async (tx) => {
       await this.colony.requireAdmin(tx, auth.userId, neighbourhoodId);

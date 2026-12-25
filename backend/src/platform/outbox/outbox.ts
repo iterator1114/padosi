@@ -20,6 +20,7 @@ export type Topic =
   | 'status.changed'
   | 'rwa.claim_created'
   | 'rwa.claim_decided'
+  | 'membership.ended'
   | 'rwa.committee_changed'
   | (string & {});
 

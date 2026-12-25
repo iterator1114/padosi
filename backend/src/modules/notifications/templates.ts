@@ -162,6 +162,18 @@ export const TEMPLATES = {
       body: 'पड़ोसी टीम ने आपका अनुरोध मंज़ूर कर दिया। निवासियों को मंज़ूरी देने और सूचना भेजने के लिए पड़ोसी RWA खोलें।',
     }),
   },
+  // BR-06: an RWA admin removed this resident. The reason stays with the RWA, not in the push.
+  'membership.removed': {
+    category: 'account',
+    en: () => ({
+      title: 'You were removed from your colony',
+      body: 'An RWA admin ended your home in the colony. If this is a mistake, talk to your RWA.',
+    }),
+    hi: () => ({
+      title: 'आपको कॉलोनी से हटा दिया गया',
+      body: 'एक RWA एडमिन ने कॉलोनी में आपका घर हटा दिया है। अगर यह गलती है, तो अपने RWA से बात करें।',
+    }),
+  },
   'rwa.claim_rejected': {
     category: 'rwa',
     en: () => ({
