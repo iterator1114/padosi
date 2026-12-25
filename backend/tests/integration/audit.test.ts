@@ -189,7 +189,10 @@ describe('audit log (integration)', () => {
     const r = await call(ops, 'GET', `/admin/audit-log/export?target=${KEY}`);
     assert.equal(r.statusCode, 200, r.body);
     assert.match(String(r.headers['content-type']), /^text\/csv/);
-    const lines = r.body.replace(/^\uFEFF/, '').trim().split('\r\n');
+    const lines = r.body
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .split('\r\n');
     assert.equal(lines[0], '"time","who","role","action","target","reason","ip"');
     assert.equal(lines.length, 3);
     assert.ok(lines[1]!.includes('"flag.changed"') && lines[1]!.includes('"audit test reason"'));

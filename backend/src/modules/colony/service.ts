@@ -139,6 +139,11 @@ export class ColonyService {
       const flat = flats.find((u) => flatKey(u.label, block?.name.en) === wanted);
       if (!flat) throw invalid('flat_no', 'no such flat in this block');
 
+      // Invite attribution (BE-15): only a code of this colony counts; the ref must be a verified neighbour.
+      const via = input.invite?.code === colony.inviteCode ? colony.inviteCode : null;
+      const ref = via ? (input.invite?.ref ?? null) : null;
+      const inviter = ref ? await repo.inviter(tx, colony.id, ref) : null;
+
       const id = newId();
       const inserted = await repo.insertMembership(tx, {
         id,
@@ -148,6 +153,8 @@ export class ColonyService {
         role: input.role,
         status: 'pending',
         consentAt: new Date(),
+        joinedVia: via,
+        invitedBy: inviter && inviter !== auth.userId ? inviter : null,
       });
       if (!inserted)
         throw new AppError(
@@ -168,9 +175,36 @@ export class ColonyService {
         targetType: 'membership',
         targetId: id,
         ip,
+        after: via ? { joined_via: via, invited: inviter !== null } : null,
       });
       return { id, status: 'pending' as const, unit_label: flat.label };
     });
+  }
+
+  /**
+   * "Invite neighbours" (RES-22, BE-15): the user's own link to their colony. Joins that send its code and
+   * ref are counted for them. Only a verified resident has one.
+   */
+  async myInvite(auth: AuthContext) {
+    const mine = await withTenantTx(this.c.db, { userId: auth.userId, nbhdIds: [] }, (tx) =>
+      repo.myInvite(tx, auth.userId),
+    );
+    if (!mine) throw new AppError('ROLE_FORBIDDEN', 'Only a verified resident can invite neighbours.');
+    const joined = await withTenantTx(
+      this.c.db,
+      { userId: auth.userId, nbhdIds: [mine.neighbourhood_id] },
+      (tx) => repo.invitedCount(tx, mine.neighbourhood_id, auth.userId),
+    );
+    const url = `${this.c.env.INVITE_BASE_URL}/${mine.invite_code}?r=${mine.invite_ref}`;
+    const nameHi = mine.name.hi ?? mine.name.en;
+    return {
+      neighbourhood_id: mine.neighbourhood_id,
+      url,
+      qr_url: url,
+      message_hi: `नमस्ते! ${nameHi} के पड़ोसी अब Padosi पर हैं: नोटिस, शिकायतें और ज़रूरी नंबर एक जगह। इस लिंक से जुड़ें: ${url}`,
+      message_en: `Hi! Neighbours of ${mine.name.en} are now on Padosi: notices, complaints and useful numbers in one place. Join with this link: ${url}`,
+      joined_count: joined,
+    };
   }
 
   /**

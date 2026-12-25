@@ -15,6 +15,7 @@ import { initials, useI18n, type Key } from '../i18n'
 import { navigate } from '../router'
 import { useSession } from '../session'
 import { AppIcon, Avatar, Icon } from '../ui'
+import { OPS_COLONIES } from './colonies/paths'
 import { SessionLeft } from './Mfa'
 
 /** Pages with a backend have a path; the rest show as "Coming soon" (Figma CON-01 … CON-16). */
@@ -25,7 +26,7 @@ export const OPS_SYSTEM = '/ops/system'
 export const OPS_USERS = '/ops/users'
 const NAV: { label: Key; icon: string; path?: string }[] = [
   { label: 'ops_nav_pilot', icon: homeIcon },
-  { label: 'ops_nav_colonies', icon: pinIcon },
+  { label: 'ops_nav_colonies', icon: pinIcon, path: OPS_COLONIES },
   { label: 'ops_nav_verification', icon: checkIcon, path: OPS_VERIFICATION },
   { label: 'ops_nav_rwa_claims', icon: shieldIcon, path: OPS_CLAIMS },
   { label: 'ops_nav_kyc', icon: toolIcon },

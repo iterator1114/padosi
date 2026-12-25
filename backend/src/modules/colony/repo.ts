@@ -84,7 +84,7 @@ export function colonyTotals(tx: Tx, ids: string[]) {
 
 export async function getOpenColony(db: DbOrTx, id: string) {
   const [row] = await db
-    .select({ id: neighbourhoods.id, placeId: neighbourhoods.placeId })
+    .select({ id: neighbourhoods.id, placeId: neighbourhoods.placeId, inviteCode: neighbourhoods.inviteCode })
     .from(neighbourhoods)
     .where(and(eq(neighbourhoods.id, id), inArray(neighbourhoods.status, [...OPEN_COLONY])))
     .limit(1);
@@ -115,6 +115,57 @@ export function listUnits(tx: Tx, neighbourhoodId: string, blockId: string | nul
 export async function insertMembership(tx: Tx, m: typeof memberships.$inferInsert): Promise<boolean> {
   const rows = await tx.insert(memberships).values(m).onConflictDoNothing().returning({ id: memberships.id });
   return rows.length === 1;
+}
+
+/** The verified resident who shared this invite ref, in this colony. RLS: scope to the colony. */
+export async function inviter(tx: Tx, neighbourhoodId: string, ref: string) {
+  const [row] = await tx
+    .select({ userId: memberships.userId })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.neighbourhoodId, neighbourhoodId),
+        eq(memberships.inviteRef, ref),
+        eq(memberships.status, 'verified'),
+      ),
+    )
+    .limit(1);
+  return row?.userId ?? null;
+}
+
+/** The user's verified home with its invite ref, made on first use. RLS: needs app.user_id. */
+export async function myInvite(tx: Tx, userId: string) {
+  const r = await tx.execute<{
+    id: string;
+    neighbourhood_id: string;
+    invite_ref: string | null;
+    invite_code: string;
+    name: { en: string; hi?: string };
+  }>(sql`
+    SELECT m.id, m.neighbourhood_id, m.invite_ref, n.invite_code, p.name
+    FROM memberships m JOIN neighbourhoods n ON n.id = m.neighbourhood_id JOIN places p ON p.id = n.place_id
+    WHERE m.user_id = ${userId} AND m.status = 'verified'
+    LIMIT 1`);
+  const row = r.rows[0];
+  if (!row || row.invite_ref) return row ?? null;
+  const made = await tx.execute<{ invite_ref: string }>(sql`
+    UPDATE memberships SET invite_ref = new_invite_code()
+    WHERE id = ${row.id} AND invite_ref IS NULL RETURNING invite_ref`);
+  if (made.rows[0]) return { ...row, invite_ref: made.rows[0].invite_ref };
+  // Another request made it first.
+  const again = await tx.execute<{ invite_ref: string }>(
+    sql`SELECT invite_ref FROM memberships WHERE id = ${row.id}`,
+  );
+  return { ...row, invite_ref: again.rows[0]!.invite_ref };
+}
+
+/** Neighbours who joined from this user's link. RLS: scope to the colony. */
+export async function invitedCount(tx: Tx, neighbourhoodId: string, userId: string) {
+  const r = await tx.execute<{ n: number }>(sql`
+    SELECT count(*)::int AS n FROM memberships
+    WHERE neighbourhood_id = ${neighbourhoodId} AND invited_by = ${userId}
+      AND status IN ('pending', 'verified')`);
+  return r.rows[0]?.n ?? 0;
 }
 
 export async function getOpenMembership(tx: Tx, userId: string, id: string) {

@@ -4,6 +4,8 @@ import { flatKey } from '@/modules/colony/flat.js';
 
 export const MAX_UNITS = 5000;
 export const PAGE = 50;
+/** Same target as the verification queue (24 hours from the request). */
+export const SLA_HOURS = 24;
 
 type LocalText = { en: string; hi?: string };
 

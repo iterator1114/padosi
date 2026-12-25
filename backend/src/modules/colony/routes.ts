@@ -6,6 +6,7 @@ import {
   EndedResult,
   FoundingRequestBody,
   FoundingRequestResult,
+  InviteResult,
   JoinBody,
   JoinResult,
   MembershipParams,
@@ -105,12 +106,34 @@ export const colonyModule: FastifyPluginAsync = async (app) => {
 - \`VALIDATION_FAILED\` with \`flat_no\` in \`details.issues\` means there is no such flat in that block: show the error under the flat field.
 - One user has one home. If there is already a pending or verified one you get \`INVALID_STATE_TRANSITION\`.
 - To correct a wrong address while it is pending, cancel it with \`DELETE /v1/me/memberships/{id}\` and join again.
-- A pending user cannot see colony content yet.`,
+- A pending user cannot see colony content yet.
+- Opened from an invite link or poster QR? Send \`invite\` with its code (and \`r\`, if the link has one) so the join is counted for the colony and the neighbour who shared it.`,
         body: JoinBody,
         response: { 200: JoinResult },
       },
     },
     async (req) => svc.join(requireAuth(req), parse(JoinBody, req.body), req.ip),
+  );
+
+  app.get(
+    '/me/invite',
+    {
+      config: { errors: ['ROLE_FORBIDDEN'] },
+      schema: {
+        tags: ['Colony'],
+        summary: 'My invite link',
+        description: `The user's own link to invite neighbours, with WhatsApp messages and how many joined from it (Figma RES-22).
+
+**When to call:** the "Invite neighbours" screen opens.
+
+**Good to know**
+- Only a verified resident: \`ROLE_FORBIDDEN\` otherwise (hide the entry while verification is pending).
+- The link is the colony's invite link with \`?r=\` for this user. It stays the same, so it can be shared many times.
+- When someone opens it, the app keeps the code and \`r\` through install and login and sends them as \`invite\` in \`POST /v1/me/memberships\`.`,
+        response: { 200: InviteResult },
+      },
+    },
+    async (req) => svc.myInvite(requireAuth(req)),
   );
 
   app.delete(

@@ -82,6 +82,7 @@ describe('colony setup (integration)', () => {
     name: { en: `Setup Test ${tag}`, hi: `सेटअप टेस्ट ${tag}` },
     area: { en: `Test Area ${tag}`, hi: `टेस्ट एरिया ${tag}` },
     city: { en: 'Padosi Test City', hi: 'पड़ोसी टेस्ट सिटी' },
+    pincode: '122011',
     location: { lat: lat + 0.002, lng: lng + 0.002 },
     polygon: square(lng, lat),
     units: [
@@ -202,6 +203,7 @@ describe('colony setup (integration)', () => {
       flat_no: '101',
       role: 'owner',
       consent: true,
+      invite: { code: code.toLowerCase() },
     });
     assert.equal(join.statusCode, 200, join.body);
     assert.equal(join.json().unit_label, 'B-101');
@@ -216,6 +218,12 @@ describe('colony setup (integration)', () => {
     assert.equal(row.verified, 0);
     assert.equal(row.area.en, `Test Area ${tag}`);
     assert.equal(row.city.en, 'Padosi Test City');
+    assert.equal(row.pincode, '122011');
+    const byPin = await call(ops, 'GET', `/admin/neighbourhoods?q=122011%20${tag}`);
+    assert.ok(
+      byPin.json().data.some((x: { id: string }) => x.id === colonyId),
+      'q matches the PIN code',
+    );
 
     const more = await call(ops, 'POST', `/admin/neighbourhoods/${colonyId}/units`, {
       units: [
@@ -245,6 +253,20 @@ describe('colony setup (integration)', () => {
     assert.equal(detail.poster_pdf_url, `/v1/admin/neighbourhoods/${colonyId}/poster`);
     assert.equal(detail.claim_url, `${c.env.RWA_WEB_URL}/login`);
     assert.ok(detail.launched_at, 'pilot colonies are launched');
+    assert.equal(detail.created_by.id, ops.id);
+    assert.equal(detail.created_by.name, 'Ops Setup Test');
+    assert.equal(detail.pending, 1);
+    assert.equal(detail.pending_over_sla, 0);
+    assert.equal(detail.verified_homes, 0);
+    assert.equal(detail.joins_from_link, 1, 'the join sent the invite code');
+    assert.deepEqual(detail.rwa_admins, []);
+
+    const cities = await call(ops, 'GET', '/admin/cities');
+    assert.equal(cities.statusCode, 200, cities.body);
+    const city = cities.json().data.find((x: { name: { en: string } }) => x.name.en === 'Padosi Test City');
+    assert.ok(city.colonies >= 1);
+    assert.ok(city.center, 'centre of the colony pins');
+    assert.equal((await call(resident, 'GET', '/admin/cities')).statusCode, 403);
   });
 
   it('warns about an overlapping boundary and a pin outside it', async () => {
@@ -309,6 +331,74 @@ describe('colony setup (integration)', () => {
     assert.equal(back.json().name.hi, `सेटअप टेस्ट ${tag} नया`);
     assert.equal((await call(null, 'GET', `/invites/${code}`)).statusCode, 200);
     assert.equal((await call(null, 'GET', '/invites/NOPE234')).statusCode, 404);
+  });
+
+  it("counts a join from a neighbour's link for them, and shows admins and late requests (BE-15)", async () => {
+    assert.equal((await call(resident, 'GET', '/me/invite')).statusCode, 403, 'pending cannot invite yet');
+    await owner.query(
+      `UPDATE memberships SET status = 'verified', verified_at = now(), admin_roles = '{president}'
+       WHERE user_id = $1 AND neighbourhood_id = $2 AND status = 'pending'`,
+      [resident.id, colonyId],
+    );
+
+    const mine = await call(resident, 'GET', '/me/invite');
+    assert.equal(mine.statusCode, 200, mine.body);
+    const inv = mine.json();
+    const ref = new URL(inv.url).searchParams.get('r')!;
+    assert.match(ref, /^[A-Z2-9]{7}$/);
+    assert.ok(inv.url.startsWith(`${c.env.INVITE_BASE_URL}/${code}?r=`));
+    assert.equal(inv.qr_url, inv.url);
+    assert.ok(inv.message_hi.includes(inv.url) && inv.message_en.includes(inv.url));
+    assert.equal(inv.joined_count, 0);
+    assert.equal((await call(resident, 'GET', '/me/invite')).json().url, inv.url, 'same link every time');
+
+    const blocks = (await call(resident, 'GET', `/neighbourhoods/${colonyId}/blocks`)).json().items as {
+      id: string;
+      name: { en: string };
+    }[];
+    const a = blocks.find((x) => x.name.en === 'Block A')!;
+    const friend = await login('Friend Setup Test');
+    const join = await call(friend, 'POST', '/me/memberships', {
+      neighbourhood_id: colonyId,
+      block_id: a.id,
+      flat_no: '102',
+      role: 'tenant',
+      consent: true,
+      invite: { code, ref: ref.toLowerCase() },
+    });
+    assert.equal(join.statusCode, 200, join.body);
+    assert.equal((await call(resident, 'GET', '/me/invite')).json().joined_count, 1);
+
+    // A request older than the 24-hour target counts as over SLA.
+    await owner.query(`UPDATE memberships SET created_at = now() - interval '25 hours' WHERE id = $1`, [
+      join.json().id,
+    ]);
+    const d = (await call(ops, 'GET', `/admin/neighbourhoods/${colonyId}`)).json();
+    assert.equal(d.verified_homes, 1);
+    assert.equal(d.pending, 1);
+    assert.equal(d.pending_over_sla, 1);
+    assert.equal(d.joins_from_link, 2);
+    assert.deepEqual(d.rwa_admins, [
+      { user_id: resident.id, name: 'Resident Setup Test', roles: ['president'] },
+    ]);
+
+    const other = await login('Stranger Setup Test');
+    const wrong = await call(other, 'POST', '/me/memberships', {
+      neighbourhood_id: colonyId,
+      block_id: blocks.find((x) => x.name.en === 'Tower 1')!.id,
+      flat_no: '104',
+      role: 'owner',
+      consent: true,
+      invite: { code: 'ZZZZ999', ref },
+    });
+    assert.equal(wrong.statusCode, 200, 'a code of another colony is ignored');
+    const row = await owner.query(`SELECT joined_via, invited_by FROM memberships WHERE id = $1`, [
+      wrong.json().id,
+    ]);
+    assert.deepEqual(row.rows[0], { joined_via: null, invited_by: null });
+
+    const pin = await call(ops, 'PATCH', `/admin/neighbourhoods/${colonyId}`, { pincode: null });
+    assert.equal(pin.json().pincode, null);
   });
 
   it('downloads the A4 poster as a PDF', async () => {
