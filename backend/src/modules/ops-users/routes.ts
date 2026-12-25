@@ -31,7 +31,7 @@ export const opsUsersModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/mfa',
     {
-      config: { errors: ['ROLE_FORBIDDEN'] },
+      config: { staff: 'before-mfa', errors: ['ROLE_FORBIDDEN'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Authenticator: is this login checked?',
@@ -55,7 +55,7 @@ export const opsUsersModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/admin/mfa/setup',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'INVALID_STATE_TRANSITION'] },
+      config: { staff: 'before-mfa', errors: ['ROLE_FORBIDDEN', 'INVALID_STATE_TRANSITION'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Authenticator: first-time setup',
@@ -76,7 +76,7 @@ export const opsUsersModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/admin/mfa/verify',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'OTP_INVALID', 'INVALID_STATE_TRANSITION'] },
+      config: { staff: 'before-mfa', errors: ['ROLE_FORBIDDEN', 'OTP_INVALID', 'INVALID_STATE_TRANSITION'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Authenticator: check the code ("Verify & continue")',
@@ -97,7 +97,7 @@ export const opsUsersModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/users',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Find a user',
@@ -119,7 +119,7 @@ export const opsUsersModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/users/:id',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'User card',
@@ -139,7 +139,7 @@ export const opsUsersModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/admin/users/:id/reveal-phone',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Reveal the full phone number',
@@ -167,7 +167,7 @@ export const opsUsersModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/admin/users/:id/logout-all',
     {
-      config: { idempotent: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
+      config: { staff: true, idempotent: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Log out all devices',
@@ -186,7 +186,7 @@ export const opsUsersModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/admin/users/:id/suspend',
     {
-      config: { idempotent: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
+      config: { staff: true, idempotent: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Suspend or ban',
@@ -210,6 +210,7 @@ export const opsUsersModule: FastifyPluginAsync = async (app) => {
     '/admin/users/:id/restore',
     {
       config: {
+        staff: true,
         idempotent: true,
         errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND', 'INVALID_STATE_TRANSITION'],
       },

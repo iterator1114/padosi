@@ -67,7 +67,7 @@ export const claimsModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/rwa-claims',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'RWA admin claims',
@@ -90,7 +90,10 @@ export const claimsModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/rwa-claims/:id',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND', 'UPSTREAM_UNAVAILABLE'] },
+      config: {
+        staff: true,
+        errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND', 'UPSTREAM_UNAVAILABLE'],
+      },
       schema: {
         tags: ['Padosi team'],
         summary: 'Open a claim',
@@ -108,6 +111,7 @@ ${STAFF_ONLY}`,
     '/admin/rwa-claims/:id/decide',
     {
       config: {
+        staff: true,
         idempotent: true,
         errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND', 'INVALID_STATE_TRANSITION'],
       },

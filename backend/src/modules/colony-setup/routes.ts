@@ -27,7 +27,11 @@ export const colonySetupModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/admin/neighbourhoods',
     {
-      config: { idempotent: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'INVALID_STATE_TRANSITION'] },
+      config: {
+        staff: true,
+        idempotent: true,
+        errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'INVALID_STATE_TRANSITION'],
+      },
       schema: {
         tags: ['Padosi team'],
         summary: 'Create a colony',
@@ -54,7 +58,7 @@ export const colonySetupModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/admin/neighbourhoods/:id/units',
     {
-      config: { idempotent: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
+      config: { staff: true, idempotent: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Add flats to a colony',
@@ -80,7 +84,7 @@ export const colonySetupModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/neighbourhoods',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Colonies',
@@ -97,7 +101,7 @@ ${STAFF_ONLY}`,
   app.get(
     '/admin/neighbourhoods/:id',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Open a colony',
@@ -117,7 +121,7 @@ ${STAFF_ONLY}`,
   app.patch(
     '/admin/neighbourhoods/:id',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Change a colony',
@@ -138,7 +142,7 @@ ${STAFF_ONLY}`,
   app.get(
     '/admin/neighbourhoods/:id/poster',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Invite poster (PDF)',

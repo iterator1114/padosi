@@ -16,7 +16,7 @@ export const opsModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/verification-documents',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Document review queue',
@@ -38,7 +38,10 @@ export const opsModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/verification-documents/:documentId',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND', 'UPSTREAM_UNAVAILABLE'] },
+      config: {
+        staff: true,
+        errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND', 'UPSTREAM_UNAVAILABLE'],
+      },
       schema: {
         tags: ['Padosi team'],
         summary: 'Open a document',
@@ -68,6 +71,7 @@ export const opsModule: FastifyPluginAsync = async (app) => {
     '/admin/verification-documents/:documentId/decide',
     {
       config: {
+        staff: true,
         idempotent: true,
         errors: [
           'ROLE_FORBIDDEN',
