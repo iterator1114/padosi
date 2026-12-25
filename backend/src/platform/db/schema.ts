@@ -165,7 +165,12 @@ export const vouchRequests = pgTable('vouch_requests', {
 
 // ---------- Uploads ----------
 export type UploadPurpose =
-  'verification_document' | 'notice_attachment' | 'post_photo' | 'post_voice' | 'rwa_claim_proof';
+  | 'verification_document'
+  | 'notice_attachment'
+  | 'post_photo'
+  | 'post_voice'
+  | 'rwa_claim_proof'
+  | 'complaint_photo';
 export type UploadStatus = 'waiting' | 'attached' | 'deleted';
 
 export const uploads = pgTable('uploads', {

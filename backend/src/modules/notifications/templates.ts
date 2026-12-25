@@ -35,6 +35,17 @@ import { spokenTime } from '@/modules/essentials/rules.js';
 
 type Params = Record<string, string | number>;
 
+/** Complaint categories in push text. */
+const COMPLAINT_TEXT: Record<string, { en: string; hi: string }> = {
+  water: { en: 'water', hi: 'पानी' },
+  lift: { en: 'lift', hi: 'लिफ़्ट' },
+  electricity: { en: 'electricity', hi: 'बिजली' },
+  garbage: { en: 'garbage', hi: 'कूड़े' },
+  parking: { en: 'parking', hi: 'पार्किंग' },
+  security: { en: 'security', hi: 'सुरक्षा' },
+  other: { en: 'new', hi: 'नई' },
+};
+
 /** Colony Status kinds in push text. */
 const KIND_TEXT: Record<string, { en: string; hi: string; backEn: string; backHi: string }> = {
   power: { en: 'Power', hi: 'बिजली', backEn: 'Power is back', backHi: 'बिजली वापस आ गई' },
@@ -220,6 +231,67 @@ export const TEMPLATES = {
     }),
   },
   // Notices: the title is the RWA's own words, shown as written. The body says who sent it.
+  // Complaints (F19). Push text has the number and category only: no names or flats.
+  'complaint.new': {
+    category: 'complaints',
+    deeplink: (p) => `padosi://tickets/${p.ticket_id}`,
+    en: (p) => ({
+      title: `New complaint #${p.number}`,
+      body: `A resident raised a ${COMPLAINT_TEXT[String(p.category)]?.en ?? 'new'} complaint. Open it in Complaints.`,
+    }),
+    hi: (p) => ({
+      title: `नई शिकायत #${p.number}`,
+      body: `एक निवासी ने ${COMPLAINT_TEXT[String(p.category)]?.hi ?? 'नई'} की शिकायत की है। शिकायतें में देखें।`,
+    }),
+  },
+  'complaint.updated': {
+    category: 'complaints',
+    deeplink: (p) => `padosi://tickets/${p.ticket_id}`,
+    en: (p) => ({
+      title: `Update on complaint #${p.number}`,
+      body: 'The RWA updated this complaint. Tap to see what changed.',
+    }),
+    hi: (p) => ({
+      title: `शिकायत #${p.number} पर अपडेट`,
+      body: 'RWA ने इस शिकायत पर अपडेट दिया है। देखने के लिए टैप करें।',
+    }),
+  },
+  'complaint.resolved': {
+    category: 'complaints',
+    deeplink: (p) => `padosi://tickets/${p.ticket_id}`,
+    en: (p) => ({
+      title: `Complaint #${p.number} marked fixed`,
+      body: 'Is it fixed for you? Confirm it, or tell the RWA it is still a problem.',
+    }),
+    hi: (p) => ({
+      title: `शिकायत #${p.number} ठीक बताई गई`,
+      body: 'क्या आपके लिए ठीक हो गया? पुष्टि करें, या RWA को बताएँ कि दिक्कत अभी भी है।',
+    }),
+  },
+  'complaint.reopened': {
+    category: 'complaints',
+    deeplink: (p) => `padosi://tickets/${p.ticket_id}`,
+    en: (p) => ({
+      title: `Complaint #${p.number} reopened`,
+      body: 'The resident says it is still a problem.',
+    }),
+    hi: (p) => ({
+      title: `शिकायत #${p.number} फिर से खुली`,
+      body: 'निवासी का कहना है कि दिक्कत अभी भी है।',
+    }),
+  },
+  'complaint.escalated': {
+    category: 'complaints',
+    deeplink: (p) => `padosi://tickets/${p.ticket_id}`,
+    en: (p) => ({
+      title: `Complaint #${p.number} is overdue`,
+      body: 'Its time limit has passed. Open Complaints to follow up.',
+    }),
+    hi: (p) => ({
+      title: `शिकायत #${p.number} की समय सीमा निकल गई`,
+      body: 'इसकी समय सीमा पार हो गई है। देखने के लिए शिकायतें खोलें।',
+    }),
+  },
   'notice.published': {
     category: 'notices',
     deeplink: (p) => `padosi://notices/${p.notice_id}`,

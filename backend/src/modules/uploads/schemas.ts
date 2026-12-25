@@ -32,6 +32,13 @@ export const UPLOAD_RULES = {
     maxBytes: 5 * 1024 * 1024,
     types: { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' },
   },
+  // A complaint's photos (RES-33) and the RWA's proof of work (RWA-13).
+  complaint_photo: {
+    bucket: 'documents',
+    folder: 'complaints',
+    maxBytes: 5 * 1024 * 1024,
+    types: { 'image/jpeg': 'jpg', 'image/png': 'png' },
+  },
 } as const;
 
 export type UploadPurposeName = keyof typeof UPLOAD_RULES;

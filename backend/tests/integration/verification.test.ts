@@ -323,7 +323,7 @@ describe('verification (integration)', () => {
     assert.deepEqual(dash.me.admin_roles, ['secretary']);
     assert.ok(dash.approvals.pending >= 1);
     assert.ok(dash.approvals.items.length >= 1 && dash.approvals.items.length <= 4);
-    assert.equal(dash.complaints, null);
+    assert.deepEqual(dash.complaints, { open: 0, overdue: 0 });
 
     const list = async (query: string) => {
       const r = await call(admin.token, 'GET', `/v1/neighbourhoods/${nbhd}/memberships?${query}`);
