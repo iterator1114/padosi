@@ -22,6 +22,34 @@ import type {
   RefreshInput,
 } from './schemas.js';
 import { isStaff } from '@/platform/security/staff.js';
+import type { Tx } from '@/platform/db/client.js';
+
+/** Why the user cannot sign in now, or null. A suspension whose time has passed counts as none. */
+export function restrictionOf(
+  u: Pick<repo.UserRow, 'status' | 'restrictedUntil'>,
+  now = new Date(),
+): { status: 'banned' } | { status: 'suspended'; until: Date } | null {
+  if (u.status === 'banned' || u.status === 'deleting') return { status: 'banned' };
+  if (u.status === 'restricted' && u.restrictedUntil && u.restrictedUntil > now)
+    return { status: 'suspended', until: u.restrictedUntil };
+  return null;
+}
+
+function assertCanSignIn(u: Pick<repo.UserRow, 'status' | 'restrictedUntil'>): void {
+  const r = restrictionOf(u);
+  if (!r) return;
+  throw new AppError(
+    'USER_RESTRICTED',
+    r.status === 'banned' ? 'This account is banned.' : 'This account is suspended for now.',
+    r.status === 'banned' ? { status: 'banned' } : { status: 'suspended', until: r.until.toISOString() },
+  );
+}
+
+/** "+919812345214" -> "+91 98xxx xx214". */
+export function maskPhone(e164: string): string {
+  const d = e164.replace(/^\+91/, '');
+  return d.length === 10 ? `+91 ${d.slice(0, 2)}xxx xx${d.slice(7)}` : 'hidden';
+}
 
 const REFRESH_TTL_MS = 30 * 24 * 3600 * 1000; // 30 days, sliding (TR-AUTH-08)
 const MAX_SESSIONS = 5; // TR-AUTH-14
@@ -92,7 +120,7 @@ export class IdentityService {
 
     const phoneHash = Buffer.from(s.phoneHash, 'hex');
     const existing = await repo.findUserByPhoneHash(this.c.db, phoneHash);
-    if (existing?.status === 'banned') throw new AppError('USER_RESTRICTED');
+    if (existing) assertCanSignIn(existing);
     if (!(await this.otp.consume(input.otp_session_id))) throw new AppError('OTP_EXPIRED');
 
     const secret = randomToken();
@@ -113,6 +141,13 @@ export class IdentityService {
         isNewUser = true;
       }
       await setTenant(tx, { userId: user.id, nbhdIds: [] });
+      // A suspension that has run out ends at the next login.
+      if (user.status === 'restricted')
+        await repo.setRestriction(tx, user.id, {
+          status: 'active',
+          restrictedUntil: null,
+          restrictedReason: null,
+        });
       // RES-02: "By continuing, you agree to our Terms and Privacy Policy".
       await recordTermsAtLogin(tx, user.id);
 
@@ -204,8 +239,9 @@ export class IdentityService {
     }
 
     const user = await repo.getUser(this.c.db, session.userId);
-    if (!user || user.status === 'banned') {
+    if (!user || restrictionOf(user)) {
       await repo.revokeSessions(this.c.db, [session.id]);
+      if (user) assertCanSignIn(user);
       throw new AppError('USER_RESTRICTED');
     }
 
@@ -364,6 +400,70 @@ export class IdentityService {
     if (!s || s.revokedAt || s.userId !== auth.userId || s.deviceId !== deviceId)
       throw new AppError('NOT_FOUND', 'device_id is not the device of this login.');
     return s;
+  }
+
+  // ---------------------------------------------------------------- Padosi team (CON-10)
+  // Called by the ops-users module inside its staff transaction; it checks staff and MFA first.
+
+  /**
+   * By full mobile number, user id, short id ("u_" + its last 5+ characters, which are random in a
+   * UUIDv7; the first ones are the time and the same for everyone), or part of the name.
+   */
+  findUsers(tx: Tx, q: string, limit: number): Promise<repo.UserRow[]> {
+    const text = q.trim();
+    const phone = normalizeIndianPhone(text);
+    if (phone) return repo.searchUsers(tx, { phoneHash: Buffer.from(this.phoneHash(phone), 'hex') }, limit);
+    if (isUuid(text)) return repo.searchUsers(tx, { id: text.toLowerCase() }, limit);
+    const end = /^u_([0-9a-f]{5,12})$/i.exec(text)?.[1];
+    if (end) return repo.searchUsers(tx, { idEnd: end.toLowerCase() }, limit);
+    return repo.searchUsers(tx, { name: text }, limit);
+  }
+
+  userById(tx: Tx, id: string): Promise<repo.UserRow | undefined> {
+    return repo.getUser(tx, id);
+  }
+
+  devicesOf(tx: Tx, userId: string): Promise<repo.SessionRow[]> {
+    return repo.activeSessions(tx, userId);
+  }
+
+  /** The full number. Only for the logged, rate-limited reveal. */
+  phoneOf(user: Pick<repo.UserRow, 'phoneEnc'>): string {
+    return this.c.pii.decrypt(user.phoneEnc);
+  }
+
+  /** "+91 98xxx xx214": the first 2 and last 3 digits, as on every console screen. */
+  maskedPhone(user: Pick<repo.UserRow, 'phoneEnc'>): string {
+    return maskPhone(this.phoneOf(user));
+  }
+
+  /** Ends every login of the user in this transaction. Call `forgetSessions` with the ids after commit. */
+  async endSessions(tx: Tx, userId: string): Promise<string[]> {
+    const ids = (await repo.activeSessions(tx, userId)).map((s) => s.id);
+    await repo.revokeSessions(tx, ids);
+    return ids;
+  }
+
+  /** Suspend (until a time), ban (until restored) or restore. Ends every login unless restoring. */
+  async setRestriction(
+    tx: Tx,
+    userId: string,
+    r:
+      | { status: 'active' }
+      | { status: 'restricted'; until: Date; reason: string }
+      | { status: 'banned'; reason: string },
+  ): Promise<string[]> {
+    await repo.setRestriction(tx, userId, {
+      status: r.status,
+      restrictedUntil: r.status === 'restricted' ? r.until : null,
+      restrictedReason: r.status === 'active' ? null : r.reason,
+    });
+    return r.status === 'active' ? [] : this.endSessions(tx, userId);
+  }
+
+  /** Closes the ≤15 min gap before the access tokens of ended logins expire. */
+  forgetSessions(sessionIds: string[]): Promise<void> {
+    return this.denylist(sessionIds);
   }
 
   // ---------------------------------------------------------------- helpers

@@ -28,5 +28,10 @@ declare module 'fastify' {
     rateLimit?: boolean;
     /** Error codes special to this route, for the API docs. Common ones are added by themselves. */
     errors?: ErrorCode[];
+    /**
+     * Padosi team only, checked before the handler reads the body (plugins/staff.ts).
+     * true: also needs the authenticator code of this login. 'before-mfa': for the code screen.
+     */
+    staff?: true | 'before-mfa';
   }
 }

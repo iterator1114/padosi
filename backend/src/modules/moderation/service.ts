@@ -1,4 +1,5 @@
 import type { Container } from '@/platform/container.js';
+import type { Tx } from '@/platform/db/client.js';
 import { withTenantTx } from '@/platform/db/tx.js';
 import { AppError } from '@/platform/http/errors.js';
 import type { AuthContext } from '@/platform/http/types.js';
@@ -18,6 +19,11 @@ const invalid = (path: string, message: string) =>
  */
 export class ModerationService {
   constructor(private readonly c: Container) {}
+
+  /** For the console user card (CON-10 "Reports against"). Call inside a staff transaction. */
+  reportsAgainst(tx: Tx, userId: string): Promise<number> {
+    return repo.reportsAgainst(tx, userId);
+  }
 
   async report(auth: AuthContext, input: ReportInput) {
     // What the reporter can see decides what they can report.

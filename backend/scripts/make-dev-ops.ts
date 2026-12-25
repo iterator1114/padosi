@@ -52,7 +52,9 @@ try {
        ON CONFLICT (user_id) DO UPDATE SET ended_at = NULL, role = 'ops'`,
       [rows[0].id],
     );
-    console.log('Padosi team (ops) now. No new login needed.');
+    console.log(
+      'Padosi team (ops) now. No new login needed; the console asks to set up an authenticator app first.',
+    );
   }
 } catch (err) {
   console.error((err as Error).message);

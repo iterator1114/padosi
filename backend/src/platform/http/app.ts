@@ -12,6 +12,7 @@ import { healthRoutes } from './health.js';
 import { authPlugin } from './plugins/auth.js';
 import { idempotencyPlugin } from './plugins/idempotency.js';
 import { rateLimitPlugin } from './plugins/rate-limit.js';
+import { staffPlugin } from './plugins/staff.js';
 import { realtimeRoutes } from './realtime-routes.js';
 import './types.js';
 
@@ -74,6 +75,7 @@ export async function buildApp(c: Container, opts: BuildAppOptions = {}): Promis
   // Order matters: auth sets req.auth, rate limit keys on it, idempotency scopes by it.
   await app.register(authPlugin);
   await app.register(rateLimitPlugin);
+  await app.register(staffPlugin);
   await app.register(idempotencyPlugin);
   await registerDocsUi(app);
 

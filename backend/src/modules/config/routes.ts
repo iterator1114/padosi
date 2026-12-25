@@ -24,7 +24,7 @@ import {
 import { ConfigService } from './service.js';
 
 const STAFF_ONLY =
-  'Only the Padosi team (`ROLE_FORBIDDEN` for anyone else). Add someone with `npm run dev:make-ops` (dev only).';
+  'Only the Padosi team (`ROLE_FORBIDDEN` for anyone else), after the authenticator code of this login (`MFA_REQUIRED`: open the code screen, see `/admin/mfa`). Add someone with `npm run dev:make-ops` (dev only).';
 
 /** App config (BE-14), legal pages (BE-44), consents (BE-10). Figma RES-02, RES-26, RES-27a, RES-46. */
 export const configModule: FastifyPluginAsync = async (app) => {
@@ -135,7 +135,7 @@ export const configModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/config',
     {
-      config: { errors: ['ROLE_FORBIDDEN'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'App config',
@@ -152,7 +152,7 @@ export const configModule: FastifyPluginAsync = async (app) => {
   app.patch(
     '/admin/config',
     {
-      config: { idempotent: true, errors: ['ROLE_FORBIDDEN'] },
+      config: { staff: true, idempotent: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Change the app config',
@@ -175,7 +175,7 @@ export const configModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/banners',
     {
-      config: { errors: ['ROLE_FORBIDDEN'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'App banners',
@@ -193,7 +193,7 @@ export const configModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/admin/banners',
     {
-      config: { idempotent: true, errors: ['ROLE_FORBIDDEN'] },
+      config: { staff: true, idempotent: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Publish a banner',
@@ -215,7 +215,11 @@ export const configModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/admin/banners/:id/end',
     {
-      config: { idempotent: true, errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'INVALID_STATE_TRANSITION'] },
+      config: {
+        staff: true,
+        idempotent: true,
+        errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND', 'INVALID_STATE_TRANSITION'],
+      },
       schema: {
         tags: ['Padosi team'],
         summary: 'Take a banner down',
@@ -234,7 +238,7 @@ export const configModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/legal',
     {
-      config: { errors: ['ROLE_FORBIDDEN'] },
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Legal pages',
@@ -252,7 +256,7 @@ export const configModule: FastifyPluginAsync = async (app) => {
   app.post(
     '/admin/legal/:page',
     {
-      config: { idempotent: true, errors: ['ROLE_FORBIDDEN'] },
+      config: { staff: true, idempotent: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Publish a legal page',

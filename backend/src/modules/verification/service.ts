@@ -612,7 +612,7 @@ export class VerificationService {
 
   private async enterReview(tx: Tx, auth: AuthContext, who: Reviewer) {
     if (who.role === 'rwa') await this.colony.requireAdmin(tx, auth.userId, who.neighbourhoodId);
-    else await enterStaffMode(tx, auth.userId);
+    else await enterStaffMode(tx, auth);
   }
 
   private reviewerColony(who: Reviewer): string | null {

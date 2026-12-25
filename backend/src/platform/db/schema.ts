@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   bigserial,
   boolean,
   char,
@@ -57,6 +58,7 @@ export const users = pgTable('users', {
     .default(sql`'{}'::text[]`),
   activeMode: text('active_mode').$type<AppRole>(),
   restrictedUntil: ts('restricted_until'),
+  restrictedReason: text('restricted_reason'),
   ...timestamps,
   deletedAt: ts('deleted_at'),
 });
@@ -77,6 +79,8 @@ export const sessions = pgTable('sessions', {
   lastSeenAt: ts('last_seen_at'),
   expiresAt: ts('expires_at').notNull(),
   revokedAt: ts('revoked_at'),
+  /** Staff only: this login passed the authenticator check until then (Figma CON-01). */
+  mfaUntil: ts('mfa_until'),
   ...timestamps,
 });
 
@@ -212,6 +216,26 @@ export const staff = pgTable('staff', {
   role: text('role').$type<'ops'>().notNull(),
   createdAt: ts('created_at').notNull().defaultNow(),
   endedAt: ts('ended_at'),
+});
+
+export const staffMfa = pgTable('staff_mfa', {
+  userId: uuid('user_id').primaryKey(),
+  secretEnc: bytea('secret_enc').notNull(),
+  confirmedAt: ts('confirmed_at'),
+  lastStep: bigint('last_step', { mode: 'number' }),
+  ...timestamps,
+});
+
+export type RevealReason = 'police' | 'callback' | 'safety';
+
+export const phoneReveals = pgTable('phone_reveals', {
+  id: uuid('id').primaryKey(),
+  staffId: uuid('staff_id').notNull(),
+  userId: uuid('user_id').notNull(),
+  reason: text('reason').$type<RevealReason>().notNull(),
+  note: text('note').notNull(),
+  ip: inet('ip'),
+  createdAt: ts('created_at').notNull().defaultNow(),
 });
 
 // ---------- Notifications ----------

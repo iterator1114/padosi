@@ -8,6 +8,7 @@ import { ConfigService } from '@/modules/config/service.js';
 import { createContainer, type Container } from '@/platform/container.js';
 import { buildApp } from '@/platform/http/app.js';
 import { MemorySmsProvider } from '@/platform/providers/sms.js';
+import { passMfa } from './helpers/ops-mfa.js';
 
 /**
  * App config, legal pages and consents. Config and legal pages are shared by the whole app, so the
@@ -82,6 +83,7 @@ describe('config, legal pages and consents (integration)', () => {
 
     ops = await login();
     await owner.query(`INSERT INTO staff (user_id, role) VALUES ($1, 'ops')`, [ops.id]);
+    await passMfa(app, ops.token);
     resident = await login();
     rwaAdmin = await login();
 

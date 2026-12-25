@@ -34,9 +34,15 @@ let access: string | null = null
 let refreshing: Promise<void> | null = null
 let onSignedOut: () => void = () => {}
 
+let onMfaNeeded: () => void = () => {}
+
 export const hasSession = () => Boolean(localStorage.getItem(REFRESH_KEY))
 export const whenSignedOut = (fn: () => void) => {
   onSignedOut = fn
+}
+/** Padosi team console: a staff call said the authenticator code of this login is needed (again). */
+export const whenMfaNeeded = (fn: () => void) => {
+  onMfaNeeded = fn
 }
 
 async function send<T>(
@@ -137,6 +143,7 @@ export async function api<T>(
       return run()
     }
     if (['TOKEN_INVALID', 'USER_RESTRICTED'].includes(e.code)) signOutLocally()
+    if (e.code === 'MFA_REQUIRED') onMfaNeeded()
     throw e
   }
 }

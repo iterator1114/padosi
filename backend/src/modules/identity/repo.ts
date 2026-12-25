@@ -157,3 +157,36 @@ export function activeLocales(db: DbOrTx, userIds: string[]) {
       ),
     );
 }
+
+// ---------------------------------------------------------------- Padosi team (user lookup)
+
+export type UserSearch = { phoneHash: Buffer } | { id: string } | { idEnd: string } | { name: string };
+
+/** At most `limit` users by exact phone, id, id end ("u_" short id), or a part of the name. Deleted users are left out. */
+export function searchUsers(db: DbOrTx, q: UserSearch, limit: number): Promise<UserRow[]> {
+  const where =
+    'phoneHash' in q
+      ? eq(users.phoneHash, q.phoneHash)
+      : 'id' in q
+        ? eq(users.id, q.id)
+        : 'idEnd' in q
+          ? sql`${users.id}::text LIKE ${`%${q.idEnd}`}`
+          : sql`${users.name} ILIKE ${`%${q.name.replace(/[\\%_]/g, (c) => `\\${c}`)}%`}`;
+  return db
+    .select()
+    .from(users)
+    .where(and(where, isNull(users.deletedAt)))
+    .orderBy(asc(users.name), asc(users.createdAt))
+    .limit(limit);
+}
+
+export async function setRestriction(
+  db: DbOrTx,
+  id: string,
+  r: Pick<UserRow, 'status' | 'restrictedUntil' | 'restrictedReason'>,
+): Promise<void> {
+  await db
+    .update(users)
+    .set({ ...r, updatedAt: new Date() })
+    .where(eq(users.id, id));
+}

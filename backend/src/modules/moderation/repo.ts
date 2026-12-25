@@ -86,3 +86,13 @@ export async function myBlocks(tx: Tx, blockerId: string) {
     .where(eq(userBlocks.blockerId, blockerId))
     .orderBy(desc(userBlocks.createdAt));
 }
+
+/** Reports on the user, their posts and their comments (one per reporter per thing). Staff mode. */
+export async function reportsAgainst(tx: Tx, userId: string): Promise<number> {
+  const rows = await tx.execute<{ n: number }>(sql`
+    select count(*)::int as n from reports r
+    where (r.content_type = 'user' and r.content_id = ${userId})
+       or (r.content_type = 'post' and r.content_id in (select id from posts where author_id = ${userId}))
+       or (r.content_type = 'comment' and r.content_id in (select id from post_comments where author_id = ${userId}))`);
+  return Number(rows.rows[0]?.n ?? 0);
+}

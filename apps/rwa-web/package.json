@@ -19,7 +19,8 @@
     "@fontsource/baloo-2": "^5.3.1",
     "@fontsource/mukta": "^5.3.1",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

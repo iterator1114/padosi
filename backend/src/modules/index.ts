@@ -11,6 +11,7 @@ import { moderationModule } from './moderation/routes.js';
 import { noticesModule } from './notices/routes.js';
 import { notificationsModule } from './notifications/routes.js';
 import { opsModule } from './ops/routes.js';
+import { opsUsersModule } from './ops-users/routes.js';
 import { rwaModule } from './rwa/routes.js';
 import { rwaSettingsModule } from './rwa-settings/routes.js';
 import { statusModule } from './status/routes.js';
@@ -29,6 +30,7 @@ export const registerModules: FastifyPluginAsync = async (app) => {
   await app.register(rwaModule);
   await app.register(uploadsModule);
   await app.register(opsModule);
+  await app.register(opsUsersModule);
   await app.register(notificationsModule);
   await app.register(noticesModule);
   await app.register(feedModule);
