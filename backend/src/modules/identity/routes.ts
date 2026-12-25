@@ -41,7 +41,8 @@ export const identityModule: FastifyPluginAsync = async (app) => {
 - Disable the Resend button for \`resend_after_s\` seconds.
 - Limit: 3 codes in 15 minutes and 100 in a day per number. After that you get \`RATE_LIMITED\` with \`details.retry_after_s\`.
 - The answer is the same whether or not the number has an account.
-- \`UPSTREAM_UNAVAILABLE\` means the SMS could not be sent: let the user try again.`,
+- \`UPSTREAM_UNAVAILABLE\` means the SMS could not be sent: let the user try again.
+- Dev server only: the demo numbers 9000000001 to 9000000009 (\`npm run seed:demo\`) get no SMS; the code is the team’s fixed test code.`,
         body: OtpRequestBody,
         response: { 200: OtpRequestResult },
       },

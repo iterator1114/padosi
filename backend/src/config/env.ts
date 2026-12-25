@@ -97,6 +97,24 @@ const EnvSchema = z
       .default('Urgent notice from {colony} RWA: {title}. Open the Padosi app to read it.'),
     SMS_NOTICE_TEXT_HI: z.string().min(10).default('{colony} RWA की ज़रूरी सूचना: {title}. Padosi ऐप में पढ़ें।'),
     /** Delivery receipts: vendors call /v1/webhooks/sms/{vendor}?key=… with this value. Secret. */
+    /**
+     * Demo logins (BE-18 seed), local/dev only: 10-digit numbers, comma-separated, that get no SMS and
+     * take DEV_TEST_OTP as the code. Refused in staging/prod.
+     */
+    DEV_TEST_PHONES: z
+      .string()
+      .transform((v) =>
+        v
+          .split(',')
+          .map((p) => p.trim())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.string().regex(/^[6-9]\d{9}$/, 'each number: 10 digits starting with 6-9')).max(50))
+      .optional(),
+    DEV_TEST_OTP: z
+      .string()
+      .regex(/^\d{6}$/, '6 digits')
+      .optional(),
     SMS_WEBHOOK_KEY: z.string().min(16).optional(),
 
     /** console = log only (local). memory = tests. expo = Expo Push Service (Android + iOS). */
@@ -196,6 +214,18 @@ const EnvSchema = z
     if (r2.some((k) => e[k]))
       for (const key of r2)
         if (!e[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'set all R2_* values, or none' });
+    if (e.DEV_TEST_PHONES?.length && realEnv)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DEV_TEST_PHONES'],
+        message: 'test numbers are for local/dev only',
+      });
+    if (Boolean(e.DEV_TEST_PHONES?.length) !== Boolean(e.DEV_TEST_OTP))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DEV_TEST_OTP'],
+        message: 'set DEV_TEST_PHONES and DEV_TEST_OTP together',
+      });
     if (realEnv && e.NODE_ENV !== 'production') {
       ctx.addIssue({
         code: 'custom',
