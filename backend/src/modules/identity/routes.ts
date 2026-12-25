@@ -65,7 +65,7 @@ export const identityModule: FastifyPluginAsync = async (app) => {
 **Good to know**
 - \`OTP_INVALID\` gives \`details.attempts_left\`. After 5 wrong codes, or on \`OTP_EXPIRED\`, request a new code.
 - One account can be signed in on 5 devices. A sixth login signs out an older one.
-- \`USER_RESTRICTED\` means the account is banned.`,
+- \`USER_RESTRICTED\`: the Padosi team stopped this account. \`details.status\` is \`banned\` (until they restore it) or \`suspended\` with \`details.until\` (it opens again by itself then).`,
         body: OtpVerifyBody,
         response: { 200: OtpVerifyResult },
       },
@@ -89,7 +89,8 @@ export const identityModule: FastifyPluginAsync = async (app) => {
 - Never run two refreshes at the same time: using an old refresh token signs the device out for safety.
 - Send the same \`device_id\` that was used at login.
 - The refresh token lasts 30 days, counted again from every refresh.
-- On \`TOKEN_INVALID\`, clear the tokens and show the login screen.`,
+- On \`TOKEN_INVALID\`, clear the tokens and show the login screen.
+- On \`USER_RESTRICTED\` (suspended or banned, same \`details\` as login), clear the tokens and show why.`,
         body: RefreshBody,
         response: { 200: TokensResult },
       },

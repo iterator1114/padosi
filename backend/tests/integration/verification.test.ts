@@ -12,6 +12,7 @@ import { withTenantTx } from '@/platform/db/tx.js';
 import { buildApp } from '@/platform/http/app.js';
 import { MemorySmsProvider } from '@/platform/providers/sms.js';
 import { MemoryStorage } from '@/platform/providers/storage.js';
+import { passMfa } from './helpers/ops-mfa.js';
 
 /**
  * Needs the sample colony (npm run seed). Fresh users join, some are made verified directly in the
@@ -540,6 +541,7 @@ describe('verification (integration)', () => {
       const me = await call(o.token, 'PATCH', '/v1/me', { name: 'Ops Team Test' });
       ops = { id: me.json().id, ...o, membership: '' };
       await owner.query(`INSERT INTO staff (user_id, role) VALUES ($1, 'ops')`, [ops.id]);
+      await passMfa(app, ops.token);
 
       const r = await login();
       const me2 = await call(r.token, 'PATCH', '/v1/me', { name: 'Ola Ops Test' });

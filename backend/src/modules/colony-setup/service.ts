@@ -289,7 +289,7 @@ export class ColonySetupService {
 
   private asStaff<T>(auth: AuthContext, nbhdIds: string[], fn: (tx: Tx) => Promise<T>) {
     return withTenantTx(this.c.db, { userId: auth.userId, nbhdIds }, async (tx) => {
-      await enterStaffMode(tx, auth.userId);
+      await enterStaffMode(tx, auth);
       return fn(tx);
     });
   }

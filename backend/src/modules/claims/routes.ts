@@ -15,7 +15,7 @@ import {
 import { ClaimService } from './service.js';
 
 const STAFF_ONLY =
-  'Only the Padosi team (`ROLE_FORBIDDEN` for anyone else). Add someone with `npm run dev:make-ops` (dev only).';
+  'Only the Padosi team (`ROLE_FORBIDDEN` for anyone else), after the authenticator code of this login (`MFA_REQUIRED`: open the code screen, see `/admin/mfa`). Add someone with `npm run dev:make-ops` (dev only).';
 
 /** RWA admin claim (RWA-02) and its review by the Padosi team. */
 export const claimsModule: FastifyPluginAsync = async (app) => {
@@ -67,7 +67,7 @@ export const claimsModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/rwa-claims',
     {
-      config: { errors: ['ROLE_FORBIDDEN'] },
+      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'RWA admin claims',
@@ -90,7 +90,7 @@ export const claimsModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/rwa-claims/:id',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'UPSTREAM_UNAVAILABLE'] },
+      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND', 'UPSTREAM_UNAVAILABLE'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Open a claim',
@@ -107,7 +107,10 @@ ${STAFF_ONLY}`,
   app.post(
     '/admin/rwa-claims/:id/decide',
     {
-      config: { idempotent: true, errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'INVALID_STATE_TRANSITION'] },
+      config: {
+        idempotent: true,
+        errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND', 'INVALID_STATE_TRANSITION'],
+      },
       schema: {
         tags: ['Padosi team'],
         summary: 'Approve or reject a claim',

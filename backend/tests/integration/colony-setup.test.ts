@@ -7,6 +7,7 @@ import { loadEnv } from '@/config/env.js';
 import { createContainer, type Container } from '@/platform/container.js';
 import { buildApp } from '@/platform/http/app.js';
 import { MemorySmsProvider } from '@/platform/providers/sms.js';
+import { passMfa } from './helpers/ops-mfa.js';
 
 /**
  * The Padosi team creates colonies with random names (so runs never clash) in a test city. At the end
@@ -114,6 +115,7 @@ describe('colony setup (integration)', () => {
     ops = await login('Ops Setup Test');
     resident = await login('Resident Setup Test');
     await owner.query(`INSERT INTO staff (user_id, role) VALUES ($1, 'ops')`, [ops.id]);
+    await passMfa(app, ops.token);
   });
 
   after(async () => {

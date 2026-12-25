@@ -10,6 +10,7 @@ import { MemoryPushProvider } from '@/platform/providers/push.js';
 import { MemorySmsProvider } from '@/platform/providers/sms.js';
 import { MemoryStorage } from '@/platform/providers/storage.js';
 import { notificationHandlers } from '@/workers/notification-handlers.js';
+import { passMfa } from './helpers/ops-mfa.js';
 
 /**
  * A private test colony (Block A: A-101, A-102; Block B: B-101) with fresh users made verified
@@ -187,6 +188,7 @@ describe('rwa admin claims (integration)', () => {
     );
     await live(rahul, T.b101, 'owner', 40);
     await owner.query(`INSERT INTO staff (user_id, role) VALUES ($1, 'ops')`, [ops.id]);
+    await passMfa(app, ops.token);
   });
 
   after(async () => {

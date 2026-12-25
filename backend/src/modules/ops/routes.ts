@@ -7,7 +7,7 @@ import { requireAuth } from '@/platform/http/plugins/auth.js';
 import { OpsDocumentParams, QueueQuery, QueueResult } from './schemas.js';
 
 const STAFF_ONLY =
-  'Only the Padosi team (`ROLE_FORBIDDEN` for anyone else). Add someone with `npm run dev:make-ops` (dev only).';
+  'Only the Padosi team (`ROLE_FORBIDDEN` for anyone else), after the authenticator code of this login (`MFA_REQUIRED`: open the code screen, see `/admin/mfa`). Add someone with `npm run dev:make-ops` (dev only).';
 
 /** Padosi team console: document review for colonies whose RWA is not on Padosi (Figma CON-05 Verification queue). */
 export const opsModule: FastifyPluginAsync = async (app) => {
@@ -16,7 +16,7 @@ export const opsModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/verification-documents',
     {
-      config: { errors: ['ROLE_FORBIDDEN'] },
+      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Document review queue',
@@ -38,7 +38,7 @@ export const opsModule: FastifyPluginAsync = async (app) => {
   app.get(
     '/admin/verification-documents/:documentId',
     {
-      config: { errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'UPSTREAM_UNAVAILABLE'] },
+      config: { errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'NOT_FOUND', 'UPSTREAM_UNAVAILABLE'] },
       schema: {
         tags: ['Padosi team'],
         summary: 'Open a document',
@@ -69,7 +69,13 @@ export const opsModule: FastifyPluginAsync = async (app) => {
     {
       config: {
         idempotent: true,
-        errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'INVALID_STATE_TRANSITION', 'UPSTREAM_UNAVAILABLE'],
+        errors: [
+          'ROLE_FORBIDDEN',
+          'MFA_REQUIRED',
+          'NOT_FOUND',
+          'INVALID_STATE_TRANSITION',
+          'UPSTREAM_UNAVAILABLE',
+        ],
       },
       schema: {
         tags: ['Padosi team'],
