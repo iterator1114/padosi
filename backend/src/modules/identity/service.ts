@@ -1,6 +1,7 @@
 import { ColonyService } from '@/modules/colony/service.js';
 import type { Container } from '@/platform/container.js';
 import { auditLog, type AppRole } from '@/platform/db/schema.js';
+import { recordTermsAtLogin } from '@/modules/config/service.js';
 import { setTenant, withTenantTx, withTx } from '@/platform/db/tx.js';
 import { AppError } from '@/platform/http/errors.js';
 import { denylistKey } from '@/platform/http/plugins/auth.js';
@@ -112,6 +113,8 @@ export class IdentityService {
         isNewUser = true;
       }
       await setTenant(tx, { userId: user.id, nbhdIds: [] });
+      // RES-02: "By continuing, you agree to our Terms and Privacy Policy".
+      await recordTermsAtLogin(tx, user.id);
 
       // Same device logging in again replaces its old session; keep at most 5 devices.
       const active = await repo.activeSessions(tx, user.id);
