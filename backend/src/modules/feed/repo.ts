@@ -28,7 +28,7 @@ function notBlocked(viewerId: string, authorColumn: SQL): SQL {
 const AUTHOR = sql`
   LEFT JOIN users au ON au.id = x.author_id
   LEFT JOIN LATERAL (
-    SELECT bp.name AS block, m.admin_roles
+    SELECT bp.name AS block, m.admin_roles, m.status <> 'verified' AS former
     FROM memberships m
     LEFT JOIN units un ON un.id = m.unit_id
     LEFT JOIN places bp ON bp.id = un.block_place_id
@@ -40,6 +40,8 @@ export type AuthorCols = {
   author_name: string | null;
   author_block: LocalText | null;
   author_roles: string[] | null;
+  /** The author's home here has ended (moved out or removed): "Former resident". */
+  author_former: boolean | null;
 };
 
 export type FeedRow = AuthorCols & {
@@ -139,7 +141,7 @@ export type CommentViewRow = AuthorCols & {
 };
 
 const COMMENT_COLS = sql`x.id, x.post_id, x.author_id, x.parent_id, x.body, x.created_at,
-  au.name AS author_name, am.block AS author_block, am.admin_roles AS author_roles`;
+  au.name AS author_name, am.block AS author_block, am.admin_roles AS author_roles, am.former AS author_former`;
 
 /** Top-level comments, oldest first, after the cursor. */
 export async function topComments(
@@ -268,7 +270,7 @@ function withViewer(viewerId: string): SQL {
   return sql`
   x.id, x.neighbourhood_id, x.author_id, x.category, x.body, x.media, x.voice,
   x.helpful_count, x.thanks_count, x.comment_count, x.edited_at, x.created_at,
-  au.name AS author_name, am.block AS author_block, am.admin_roles AS author_roles,
+  au.name AS author_name, am.block AS author_block, am.admin_roles AS author_roles, am.former AS author_former,
   (SELECT r.type FROM post_reactions r WHERE r.post_id = x.id AND r.user_id = ${viewerId}) AS my_reaction`;
 }
 

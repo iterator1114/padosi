@@ -206,6 +206,18 @@ export const notificationHandlers: HandlerMap = {
       });
   },
 
+  // BR-06: removed by the RWA. A move-out is the user's own doing: nothing to tell.
+  'membership.ended': async (event, ctx) => {
+    const p = event.payload as { user_id: string; by: 'self' | 'rwa' };
+    if (p.by !== 'rwa') return;
+    await send(ctx, {
+      type: 'membership.removed',
+      userIds: [p.user_id],
+      eventId: event.event_id,
+      params: {},
+    });
+  },
+
   'verification.vouch_requested': async (event, ctx) => {
     const p = event.payload as { membership_id: string; voucher_user_id: string };
     await send(ctx, {

@@ -69,6 +69,7 @@ export function RejectDialog({
   help,
   placeholder,
   submitLabel,
+  danger,
 }: {
   count: number
   busy: boolean
@@ -79,6 +80,8 @@ export function RejectDialog({
   help?: string
   placeholder?: string
   submitLabel?: string
+  /** Red submit button even with a custom label ("Remove from colony"). */
+  danger?: boolean
 }) {
   const { t } = useI18n()
   const [reason, setReason] = useState('')
@@ -120,7 +123,12 @@ export function RejectDialog({
           <Button type="button" kind="secondary" onClick={onCancel}>
             {t('cancel')}
           </Button>
-          <Button type="submit" kind={submitLabel ? 'primary' : 'danger'} busy={busy} disabled={!ok}>
+          <Button
+            type="submit"
+            kind={submitLabel && !danger ? 'primary' : 'danger'}
+            busy={busy}
+            disabled={!ok}
+          >
             {submitLabel ?? t('reject')}
           </Button>
         </div>

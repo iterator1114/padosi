@@ -1,7 +1,14 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { DbOrTx, Tx } from '@/platform/db/client.js';
-import { foundingRequests, memberships, neighbourhoods, places, units } from '@/platform/db/schema.js';
+import {
+  foundingRequests,
+  memberships,
+  neighbourhoods,
+  places,
+  units,
+  vouchRequests,
+} from '@/platform/db/schema.js';
 
 const OPEN_COLONY = ['pilot', 'live'] as const;
 const OPEN_MEMBERSHIP = ['pending', 'verified'] as const;
@@ -194,4 +201,55 @@ export async function adminRoles(tx: Tx, userId: string, neighbourhoodId: string
     )
     .limit(1);
   return row?.roles ?? [];
+}
+
+/** A verified home, locked, if it belongs to this colony. RLS: scope the transaction to the colony. */
+export async function lockVerified(tx: Tx, neighbourhoodId: string, id: string) {
+  const [row] = await tx
+    .select({
+      id: memberships.id,
+      userId: memberships.userId,
+      neighbourhoodId: memberships.neighbourhoodId,
+      status: memberships.status,
+      adminRoles: memberships.adminRoles,
+    })
+    .from(memberships)
+    .where(and(eq(memberships.id, id), eq(memberships.neighbourhoodId, neighbourhoodId)))
+    .for('update');
+  return row;
+}
+
+/** Other verified RWA admins of the colony, locked so two step-downs cannot both pass. */
+export async function otherAdmins(tx: Tx, neighbourhoodId: string, exceptId: string) {
+  const rows = await tx
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.neighbourhoodId, neighbourhoodId),
+        eq(memberships.status, 'verified'),
+        ne(memberships.id, exceptId),
+        sql`cardinality(${memberships.adminRoles}) > 0`,
+      ),
+    )
+    .for('update');
+  return rows.length;
+}
+
+/** Move-out or removal (BR-06): the home ends now, with its RWA roles. */
+export async function finishMembership(tx: Tx, id: string, decidedBy: string, reason: string | null) {
+  const rows = await tx
+    .update(memberships)
+    .set({ status: 'ended', endedAt: new Date(), adminRoles: [], decidedBy, decisionReason: reason })
+    .where(and(eq(memberships.id, id), eq(memberships.status, 'verified')))
+    .returning({ id: memberships.id });
+  return rows.length === 1;
+}
+
+/** Their open vouch requests, asked of them as a neighbour, can no longer be answered. */
+export async function closeVouchesAskedOf(tx: Tx, membershipId: string) {
+  await tx
+    .update(vouchRequests)
+    .set({ status: 'expired', decidedAt: new Date() })
+    .where(and(eq(vouchRequests.voucherMembershipId, membershipId), eq(vouchRequests.status, 'sent')));
 }
