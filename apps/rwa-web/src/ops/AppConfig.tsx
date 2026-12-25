@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, ApiError } from '../api/client'
-import type { AppConfig, BannerSeverity, LocalText } from '../api/types'
+import type { AppConfig, LocalText } from '../api/types'
 import { DecideMessage } from '../decide'
 import { fill, useI18n } from '../i18n'
 import { Button, Card, Checkbox, ErrorText, Spinner } from '../ui'
@@ -15,9 +15,6 @@ type Form = {
   recommended: string
   sizeMb: string
   whatsNew: LocalText[]
-  bannerOn: boolean
-  severity: BannerSeverity
-  banner: LocalText
   grievanceOn: boolean
   gName: string
   gEmail: string
@@ -29,9 +26,6 @@ const toForm = (c: AppConfig): Form => ({
   recommended: c.recommended_version,
   sizeMb: c.update.size_mb === null ? '' : String(c.update.size_mb),
   whatsNew: c.update.whats_new,
-  bannerOn: c.banner !== null,
-  severity: c.banner?.severity ?? 'info',
-  banner: c.banner?.text ?? { en: '', hi: '' },
   grievanceOn: c.grievance !== null,
   gName: c.grievance?.name ?? '',
   gEmail: c.grievance?.email ?? '',
@@ -47,8 +41,8 @@ const newer = (a: string, b: string) => {
 }
 
 /**
- * Padosi team: what every app gets at start-up (GET /v1/config). Force update (RES-27a), the
- * incident banner (CON-14) and the Grievance Officer card (RES-26).
+ * Padosi team: what every app gets at start-up (GET /v1/config). Force update (RES-27a) and the
+ * Grievance Officer card (RES-26). The banner has its own tab (CON-14).
  */
 export function AppConfigPage({ onForbidden }: { onForbidden: () => void }) {
   const { t, err, locale } = useI18n()
@@ -83,7 +77,6 @@ export function AppConfigPage({ onForbidden }: { onForbidden: () => void }) {
   const problem = (() => {
     if (!VERSION.test(form.min) || !VERSION.test(form.recommended)) return t('cfg_bad_version')
     if (newer(form.min, form.recommended)) return t('cfg_recommended_below')
-    if (form.bannerOn && !form.banner.en.trim()) return t('cfg_need_banner')
     if (form.grievanceOn && (!form.gName.trim() || !form.gEmail.includes('@'))) return t('cfg_need_grievance')
     return null
   })()
@@ -105,12 +98,6 @@ export function AppConfigPage({ onForbidden }: { onForbidden: () => void }) {
             .filter((x) => x.en.trim())
             .map((x) => ({ en: x.en.trim(), hi: x.hi?.trim() || undefined })),
         },
-        banner: form.bannerOn
-          ? {
-              severity: form.severity,
-              text: { en: form.banner.en.trim(), hi: form.banner.hi?.trim() || undefined },
-            }
-          : null,
         grievance: form.grievanceOn
           ? {
               name: form.gName.trim(),
@@ -132,13 +119,9 @@ export function AppConfigPage({ onForbidden }: { onForbidden: () => void }) {
   const when = new Date(saved.updated_at).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
   return (
     <div className="flex max-w-[860px] flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-h1">{t('cfg_title')}</h1>
-        <p className="text-body text-ink-2">{t('cfg_sub')}</p>
-        <p className="text-caption text-ink-2">
-          {fill(t('cfg_last_saved'), { x: saved.updated_by ? `${when} · ${saved.updated_by}` : when })}
-        </p>
-      </header>
+      <p className="text-caption text-ink-2">
+        {fill(t('cfg_last_saved'), { x: saved.updated_by ? `${when} · ${saved.updated_by}` : when })}
+      </p>
 
       <Section title={t('cfg_versions')} help={t('cfg_versions_help')}>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -202,49 +185,6 @@ export function AppConfigPage({ onForbidden }: { onForbidden: () => void }) {
               + {t('cfg_add_line')}
             </Button>
           </div>
-        )}
-      </Section>
-
-      <Section title={t('cfg_banner')} help={t('cfg_banner_help')}>
-        <Toggle
-          on={form.bannerOn}
-          label={t('cfg_banner_on')}
-          change={() => set({ bannerOn: !form.bannerOn })}
-        />
-        {form.bannerOn && (
-          <>
-            <Field label={t('cfg_severity')}>
-              <select
-                value={form.severity}
-                onChange={(e) => set({ severity: e.target.value as BannerSeverity })}
-                className={`${input} cursor-pointer sm:max-w-[280px]`}
-              >
-                <option value="info">{t('cfg_sev_info')}</option>
-                <option value="warn">{t('cfg_sev_warn')}</option>
-                <option value="critical">{t('cfg_sev_critical')}</option>
-              </select>
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('cfg_text_en')}>
-                <textarea
-                  rows={2}
-                  maxLength={200}
-                  value={form.banner.en}
-                  onChange={(e) => set({ banner: { ...form.banner, en: e.target.value } })}
-                  className={input}
-                />
-              </Field>
-              <Field label={t('cfg_text_hi')}>
-                <textarea
-                  rows={2}
-                  maxLength={200}
-                  value={form.banner.hi ?? ''}
-                  onChange={(e) => set({ banner: { ...form.banner, hi: e.target.value } })}
-                  className={input}
-                />
-              </Field>
-            </div>
-          </>
         )}
       </Section>
 
@@ -313,7 +253,7 @@ export function AppConfigPage({ onForbidden }: { onForbidden: () => void }) {
   )
 }
 
-function Toggle({ on, label, change }: { on: boolean; label: string; change: () => void }) {
+export function Toggle({ on, label, change }: { on: boolean; label: string; change: () => void }) {
   return (
     <div className="flex items-center gap-3">
       <Checkbox checked={on} onChange={change} label={label} />
@@ -324,7 +264,7 @@ function Toggle({ on, label, change }: { on: boolean; label: string; change: () 
   )
 }
 
-function Section({ title, help, children }: { title: string; help: string; children: ReactNode }) {
+export function Section({ title, help, children }: { title: string; help: string; children: ReactNode }) {
   return (
     <Card className="flex flex-col gap-4 p-5 md:p-6">
       <div className="flex flex-col gap-1">

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { Db, Tx } from '@/platform/db/client.js';
-import { termsVersion, type LegalPage, type Purpose } from './rules.js';
+import { termsVersion, type BannerSeverity, type LegalPage, type Purpose } from './rules.js';
 
 type Local = { en: string; hi?: string };
 
@@ -9,7 +9,6 @@ export type ConfigRow = {
   recommended_version: string;
   update_info: { size_mb: number | null; whats_new: Local[] };
   flags: Record<string, unknown>;
-  banner: { text: Local; severity: 'info' | 'warn' | 'critical' } | null;
   grievance: { name: string; email: string; reply_days: number } | null;
   updated_at: Date;
   updated_by: string | null;
@@ -18,7 +17,7 @@ export type ConfigRow = {
 
 export async function config(db: Db | Tx, lock = false) {
   const r = await db.execute<ConfigRow>(sql`
-    SELECT a.min_supported_version, a.recommended_version, a.update_info, a.flags, a.banner, a.grievance,
+    SELECT a.min_supported_version, a.recommended_version, a.update_info, a.flags, a.grievance,
            a.updated_at, u.name AS updated_by,
            (SELECT feature_flags FROM country_config WHERE country_code = 'IN') AS country_flags
     FROM app_config a LEFT JOIN users u ON u.id = a.updated_by
@@ -35,7 +34,6 @@ export async function updateConfig(
     recommended?: string;
     update?: unknown;
     flags?: unknown;
-    banner?: unknown;
     grievance?: unknown;
   },
 ) {
@@ -45,7 +43,6 @@ export async function updateConfig(
   if (set.recommended !== undefined) parts.push(sql`recommended_version = ${set.recommended}`);
   if (set.update !== undefined) parts.push(sql`update_info = ${json(set.update)}`);
   if (set.flags !== undefined) parts.push(sql`flags = ${json(set.flags)}`);
-  if (set.banner !== undefined) parts.push(sql`banner = ${json(set.banner)}`);
   if (set.grievance !== undefined) parts.push(sql`grievance = ${json(set.grievance)}`);
   await tx.execute(sql`UPDATE app_config SET ${sql.join(parts, sql`, `)} WHERE id`);
 }
@@ -147,4 +144,106 @@ export async function latestConsents(tx: Tx, userId: string) {
       WHERE user_id = ${userId} ORDER BY purpose, given_at DESC
     ) c ORDER BY given_at DESC`);
   return r.rows.map(consentRow);
+}
+
+// ---------------------------------------------------------------- banners (CON-14)
+
+export type BannerRow = {
+  id: string;
+  severity: BannerSeverity;
+  text: Local;
+  neighbourhood_id: string | null;
+  neighbourhood_name: Local | null;
+  hide_at: Date;
+  notify_rwa: boolean;
+  created_at: Date;
+  created_by: string | null;
+  ended_at: Date | null;
+  ended_by: string | null;
+};
+
+const bannerSelect = sql`
+  SELECT b.id, b.severity, b.text, b.neighbourhood_id, p.name AS neighbourhood_name, b.hide_at, b.notify_rwa,
+         b.created_at, cu.name AS created_by, b.ended_at, eu.name AS ended_by
+  FROM app_banners b
+  LEFT JOIN neighbourhoods n ON n.id = b.neighbourhood_id
+  LEFT JOIN places p ON p.id = n.place_id
+  LEFT JOIN users cu ON cu.id = b.created_by
+  LEFT JOIN users eu ON eu.id = b.ended_by`;
+
+const bannerRow = (x: BannerRow): BannerRow => ({
+  ...x,
+  hide_at: new Date(x.hide_at),
+  created_at: new Date(x.created_at),
+  ended_at: x.ended_at ? new Date(x.ended_at) : null,
+});
+
+/** Showing now. */
+export async function liveBanners(db: Db | Tx) {
+  const r = await db.execute<BannerRow>(sql`${bannerSelect}
+    WHERE b.ended_at IS NULL AND b.hide_at > now() ORDER BY b.created_at DESC`);
+  return r.rows.map(bannerRow);
+}
+
+/** Ended: taken down or past hide_at. */
+export async function pastBanners(tx: Tx, limit: number) {
+  const r = await tx.execute<BannerRow>(sql`${bannerSelect}
+    WHERE b.ended_at IS NOT NULL OR b.hide_at <= now() ORDER BY b.created_at DESC LIMIT ${limit}`);
+  return r.rows.map(bannerRow);
+}
+
+export async function banner(tx: Tx, id: string) {
+  const r = await tx.execute<BannerRow>(sql`${bannerSelect} WHERE b.id = ${id}`);
+  return r.rows[0] ? bannerRow(r.rows[0]) : null;
+}
+
+export async function insertBanner(
+  tx: Tx,
+  b: {
+    id: string;
+    severity: BannerSeverity;
+    text: Local;
+    neighbourhoodId: string | null;
+    hideAt: Date;
+    notifyRwa: boolean;
+    by: string;
+  },
+) {
+  await tx.execute(sql`
+    INSERT INTO app_banners (id, severity, text, neighbourhood_id, hide_at, notify_rwa, created_by)
+    VALUES (${b.id}, ${b.severity}, ${JSON.stringify(b.text)}::jsonb, ${b.neighbourhoodId},
+            ${b.hideAt.toISOString()}, ${b.notifyRwa}, ${b.by})`);
+}
+
+/** Takes down what shows to the same audience: one banner at a time for all colonies, one per colony. */
+export async function endBanners(
+  tx: Tx,
+  by: string,
+  where: { id: string } | { neighbourhoodId: string | null },
+) {
+  const scope =
+    'id' in where
+      ? sql`id = ${where.id}`
+      : where.neighbourhoodId === null
+        ? sql`neighbourhood_id IS NULL`
+        : sql`neighbourhood_id = ${where.neighbourhoodId}`;
+  const r = await tx.execute<{ id: string }>(sql`
+    UPDATE app_banners SET ended_at = now(), ended_by = ${by}
+    WHERE ${scope} AND ended_at IS NULL AND hide_at > now() RETURNING id`);
+  return r.rows.map((x) => x.id);
+}
+
+export async function colonyExists(tx: Tx, id: string) {
+  const r = await tx.execute(sql`SELECT 1 FROM neighbourhoods WHERE id = ${id}`);
+  return r.rows.length > 0;
+}
+
+/** RWA admins who get "Also send to RWA admins": of that colony, or of every pilot and live colony. */
+export async function bannerRecipients(tx: Tx, neighbourhoodId: string | null) {
+  const r = await tx.execute<{ user_id: string }>(sql`
+    SELECT DISTINCT m.user_id FROM memberships m
+    JOIN neighbourhoods n ON n.id = m.neighbourhood_id
+    WHERE m.status = 'verified' AND cardinality(m.admin_roles) > 0
+      AND ${neighbourhoodId === null ? sql`n.status IN ('pilot', 'live')` : sql`n.id = ${neighbourhoodId}`}`);
+  return r.rows.map((x) => x.user_id);
 }

@@ -350,13 +350,11 @@ export type ColonySettings = {
 }
 
 /** Padosi team: GET/PATCH /v1/admin/config (what GET /v1/config gives the app). */
-export type BannerSeverity = 'info' | 'warn' | 'critical'
 export type AppConfig = {
   min_supported_version: string
   recommended_version: string
   update: { size_mb: number | null; whats_new: LocalText[] }
   flags: Record<string, boolean | string | number>
-  banner: { text: LocalText; severity: BannerSeverity } | null
   grievance: { name: string; email: string; reply_days: number } | null
   updated_at: string
   updated_by: string | null
@@ -381,3 +379,23 @@ export type PublishResult = {
   published_at: string
   terms_version: string
 }
+
+/** CON-14 App banner & broadcast: /v1/admin/banners. */
+export type BannerSeverity = 'info' | 'warning' | 'outage'
+export type AppBanner = {
+  id: string
+  severity: BannerSeverity
+  text: LocalText
+  /** null = all colonies. */
+  neighbourhood: { id: string; name: LocalText } | null
+  hide_at: string
+  notify_rwa: boolean
+  created_at: string
+  created_by: string | null
+  ended_at: string | null
+  ended_by: string | null
+  live: boolean
+  minutes: number
+}
+export type BannerList = { live: AppBanner[]; history: AppBanner[] }
+export type OpsColony = { id: string; name: LocalText; status: string }

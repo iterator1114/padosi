@@ -81,6 +81,8 @@ describe('templates', () => {
         ticket_id: 't1',
         number: 214,
         category: 'water',
+        text_en: 'UPI payments may be slow until 6 pm.',
+        text_hi: 'शाम 6 बजे तक UPI पेमेंट धीमा हो सकता है।',
       };
       const en = render(type, 'en-IN', p);
       const hi = render(type, 'hi-IN', p);

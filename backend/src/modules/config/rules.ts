@@ -9,6 +9,11 @@ export type Purpose = (typeof PURPOSES)[number];
 
 export const LOCALES = ['en-IN', 'hi-IN'] as const;
 
+/** Figma CON-14 "Type". */
+export const BANNER_SEVERITIES = ['info', 'warning', 'outage'] as const;
+export type BannerSeverity = (typeof BANNER_SEVERITIES)[number];
+export const BANNER_LIMITS = { textChars: 200, maxDays: 7, history: 20 } as const;
+
 export const LIMITS = { bodyChars: 50_000, titleChars: 80, whatsNew: 5, whatsNewChars: 80 } as const;
 
 /** Before anything is published the version is 0. */

@@ -7,10 +7,19 @@ import { withTenantTx, withTx } from '@/platform/db/tx.js';
 import { AppError } from '@/platform/http/errors.js';
 import type { AuthContext } from '@/platform/http/types.js';
 import { newId } from '@/platform/ids.js';
+import { enqueue } from '@/platform/outbox/outbox.js';
 import { enterStaffMode } from '@/platform/security/staff.js';
 import * as repo from './repo.js';
-import { compareVersions, LEGAL_PAGES, LOCALES, toHtml, type LegalPage, type Purpose } from './rules.js';
-import type { AdminConfigPatchInput, ConsentInput, PublishInput } from './schemas.js';
+import {
+  BANNER_LIMITS,
+  compareVersions,
+  LEGAL_PAGES,
+  LOCALES,
+  toHtml,
+  type LegalPage,
+  type Purpose,
+} from './rules.js';
+import type { AdminConfigPatchInput, BannerInput, ConsentInput, PublishInput } from './schemas.js';
 
 const invalid = (path: string, message: string) =>
   new AppError('VALIDATION_FAILED', message, { issues: [{ path, message }] });
@@ -39,12 +48,17 @@ export class ConfigService {
   // ---------------------------------------------------------------- public
 
   /** GET /config, with an ETag so an unchanged config costs one short 304. */
-  async publicConfig() {
-    const { cfg, pages, terms } = await withTx(this.c.db, async (tx) => ({
+  async publicConfig(neighbourhoodId?: string) {
+    const { cfg, pages, terms, banners } = await withTx(this.c.db, async (tx) => ({
       cfg: (await repo.config(tx))!,
       pages: await repo.latestPages(tx),
       terms: await repo.currentTermsVersion(tx),
+      banners: await repo.liveBanners(tx),
     }));
+    // The colony's own banner wins over the one for all colonies.
+    const banner =
+      banners.find((b) => neighbourhoodId && b.neighbourhood_id === neighbourhoodId) ??
+      banners.find((b) => b.neighbourhood_id === null);
     const page = (p: LegalPage) => {
       const x = pages.find((y) => y.page === p);
       return x ? { version: x.version, updated_at: x.published_at.toISOString() } : null;
@@ -59,7 +73,14 @@ export class ConfigService {
       },
       // The team's switches win over the country defaults.
       flags: { ...(cfg.country_flags ?? {}), ...cfg.flags },
-      banner: cfg.banner,
+      banner: banner
+        ? {
+            id: banner.id,
+            text: banner.text,
+            severity: banner.severity,
+            hide_at: banner.hide_at.toISOString(),
+          }
+        : null,
       emergency_numbers: DEFAULT_ESSENTIALS.map((e) => ({
         key: e.key,
         label: { en: e.en, hi: e.hi },
@@ -106,7 +127,6 @@ export class ConfigService {
         recommended: input.recommended_version,
         update: input.update && { ...input.update, whats_new: input.update.whats_new.map(local) },
         flags: input.flags,
-        banner: input.banner && { ...input.banner, text: local(input.banner.text) },
         grievance: input.grievance,
       });
       await this.audit(tx, auth.userId, 'config.updated', 'app_config', null, ip, {
@@ -158,6 +178,69 @@ export class ConfigService {
         published_at: out.published_at.toISOString(),
         terms_version: await repo.currentTermsVersion(tx),
       };
+    });
+  }
+
+  // ---------------------------------------------------------------- banners (CON-14)
+
+  async banners(auth: AuthContext) {
+    return this.asStaff(auth, async (tx) => ({
+      live: (await repo.liveBanners(tx)).map((b) => this.bannerView(b)),
+      history: (await repo.pastBanners(tx, BANNER_LIMITS.history)).map((b) => this.bannerView(b)),
+    }));
+  }
+
+  /** "Publish banner": replaces what shows to the same colonies. */
+  async publishBanner(auth: AuthContext, input: BannerInput, ip: string) {
+    const hideAt = new Date(input.hide_at);
+    const minutes = (hideAt.getTime() - Date.now()) / 60_000;
+    if (minutes < 1) throw invalid('hide_at', '"Hide after" must be in the future.');
+    if (minutes > BANNER_LIMITS.maxDays * 24 * 60)
+      throw invalid('hide_at', `"Hide after" can be at most ${BANNER_LIMITS.maxDays} days away.`);
+    return this.asStaff(auth, async (tx) => {
+      if (input.neighbourhood_id && !(await repo.colonyExists(tx, input.neighbourhood_id)))
+        throw invalid('neighbourhood_id', 'No such colony.');
+      const replaced = await repo.endBanners(tx, auth.userId, { neighbourhoodId: input.neighbourhood_id });
+      const id = newId();
+      await repo.insertBanner(tx, {
+        id,
+        severity: input.severity,
+        text: local(input.text),
+        neighbourhoodId: input.neighbourhood_id,
+        hideAt,
+        notifyRwa: input.notify_rwa,
+        by: auth.userId,
+      });
+      await this.audit(tx, auth.userId, 'banner.published', 'app_banner', id, ip, {
+        severity: input.severity,
+        neighbourhood_id: input.neighbourhood_id,
+        hide_at: hideAt.toISOString(),
+        replaced,
+      });
+      if (input.notify_rwa) await enqueue(tx, 'banner.published', id, { banner_id: id });
+      return this.bannerView((await repo.banner(tx, id))!);
+    });
+  }
+
+  /** Take a banner down before "Hide after". */
+  async endBanner(auth: AuthContext, id: string, ip: string) {
+    return this.asStaff(auth, async (tx) => {
+      const b = await repo.banner(tx, id);
+      if (!b) throw new AppError('NOT_FOUND');
+      if (b.ended_at || b.hide_at.getTime() <= Date.now())
+        throw new AppError('INVALID_STATE_TRANSITION', 'This banner is not showing any more.');
+      await repo.endBanners(tx, auth.userId, { id });
+      await this.audit(tx, auth.userId, 'banner.ended', 'app_banner', id, ip, {});
+      return this.bannerView((await repo.banner(tx, id))!);
+    });
+  }
+
+  /** For the notification worker: the banner and the RWA admins it goes to. */
+  bannerForRwa(id: string) {
+    return withTenantTx(this.c.db, { userId: null, nbhdIds: [], staff: true }, async (tx) => {
+      const b = await repo.banner(tx, id);
+      if (!b || b.ended_at) return null;
+      return { banner: b, userIds: await repo.bannerRecipients(tx, b.neighbourhood_id) };
     });
   }
 
@@ -242,13 +325,33 @@ export class ConfigService {
     };
   }
 
+  private bannerView(b: repo.BannerRow) {
+    const end = b.ended_at ?? b.hide_at;
+    return {
+      id: b.id,
+      severity: b.severity,
+      text: b.text,
+      neighbourhood:
+        b.neighbourhood_id && b.neighbourhood_name
+          ? { id: b.neighbourhood_id, name: b.neighbourhood_name }
+          : null,
+      hide_at: b.hide_at.toISOString(),
+      notify_rwa: b.notify_rwa,
+      created_at: b.created_at.toISOString(),
+      created_by: b.created_by,
+      ended_at: iso(b.ended_at),
+      ended_by: b.ended_by,
+      live: !b.ended_at && b.hide_at.getTime() > Date.now(),
+      minutes: Math.max(0, Math.round((end.getTime() - b.created_at.getTime()) / 60_000)),
+    };
+  }
+
   private adminView(cfg: repo.ConfigRow) {
     return {
       min_supported_version: cfg.min_supported_version,
       recommended_version: cfg.recommended_version,
       update: { size_mb: cfg.update_info.size_mb ?? null, whats_new: cfg.update_info.whats_new ?? [] },
       flags: cfg.flags,
-      banner: cfg.banner,
       grievance: cfg.grievance,
       updated_at: cfg.updated_at.toISOString(),
       updated_by: cfg.updated_by,

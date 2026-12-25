@@ -3,10 +3,10 @@ import { useI18n } from '../i18n'
 import { navigate, useLocation } from '../router'
 import { useSession } from '../session'
 import { AppIcon, Button } from '../ui'
-import { AppConfigPage } from './AppConfig'
 import { ClaimsQueue } from './ClaimsQueue'
 import { LegalPagesEditor } from './LegalPages'
 import { OPS_CLAIMS, OPS_LEGAL, OPS_SYSTEM, OPS_VERIFICATION, OpsShell } from './OpsShell'
+import { SystemPage } from './System'
 import { VerificationQueue } from './VerificationQueue'
 
 /** /ops: the Padosi team console. The backend decides who is on the team (ROLE_FORBIDDEN otherwise). */
@@ -30,7 +30,7 @@ export function OpsApp() {
       ) : page === OPS_LEGAL ? (
         <LegalPagesEditor onForbidden={onForbidden} />
       ) : page === OPS_SYSTEM ? (
-        <AppConfigPage onForbidden={onForbidden} />
+        <SystemPage onForbidden={onForbidden} />
       ) : (
         <VerificationQueue onCount={onVerificationCount} onForbidden={onForbidden} />
       )}

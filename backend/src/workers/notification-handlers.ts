@@ -1,4 +1,5 @@
 import { ColonyService } from '@/modules/colony/service.js';
+import { ConfigService } from '@/modules/config/service.js';
 import { notifyBucket } from '@/modules/feed/rules.js';
 import { FeedService } from '@/modules/feed/service.js';
 import { NoticeService } from '@/modules/notices/service.js';
@@ -266,6 +267,18 @@ export const notificationHandlers: HandlerMap = {
       userIds: p.user_ids,
       eventId: event.event_id,
       params: { ticket_id: p.ticket_id, number: p.number },
+    });
+  },
+
+  'banner.published': async (event, ctx) => {
+    const p = event.payload as { banner_id: string };
+    const found = await new ConfigService(ctx.c).bannerForRwa(p.banner_id);
+    if (!found || found.userIds.length === 0) return;
+    await send(ctx, {
+      type: 'banner.rwa',
+      userIds: found.userIds,
+      eventId: event.event_id,
+      params: { text_en: found.banner.text.en, text_hi: found.banner.text.hi ?? '' },
     });
   },
 

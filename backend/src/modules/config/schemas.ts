@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LEGAL_PAGES, LIMITS, LOCALES, PURPOSES } from './rules.js';
+import { BANNER_LIMITS, BANNER_SEVERITIES, LEGAL_PAGES, LIMITS, LOCALES, PURPOSES } from './rules.js';
 
 /** App config (BE-14), legal pages (BE-44) and consents (BE-10). Figma RES-02, RES-26, RES-27a, RES-46. */
 
@@ -16,9 +16,8 @@ const Text = (max: number) =>
 const TextOut = z.object({ en: z.string(), hi: z.string().optional() });
 
 const Severity = z
-  .enum(['info', 'warn', 'critical'])
-  .describe('info = blue, warn = yellow, critical = red (outage, maintenance)');
-const Banner = z.object({ text: Text(200), severity: Severity });
+  .enum(BANNER_SEVERITIES)
+  .describe('CON-14 "Type": info = blue, warning = yellow, outage = red');
 const Grievance = z.object({
   name: z.string().trim().min(2).max(60).describe('Grievance Officer, as shown on RES-26'),
   email: z.email().max(120).describe('Where grievances go'),
@@ -45,9 +44,16 @@ export const ConfigResult = z.object({
     .describe('For RES-27a: `version` is recommended_version'),
   flags: z.record(z.string(), z.unknown()).describe('Feature switches. A missing flag means off'),
   banner: z
-    .object({ text: TextOut, severity: Severity })
+    .object({
+      id: z
+        .uuid()
+        .describe('Remember it if the user closes the banner: show it again only when the id changes'),
+      text: TextOut,
+      severity: Severity,
+      hide_at: z.iso.datetime().describe('Hide it at this time even without a new config'),
+    })
     .nullable()
-    .describe('Show at the top of Home while not null'),
+    .describe('Show at the top of Home while not null. For all colonies, or for `neighbourhood_id`'),
   emergency_numbers: z
     .array(z.object({ key: z.string(), label: TextOut, number: z.string() }))
     .describe('National numbers. Keep a copy: SOS and RES-27c (offline) use them without the internet'),
@@ -59,6 +65,13 @@ export const ConfigResult = z.object({
     .string()
     .describe('"Terms & privacy v2.3": what a login accepts now. "0.0" before anything is published'),
   grievance: Grievance.nullable().describe('RES-26 card. null = not set yet: hide the card'),
+});
+
+export const ConfigQuery = z.object({
+  neighbourhood_id: z
+    .uuid()
+    .optional()
+    .describe('The home the app has open: also gets a banner meant for that colony only'),
 });
 
 export const LegalParams = z.object({ page: z.enum(LEGAL_PAGES) });
@@ -88,7 +101,6 @@ export const AdminConfigPatch = z
       )
       .optional()
       .describe('Replaces all flags'),
-    banner: Banner.nullable().optional().describe('null = take the banner down'),
     grievance: Grievance.nullable().optional(),
   })
   .refine((b) => Object.values(b).some((v) => v !== undefined), 'Change at least one thing');
@@ -98,10 +110,49 @@ export const AdminConfigResult = z.object({
   recommended_version: Version,
   update: UpdateInfo,
   flags: z.record(z.string(), z.unknown()),
-  banner: z.object({ text: TextOut, severity: Severity }).nullable(),
   grievance: Grievance.nullable(),
   updated_at: z.iso.datetime(),
   updated_by: z.string().nullable().describe('Name of the team member'),
+});
+
+// CON-14 App banner & broadcast.
+
+export const BannerBody = z.object({
+  severity: Severity,
+  text: Text(BANNER_LIMITS.textChars).describe('"Message · English" and "Message · Hindi"'),
+  neighbourhood_id: z
+    .uuid()
+    .nullable()
+    .default(null)
+    .describe('"Who sees it": null = all colonies, or one colony from GET /v1/admin/neighbourhoods'),
+  hide_at: z.iso
+    .datetime({ offset: true })
+    .describe(`"Hide after": in the future, at most ${BANNER_LIMITS.maxDays} days away`),
+  notify_rwa: z
+    .boolean()
+    .default(false)
+    .describe('"Also send to RWA admins": a push to the RWA admins of those colonies'),
+});
+export const BannerParams = z.object({ id: z.uuid() });
+
+const BannerItem = z.object({
+  id: z.uuid(),
+  severity: Severity,
+  text: TextOut,
+  neighbourhood: z.object({ id: z.uuid(), name: TextOut }).nullable().describe('null = all colonies'),
+  hide_at: z.iso.datetime(),
+  notify_rwa: z.boolean(),
+  created_at: z.iso.datetime(),
+  created_by: z.string().nullable().describe('Team member name'),
+  ended_at: z.iso.datetime().nullable().describe('Taken down early'),
+  ended_by: z.string().nullable(),
+  live: z.boolean().describe('Showing in the app now'),
+  minutes: z.int().describe('How long it showed (or will show): "25 min", "1 day"'),
+});
+export const BannerResult = BannerItem;
+export const BannerList = z.object({
+  live: z.array(BannerItem).describe('Showing now: at most one for all colonies and one per colony'),
+  history: z.array(BannerItem).describe('The last 20 that ended, newest first'),
 });
 
 export const PublishBody = z.object({
@@ -168,5 +219,6 @@ export const ConsentList = z.object({
 });
 
 export type AdminConfigPatchInput = z.infer<typeof AdminConfigPatch>;
+export type BannerInput = z.infer<typeof BannerBody>;
 export type PublishInput = z.infer<typeof PublishBody>;
 export type ConsentInput = z.infer<typeof ConsentBody>;

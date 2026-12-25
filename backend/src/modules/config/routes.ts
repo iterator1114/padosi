@@ -6,6 +6,11 @@ import {
   AdminConfigPatch,
   AdminConfigResult,
   AdminLegalResult,
+  BannerBody,
+  BannerList,
+  BannerParams,
+  BannerResult,
+  ConfigQuery,
   ConfigResult,
   ConsentBody,
   ConsentList,
@@ -39,18 +44,20 @@ export const configModule: FastifyPluginAsync = async (app) => {
 **What to do with it**
 - App version below \`min_supported_version\`: block with RES-27a "Update required" (\`update.size_mb\`, \`update.whats_new\`). SOS still dials 112 from there.
 - Below \`recommended_version\`: a "New version" banner the user can close.
-- \`banner\` not null: show it at the top of Home (\`critical\` = red).
+- \`banner\` not null: show it at the top of Home (info blue, warning yellow, outage red) until \`hide_at\`. If the user closes it, keep it closed until \`banner.id\` changes.
+- Send \`neighbourhood_id\` of the open home: a banner for that colony then wins over the one for all colonies.
 - \`emergency_numbers\`: keep a copy. SOS and the offline screen (RES-27c) need them without the internet.
 - \`terms_version\`: RES-02 says "By continuing, you agree to our Terms and Privacy Policy". Login records this version.
 - \`grievance\` null: hide the Grievance Officer card on RES-26.
 
 **Good to know**
 - No login needed. Cached for 60 seconds, so a new banner shows within a minute.`,
+        querystring: ConfigQuery,
         response: { 200: ConfigResult, 304: z.null().describe('Unchanged since that ETag: keep the copy') },
       },
     },
     async (req, reply) => {
-      const { body, etag } = await svc.publicConfig();
+      const { body, etag } = await svc.publicConfig(parse(ConfigQuery, req.query).neighbourhood_id);
       reply.header('etag', etag).header('cache-control', 'public, max-age=60');
       if (req.headers['if-none-match'] === etag) return reply.code(304).send(null);
       return body;
@@ -149,12 +156,12 @@ export const configModule: FastifyPluginAsync = async (app) => {
       schema: {
         tags: ['Padosi team'],
         summary: 'Change the app config',
-        description: `Versions, the RES-27a update text, feature switches, the banner and the Grievance Officer. Send only what changes.
+        description: `Versions, the RES-27a update text, feature switches and the Grievance Officer. Send only what changes. The banner has its own routes (\`/v1/admin/banners\`).
 
 **Good to know**
 - ${STAFF_ONLY}
 - Live in the app within a minute.
-- \`banner: null\` takes the banner down. \`grievance: null\` hides the card.
+- \`grievance: null\` hides the card.
 - Raise \`min_supported_version\` only for security fixes: everyone below it is blocked.
 - \`recommended_version\` cannot be below \`min_supported_version\` (\`VALIDATION_FAILED\`).
 - In the audit log.`,
@@ -163,6 +170,65 @@ export const configModule: FastifyPluginAsync = async (app) => {
       },
     },
     async (req) => svc.patchConfig(requireAuth(req), parse(AdminConfigPatch, req.body), req.ip),
+  );
+
+  app.get(
+    '/admin/banners',
+    {
+      config: { errors: ['ROLE_FORBIDDEN'] },
+      schema: {
+        tags: ['Padosi team'],
+        summary: 'App banners',
+        description: `CON-14 "App banner & broadcast": what shows now, and the History list.
+
+**Good to know**
+- ${STAFF_ONLY}
+- History rows: "Outage · SMS OTP delayed · 2 Dec · 25 min · Priya" from \`severity\`, \`text\`, \`created_at\`, \`minutes\`, \`created_by\`.`,
+        response: { 200: BannerList },
+      },
+    },
+    async (req) => svc.banners(requireAuth(req)),
+  );
+
+  app.post(
+    '/admin/banners',
+    {
+      config: { idempotent: true, errors: ['ROLE_FORBIDDEN'] },
+      schema: {
+        tags: ['Padosi team'],
+        summary: 'Publish a banner',
+        description: `"Publish banner" on CON-14. For outages and planned maintenance, not for marketing.
+
+**Good to know**
+- ${STAFF_ONLY}
+- Replaces the banner showing to the same colonies (one for all colonies, one per colony).
+- Shows in the app within a minute and hides by itself at \`hide_at\` (at most 7 days away).
+- \`notify_rwa\`: a push to the RWA admins of those colonies (no email yet).
+- In the audit log.`,
+        body: BannerBody,
+        response: { 200: BannerResult },
+      },
+    },
+    async (req) => svc.publishBanner(requireAuth(req), parse(BannerBody, req.body), req.ip),
+  );
+
+  app.post(
+    '/admin/banners/:id/end',
+    {
+      config: { idempotent: true, errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'INVALID_STATE_TRANSITION'] },
+      schema: {
+        tags: ['Padosi team'],
+        summary: 'Take a banner down',
+        description: `Ends a banner before "Hide after", for example when the outage is over.
+
+**Good to know**
+- ${STAFF_ONLY}
+- \`INVALID_STATE_TRANSITION\`: it already ended.`,
+        params: BannerParams,
+        response: { 200: BannerResult },
+      },
+    },
+    async (req) => svc.endBanner(requireAuth(req), parse(BannerParams, req.params).id, req.ip),
   );
 
   app.get(

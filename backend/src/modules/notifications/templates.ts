@@ -292,6 +292,12 @@ export const TEMPLATES = {
       body: 'इसकी समय सीमा पार हो गई है। देखने के लिए शिकायतें खोलें।',
     }),
   },
+  // CON-14 "Also send to RWA admins": the banner text itself, so they can answer residents.
+  'banner.rwa': {
+    category: 'rwa',
+    en: (p) => ({ title: 'Padosi service update', body: String(p.text_en) }),
+    hi: (p) => ({ title: 'पड़ोसी सेवा अपडेट', body: `सूचना: ${String(p.text_hi || p.text_en)}` }),
+  },
   'notice.published': {
     category: 'notices',
     deeplink: (p) => `padosi://notices/${p.notice_id}`,
