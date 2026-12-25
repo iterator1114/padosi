@@ -399,6 +399,38 @@ describe('colony setup (integration)', () => {
 
     const pin = await call(ops, 'PATCH', `/admin/neighbourhoods/${colonyId}`, { pincode: null });
     assert.equal(pin.json().pincode, null);
+
+    // Edit boundary: a new shape and pin are saved and come back as GeoJSON.
+    const moved = square(lng + 0.001, lat + 0.001, 0.004);
+    const reshaped = await call(ops, 'PATCH', `/admin/neighbourhoods/${colonyId}`, {
+      polygon: moved,
+      location: { lat: lat + 0.003, lng: lng + 0.003 },
+    });
+    assert.equal(reshaped.statusCode, 200, reshaped.body);
+    const geo = reshaped.json().polygon;
+    assert.equal(geo.type, 'MultiPolygon');
+    assert.ok(Math.abs(geo.coordinates[0][0][1][0] - (lng + 0.005)) < 1e-6, 'second corner moved');
+    assert.ok(Math.abs(reshaped.json().location.lat - (lat + 0.003)) < 1e-9);
+
+    const alone = await call(ops, 'PATCH', `/admin/neighbourhoods/${colonyId}`, { polygon: moved });
+    assert.equal(alone.statusCode, 400, 'the pin must come with the boundary');
+    const bowtie = await call(ops, 'PATCH', `/admin/neighbourhoods/${colonyId}`, {
+      polygon: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [lng, lat],
+            [lng + 0.01, lat + 0.01],
+            [lng + 0.01, lat],
+            [lng, lat + 0.01],
+            [lng, lat],
+          ],
+        ],
+      },
+      location: { lat, lng },
+    });
+    assert.equal(bowtie.statusCode, 400, bowtie.body);
+    assert.equal(bowtie.json().error.details.issues[0].path, 'polygon');
   });
 
   it('downloads the A4 poster as a PDF', async () => {

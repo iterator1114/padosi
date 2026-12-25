@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { renderSVG } from 'uqr'
 import { api, ApiError, download } from '../../api/client'
 import type { ColonyDetail as Colony, SetupStatus } from '../../api/types'
-import checkGreen from '../../assets/icons/check-circle-green.svg'
 import { adminRoleLabel, fill, initials, shortDate, useI18n, type Key } from '../../i18n'
 import { navigate } from '../../router'
-import { Avatar, Button, Card, Chip, ErrorText, Icon, Spinner } from '../../ui'
+import { Avatar, Button, Card, Chip, ErrorText, Spinner } from '../../ui'
 import { Field } from '../AppConfig'
+import { areaKm2, BoundaryMap, centroid, selfCrossing, toPolygon, type Point } from './BoundaryMap'
 import { input } from './NewColony'
 import { OPS_COLONIES } from './paths'
 
@@ -117,7 +117,14 @@ export function ColonyDetail({ id, onForbidden }: { id: string; onForbidden: () 
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-        <Invite c={c} onForbidden={onForbidden} />
+        <div className="flex flex-col gap-5">
+          <Invite c={c} onForbidden={onForbidden} />
+          <Boundary
+            c={c}
+            busy={busy === 'boundary'}
+            onSave={(points) => patch({ polygon: toPolygon(points), location: centroid(points) }, 'boundary')}
+          />
+        </div>
         <div className="flex flex-col gap-5">
           <Admins c={c} />
           <Timeline
@@ -141,6 +148,111 @@ export function ColonyDetail({ id, onForbidden }: { id: string; onForbidden: () 
         />
       )}
     </div>
+  )
+}
+
+/** The saved outer ring of the boundary, as map corners (the closing corner left out). */
+function savedPoints(c: Colony): Point[] {
+  const ring = c.polygon?.coordinates[0]?.[0] ?? []
+  return ring.slice(0, -1).map(([lng, lat]) => ({ lat: lat!, lng: lng! }))
+}
+
+/**
+ * The colony's boundary on the map (not a Figma frame: CON-04 has no map). "Edit boundary" opens the
+ * same drawing tools as New colony; Save sends the new shape and its middle as the pin.
+ */
+function Boundary({
+  c,
+  busy,
+  onSave,
+}: {
+  c: Colony
+  busy: boolean
+  onSave: (points: Point[]) => Promise<boolean>
+}) {
+  const { t, lang } = useI18n()
+  const saved = useMemo(() => savedPoints(c), [c])
+  const [editing, setEditing] = useState(false)
+  const [points, setPoints] = useState<Point[]>(saved)
+  const [past, setPast] = useState<Point[][]>([])
+  const [problem, setProblem] = useState<string | null>(null)
+  const change = (next: Point[]) => {
+    setPast((h) => [...h.slice(-30), points])
+    setPoints(next)
+    setProblem(null)
+  }
+  const shown = editing ? points : saved
+  const pin = useMemo(() => (shown.length >= 3 ? centroid(shown) : c.location), [shown, c.location])
+  const crossed = editing && selfCrossing(points) !== null
+
+  function start() {
+    setPoints(saved)
+    setPast([])
+    setProblem(null)
+    setEditing(true)
+  }
+
+  async function save() {
+    if (points.length < 3) return setProblem(t('cn_need_boundary'))
+    if (selfCrossing(points)) return setProblem(t('cn_bad_shape'))
+    if (await onSave(points)) setEditing(false)
+  }
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-h2">{t('cn_boundary')}</h2>
+        {editing ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              kind="secondary"
+              disabled={past.length === 0}
+              onClick={() => {
+                setPoints(past[past.length - 1]!)
+                setPast((h) => h.slice(0, -1))
+              }}
+            >
+              {t('cn_undo_point')}
+            </Button>
+            <Button kind="secondary" disabled={points.length === 0} onClick={() => change([])}>
+              {t('cn_clear')}
+            </Button>
+            <Button kind="secondary" onClick={() => setEditing(false)} disabled={busy}>
+              {t('cn_cancel')}
+            </Button>
+            <Button onClick={() => void save()} busy={busy}>
+              {t('cn_save')}
+            </Button>
+          </div>
+        ) : (
+          <Button kind="secondary" onClick={start}>
+            {saved.length ? t('cn_edit_boundary') : t('cn_draw_boundary')}
+          </Button>
+        )}
+      </div>
+      {!editing && saved.length === 0 && <p className="text-caption text-ink-2">{t('cn_no_boundary')}</p>}
+      <BoundaryMap
+        key={editing ? 'edit' : 'view'}
+        points={shown}
+        pin={pin}
+        center={c.location}
+        label={t('cn_boundary')}
+        readOnly={!editing}
+        onAdd={(p) => change([...points, p])}
+        onDraw={change}
+        onChange={change}
+      />
+      {crossed && <p className="text-caption text-danger">{t('cn_bad_shape')}</p>}
+      {problem && !crossed && <ErrorText>{problem}</ErrorText>}
+      {shown.length >= 3 && (
+        <p className="text-caption text-ink-2">
+          {fill(t('cn_area_short'), {
+            a: areaKm2(shown).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { maximumFractionDigits: 2 }),
+            n: shown.length,
+          })}
+        </p>
+      )}
+    </Card>
   )
 }
 
@@ -340,17 +452,22 @@ function Timeline({
     <Card className="flex flex-col gap-4">
       <h2 className="text-h2">{t('cn_status')}</h2>
       {c.status === 'paused' && <p className="text-caption text-danger">{t('cn_paused_note')}</p>}
-      <ol className="flex flex-col gap-4">
+      <ol className="flex flex-col gap-4" aria-label={t('cn_status')}>
         {steps.map((s) => (
           <li key={s.title} className="flex gap-3">
-            {s.state === 'done' ? (
-              <Icon src={checkGreen} />
-            ) : (
-              <span
-                aria-hidden
-                className={`mt-0.5 size-5 shrink-0 rounded-full ${s.state === 'now' ? 'border-accent bg-accent-subtle border-2' : 'bg-muted'}`}
-              />
-            )}
+            {/* Figma: green filled circle with a white tick (done), marigold ring (now), grey dot (next). */}
+            <span
+              aria-hidden
+              className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center self-start rounded-full text-[12px] leading-none font-bold text-white ${
+                s.state === 'done'
+                  ? 'bg-success'
+                  : s.state === 'now'
+                    ? 'border-accent bg-accent-subtle border-2'
+                    : 'bg-muted'
+              }`}
+            >
+              {s.state === 'done' && '✓'}
+            </span>
             <div className="flex flex-col gap-0.5">
               <span className="text-body-strong">{s.title}</span>
               <span className={`text-caption ${s.state === 'now' ? 'text-accent-ink' : 'text-ink-2'}`}>

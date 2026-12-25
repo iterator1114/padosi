@@ -182,6 +182,7 @@ export type DetailRow = Row & {
   lat: number | null;
   lng: number | null;
   has_polygon: boolean;
+  polygon: { type: 'MultiPolygon'; coordinates: number[][][][] } | null;
   place_id: string;
   created_by: string | null;
   created_by_name: string | null;
@@ -196,6 +197,7 @@ export async function get(tx: Tx, id: string, slaHours: number) {
   const r = await tx.execute<DetailRow>(sql`
     SELECT x.*, n.languages, n.invite_code, n.launched_at, n.place_id,
       ST_Y(p.centroid) AS lat, ST_X(p.centroid) AS lng, p.geom IS NOT NULL AS has_polygon,
+      ST_AsGeoJSON(p.geom, 7)::json AS polygon,
       n.created_by, cb.name AS created_by_name,
       (SELECT count(DISTINCT m.unit_id)::int FROM memberships m
         WHERE m.neighbourhood_id = n.id AND m.status = 'verified') AS verified_homes,
@@ -276,6 +278,20 @@ export async function update(
         THEN coalesce(launched_at, now()) ELSE launched_at END
     WHERE id = ${id}`);
   return (r.rowCount ?? 0) > 0;
+}
+
+/** New boundary and pin of the colony's place. */
+export async function reshapePlace(
+  tx: Tx,
+  placeId: string,
+  polygon: PolygonInput,
+  point: { lat: number; lng: number },
+) {
+  await tx.execute(sql`
+    UPDATE places SET
+      geom = ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(polygon)}), 4326)),
+      centroid = ST_SetSRID(ST_MakePoint(${point.lng}, ${point.lat}), 4326)
+    WHERE id = ${placeId}`);
 }
 
 export async function renamePlace(tx: Tx, placeId: string, name: LocalText) {

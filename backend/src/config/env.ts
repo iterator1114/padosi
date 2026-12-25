@@ -99,6 +99,13 @@ const EnvSchema = z
       .default('https://rwa.padosi.app')
       .transform((u) => u.replace(/\/+$/, '')),
 
+    /** Ola Maps place search for the New colony map (console). Unset = the console uses free OpenStreetMap search. */
+    OLA_MAPS_API_KEY: z.string().min(10).optional(),
+    OLA_MAPS_BASE_URL: z
+      .url()
+      .default('https://api.olamaps.io')
+      .transform((u) => u.replace(/\/+$/, '')),
+
     /** Cloudflare R2 for uploads. All four unset = uploads off (the routes answer UPSTREAM_UNAVAILABLE). */
     R2_ACCOUNT_ID: z
       .string()

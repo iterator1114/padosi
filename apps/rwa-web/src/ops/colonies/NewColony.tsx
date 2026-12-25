@@ -6,7 +6,7 @@ import { fill, useI18n } from '../../i18n'
 import { navigate } from '../../router'
 import { Button, Card, ErrorText, Icon } from '../../ui'
 import { Field } from '../AppConfig'
-import { areaKm2, BoundaryMap, centroid, toPolygon, type Point } from './BoundaryMap'
+import { areaKm2, BoundaryMap, centroid, selfCrossing, toPolygon, type Point } from './BoundaryMap'
 import { dryRun, readSheet, type Columns } from './csv'
 import { colonyPath } from './paths'
 
@@ -65,6 +65,12 @@ export function NewColony({ onForbidden }: { onForbidden: () => void }) {
   const [saved, setSaved] = useState(false)
   const [warned, setWarned] = useState<{ id: string; w: ColonyCreated['warnings'] } | null>(null)
   const [mapping, setMapping] = useState(false)
+  /** Earlier boundaries, for Undo (a hand-drawn shape is undone in one step). */
+  const [past, setPast] = useState<Point[][]>([])
+  const setPoints = (next: Point[]) => {
+    setPast((h) => [...h.slice(-30), d.points])
+    set({ points: next })
+  }
   const file = useRef<HTMLInputElement>(null)
   const set = (p: Partial<Draft>) => {
     setSaved(false)
@@ -89,6 +95,7 @@ export function NewColony({ onForbidden }: { onForbidden: () => void }) {
   const run = useMemo(() => (sheet ? dryRun(sheet) : null), [sheet])
   const pin = useMemo(() => centroid(d.points), [d.points])
   const area = areaKm2(d.points)
+  const crossed = selfCrossing(d.points) !== null
 
   async function pick(f: File | undefined) {
     if (!f) return
@@ -107,6 +114,7 @@ export function NewColony({ onForbidden }: { onForbidden: () => void }) {
     if (!city && !(d.cityId === NEW_CITY && d.newCity.trim().length >= 2)) return t('cn_need_city')
     if (d.pincode && !PIN.test(d.pincode)) return t('cn_bad_pin')
     if (d.points.length < 3) return t('cn_need_boundary')
+    if (selfCrossing(d.points)) return t('cn_bad_shape')
     return null
   }
 
@@ -340,12 +348,17 @@ export function NewColony({ onForbidden }: { onForbidden: () => void }) {
             <div className="flex gap-2">
               <Button
                 kind="secondary"
-                disabled={d.points.length === 0}
-                onClick={() => set({ points: d.points.slice(0, -1) })}
+                disabled={past.length === 0 && d.points.length === 0}
+                onClick={() => {
+                  if (past.length) {
+                    set({ points: past[past.length - 1]! })
+                    setPast((h) => h.slice(0, -1))
+                  } else set({ points: d.points.slice(0, -1) })
+                }}
               >
                 {t('cn_undo_point')}
               </Button>
-              <Button kind="secondary" disabled={d.points.length === 0} onClick={() => set({ points: [] })}>
+              <Button kind="secondary" disabled={d.points.length === 0} onClick={() => setPoints([])}>
                 {t('cn_clear')}
               </Button>
             </div>
@@ -353,10 +366,13 @@ export function NewColony({ onForbidden }: { onForbidden: () => void }) {
           <BoundaryMap
             points={d.points}
             pin={d.points.length >= 3 ? pin : null}
-            center={city?.center ?? (d.points[0] ? pin : null)}
-            onAdd={(p) => set({ points: [...d.points, p] })}
+            center={city?.center ?? null}
+            onAdd={(p) => setPoints([...d.points, p])}
+            onDraw={(ps) => setPoints(ps)}
+            onChange={(ps) => setPoints(ps)}
             label={t('cn_boundary')}
           />
+          {crossed && <p className="text-caption text-danger">{t('cn_bad_shape')}</p>}
           <p className="text-caption text-ink-2">
             {fill(t('cn_area_line'), {
               a: area.toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { maximumFractionDigits: 2 }),

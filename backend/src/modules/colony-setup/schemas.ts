@@ -149,6 +149,10 @@ export const Detail = ListItem.extend({
   languages: z.array(Language),
   location: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   has_polygon: z.boolean(),
+  polygon: z
+    .object({ type: z.literal('MultiPolygon'), coordinates: z.array(z.array(z.array(z.array(z.number())))) })
+    .nullable()
+    .describe('The boundary as GeoJSON ([longitude, latitude] pairs), to show on the map'),
   blocks: z.array(z.object({ id: z.uuid(), name: LocalText, units: z.int() })),
   launched_at: z.iso.datetime().nullable(),
   created_by: z
@@ -181,8 +185,17 @@ export const PatchBody = z
     status: Status.optional(),
     kind: Kind.optional(),
     languages: z.array(Language).min(1).max(2).optional(),
+    polygon: Polygon.optional().describe('New boundary. Send `location` with it'),
+    location: z
+      .object({ lat: Lat, lng: Lng })
+      .optional()
+      .describe('New pin, usually the middle of the new boundary'),
   })
-  .refine((b) => Object.values(b).some((v) => v !== undefined), { message: 'Send at least one field' });
+  .refine((b) => Object.values(b).some((v) => v !== undefined), { message: 'Send at least one field' })
+  .refine((b) => (b.polygon === undefined) === (b.location === undefined), {
+    path: ['location'],
+    message: 'Send the boundary and the pin together',
+  });
 
 export const InviteParams = z.object({
   code: z
@@ -208,6 +221,24 @@ export const City = z.object({
     .describe('Middle of its colonies, to centre the map. `null` when it has none with a pin'),
   colonies: z.int(),
 });
+export const PlacesQuery = z.object({
+  q: z.string().trim().min(3).max(120).describe('What the team typed: colony, sector or area name'),
+  lat: z.coerce.number().min(-90).max(90).optional().describe('Bias towards this point (the chosen city)'),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+});
+export const PlacesResult = z.object({
+  data: z
+    .array(
+      z.object({
+        name: z.string().describe('Main name, like "Sushant Lok Phase 1"'),
+        where: z.string().describe('The rest of the address, like "Sector 43, Gurugram, Haryana"'),
+        lat: z.number(),
+        lng: z.number(),
+      }),
+    )
+    .describe('Up to about 5 places, best first'),
+});
+
 export const CitiesResult = z.object({ data: z.array(City) });
 
 export type CreateInput = z.infer<typeof CreateBody>;

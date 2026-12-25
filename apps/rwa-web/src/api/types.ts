@@ -537,6 +537,7 @@ export type ColonyDetail = ColonyItem & {
   languages: ('en' | 'hi')[]
   location: { lat: number; lng: number } | null
   has_polygon: boolean
+  polygon: { type: 'MultiPolygon'; coordinates: number[][][][] } | null
   blocks: { id: string; name: LocalText; units: number }[]
   launched_at: string | null
   created_by: { id: string; name: string | null } | null

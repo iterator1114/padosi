@@ -13,6 +13,8 @@ import {
   ListQuery,
   ListResult,
   PatchBody,
+  PlacesQuery,
+  PlacesResult,
   UnitsBody,
   UnitsResult,
 } from './schemas.js';
@@ -140,6 +142,30 @@ ${STAFF_ONLY}`,
     async (req) => svc.cities(requireAuth(req)),
   );
 
+  app.get(
+    '/admin/places',
+    {
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED', 'UPSTREAM_UNAVAILABLE'] },
+      schema: {
+        tags: ['Padosi team'],
+        summary: 'Find a place on the map',
+        description: `Suggestions while typing in the map search of New colony (Figma CON-03), from Ola Maps. Each has coordinates: zoom the map there.
+
+**Good to know**
+- ${STAFF_ONLY}
+- Call it about 300 ms after the last key, from 3 letters. Send \`lat\`/\`lng\` of the chosen city to get nearby places first.
+- \`UPSTREAM_UNAVAILABLE\`: place search is not set up on this server (no Ola Maps key) or Ola is not answering. Fall back to OpenStreetMap search.`,
+        querystring: PlacesQuery,
+        response: { 200: PlacesResult },
+      },
+    },
+    async (req) => {
+      const q = parse(PlacesQuery, req.query);
+      const near = q.lat !== undefined && q.lng !== undefined ? { lat: q.lat, lng: q.lng } : null;
+      return svc.places(requireAuth(req), q.q, near);
+    },
+  );
+
   app.patch(
     '/admin/neighbourhoods/:id',
     {
@@ -151,6 +177,7 @@ ${STAFF_ONLY}`,
 
 **Good to know**
 - ${STAFF_ONLY}
+- \`polygon\` + \`location\` together: new boundary and pin ("Edit boundary"). A shape that crosses itself: \`VALIDATION_FAILED\` with \`polygon\`.
 - \`status\`: \`setup\` → \`pilot\` launches it (residents can find it). \`paused\` hides it from search and invite links; residents already in keep their home.`,
         params: IdParams,
         body: PatchBody,
