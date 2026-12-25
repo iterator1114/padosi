@@ -27,6 +27,8 @@ export type Topic =
   | 'complaint.escalated'
   | 'banner.published'
   | 'rwa.committee_changed'
+  | 'household.invited'
+  | 'household.joined'
   | (string & {});
 
 /**
