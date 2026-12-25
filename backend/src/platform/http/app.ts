@@ -41,6 +41,8 @@ export async function buildApp(c: Container, opts: BuildAppOptions = {}): Promis
   await app.register(cors, {
     origin: c.env.CORS_ORIGINS.length ? c.env.CORS_ORIGINS : false,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    // The console names a downloaded file (audit log CSV) from it.
+    exposedHeaders: ['content-disposition'],
     credentials: true,
   });
   await app.register(websocket, { options: { maxPayload: 64 * 1024 } });

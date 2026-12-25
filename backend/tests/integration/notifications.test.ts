@@ -61,6 +61,22 @@ describe('notifications (integration)', () => {
       (s) => s.current,
     )!.id;
 
+  /**
+   * A worker running against the same database (npm run dev:all) also turns these logins into
+   * "new login" notifications. Mark everything unread as read, so a badge check counts only this test.
+   */
+  const readAll = async (token: string) => {
+    const list = (await call(token, 'GET', '/v1/me/notifications')).json() as {
+      data: { id: string; read: boolean }[];
+    };
+    const ids = list.data.filter((x) => !x.read).map((x) => x.id);
+    if (ids.length) {
+      const r = await call(token, 'POST', '/v1/me/notifications/read', { ids });
+      assert.equal(r.statusCode, 200, r.body);
+    }
+  };
+  let ourNotification = '';
+
   before(async () => {
     const env = loadEnv({ ...process.env, LOG_LEVEL: 'silent', NODE_ENV: 'test', SMS_PROVIDER: 'memory' });
     c = await createContainer(env, 'test');
@@ -125,6 +141,7 @@ describe('notifications (integration)', () => {
     );
     assert.equal(mine[0]!.title, 'आपके खाते में नया लॉगिन'); // new users default to Hindi
     assert.ok(mine[0]!.data.notification_id);
+    ourNotification = String(mine[0]!.data.notification_id);
 
     const r2 = await svc.notify(input);
     assert.deepEqual(r2, { created: 0, pushed: 0, skipped: 0, failed: 0 });
@@ -135,22 +152,28 @@ describe('notifications (integration)', () => {
     const inbox = await call(a.token, 'GET', '/v1/me/notifications');
     assert.equal(inbox.statusCode, 200, inbox.body);
     const body = inbox.json();
-    assert.equal(body.data.length, 1);
-    assert.equal(body.data[0].type, 'account.new_login');
-    assert.equal(body.data[0].read, false);
-    assert.equal(body.unread_count, 1);
-    assert.equal(body.data[0].title, 'आपके खाते में नया लॉगिन'); // the account language (Hindi)
+    type Item = { id: string; type: string; read: boolean; title: string };
+    const ours = (body.data as Item[]).find((x) => x.id === ourNotification);
+    assert.ok(ours, 'the notification from the last test is in the inbox');
+    assert.equal(ours.type, 'account.new_login');
+    assert.equal(ours.read, false);
+    assert.equal(ours.title, 'आपके खाते में नया लॉगिन'); // the account language (Hindi)
+    assert.equal(body.unread_count, (body.data as Item[]).filter((x) => !x.read).length);
 
     // The screen's language wins when it is sent, like the RWA portal set to English.
     const en = (await call(a.token, 'GET', '/v1/me/notifications?lang=en')).json();
-    assert.equal(en.data[0].id, body.data[0].id);
-    assert.match(en.data[0].title, /^[\x20-\x7E]+$/, 'English title');
-    assert.notEqual(en.data[0].title, body.data[0].title);
+    const oursEn = (en.data as Item[]).find((x) => x.id === ourNotification)!;
+    assert.match(oursEn.title, /^[\x20-\x7E]+$/, 'English title');
+    assert.notEqual(oursEn.title, ours.title);
     assert.equal((await call(a.token, 'GET', '/v1/me/notifications?lang=xx')).statusCode, 400);
 
-    const read = await call(a.token, 'POST', '/v1/me/notifications/read', { ids: [body.data[0].id] });
+    // Reading every unread one (ours, and any a dev worker added) clears the badge.
+    const unread = (body.data as Item[]).filter((x) => !x.read).map((x) => x.id);
+    const read = await call(a.token, 'POST', '/v1/me/notifications/read', { ids: unread });
     assert.equal(read.statusCode, 200, read.body);
     assert.equal(read.json().unread_count, 0);
+    const after = (await call(a.token, 'GET', '/v1/me/notifications')).json();
+    assert.equal((after.data as Item[]).find((x) => x.id === ourNotification)!.read, true);
   });
 
   it('settings: Figma defaults, save one switch at a time, verification still pushed', async () => {
@@ -181,6 +204,7 @@ describe('notifications (integration)', () => {
     assert.deepEqual(q.json().categories, { notices: false, complaints: true, feed: true, safety: true });
     assert.equal(q.json().quiet_hours.enabled, false);
 
+    await readAll(a.token);
     const before = push.sent.length;
     // Verification has no switch: it is pushed even with notices off. (Muting is covered by unit tests
     // until notices, complaints and feed have notification types.)

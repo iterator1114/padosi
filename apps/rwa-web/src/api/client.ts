@@ -148,6 +148,37 @@ export async function api<T>(
   }
 }
 
+/** Signed-in file download (like the audit log CSV): saves it with the name the server gives. */
+export async function download(path: string, fallbackName: string): Promise<void> {
+  if (!access) await refresh()
+  const get = () =>
+    fetch(`${API_BASE}/v1${path}`, { credentials: 'omit', headers: { Authorization: `Bearer ${access}` } })
+  let res: Response
+  try {
+    res = await get()
+    if (res.status === 401) {
+      await refresh()
+      res = await get()
+    }
+  } catch (e) {
+    if (e instanceof ApiError) throw e
+    throw new ApiError('NETWORK')
+  }
+  if (!res.ok) {
+    const json = await res.json().catch(() => null)
+    const code = json?.error?.code ?? 'SERVER'
+    if (code === 'MFA_REQUIRED') onMfaNeeded()
+    throw new ApiError(code, json?.error?.details ?? {})
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName
+  const url = URL.createObjectURL(await res.blob())
+  const a = Object.assign(document.createElement('a'), { href: url, download: name })
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export const auth = {
   requestOtp: (phone: string) =>
     post<{ otp_session_id: string; resend_after_s: number }>('/auth/otp/request', {

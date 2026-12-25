@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useI18n, type Key } from '../i18n'
 import { AppConfigPage } from './AppConfig'
+import { AuditTab } from './Audit'
 import { BannerTab } from './Banner'
 import { FlagsTab } from './Flags'
 import { Button } from '../ui'
@@ -9,14 +10,14 @@ type Tab = 'flags' | 'audit' | 'banner' | 'config'
 /** Figma CON-12/13/14 tabs: Flags · Audit log · App banner. App config (versions, grievance) is not in Figma yet. */
 const TABS: { tab: Tab; label: Key; soon?: boolean }[] = [
   { tab: 'flags', label: 'sys_flags' },
-  { tab: 'audit', label: 'sys_audit', soon: true },
+  { tab: 'audit', label: 'sys_audit' },
   { tab: 'banner', label: 'sys_banner' },
   { tab: 'config', label: 'sys_config' },
 ]
 
 const HEADS: Record<Tab, { title: Key; sub: Key }> = {
   flags: { title: 'ff_title', sub: 'ff_sub' },
-  audit: { title: 'cfg_title', sub: 'cfg_sub' },
+  audit: { title: 'au_title', sub: 'au_sub' },
   banner: { title: 'bn_title', sub: 'bn_sub' },
   config: { title: 'cfg_title', sub: 'cfg_sub' },
 }
@@ -26,6 +27,7 @@ export function SystemPage({ onForbidden }: { onForbidden: () => void }) {
   const { t } = useI18n()
   const [tab, setTab] = useState<Tab>('flags')
   const [adding, setAdding] = useState(false)
+  const [exportAsk, setExportAsk] = useState(0)
   const head = HEADS[tab]
   return (
     <div className="flex flex-col gap-5">
@@ -34,6 +36,11 @@ export function SystemPage({ onForbidden }: { onForbidden: () => void }) {
           <h1 className="text-h1">{t(head.title)}</h1>
           <p className="text-body text-ink-2">{t(head.sub)}</p>
         </div>
+        {tab === 'audit' && (
+          <Button kind="secondary" onClick={() => setExportAsk((n) => n + 1)}>
+            {t('au_export')}
+          </Button>
+        )}
         {tab === 'flags' && !adding && (
           <Button kind="secondary" onClick={() => setAdding(true)}>
             {t('ff_new')}
@@ -63,6 +70,8 @@ export function SystemPage({ onForbidden }: { onForbidden: () => void }) {
       </div>
       {tab === 'flags' ? (
         <FlagsTab onForbidden={onForbidden} adding={adding} onAdded={() => setAdding(false)} />
+      ) : tab === 'audit' ? (
+        <AuditTab onForbidden={onForbidden} exportAsk={exportAsk} />
       ) : tab === 'banner' ? (
         <BannerTab onForbidden={onForbidden} />
       ) : (
