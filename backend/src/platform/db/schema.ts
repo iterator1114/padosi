@@ -356,6 +356,9 @@ export const notices = pgTable('notices', {
   status: text('status').$type<'draft' | 'published'>().notNull(),
   publishedAt: ts('published_at'),
   expiresAt: ts('expires_at'),
+  pushRemindedAt: ts('push_reminded_at'),
+  smsSentAt: ts('sms_sent_at'),
+  smsSentBy: text('sms_sent_by').$type<'rwa' | 'auto'>(),
   ...timestamps,
   deletedAt: ts('deleted_at'),
 });
@@ -382,6 +385,26 @@ export const noticeReads = pgTable(
   },
   (t) => [primaryKey({ columns: [t.noticeId, t.userId] })],
 );
+
+export type SmsVendor = 'console' | 'memory' | 'messagecentral' | 'msg91';
+export type SmsStatus = 'sending' | 'sent' | 'delivered' | 'failed' | 'no_receipt';
+
+/** Notice SMS, one row per attempt (attempt 2 = fallback vendor). Staff mode only. */
+export const smsMessages = pgTable('sms_messages', {
+  id: uuid('id').primaryKey(),
+  purpose: text('purpose').$type<'notice'>().notNull(),
+  noticeId: uuid('notice_id').notNull(),
+  neighbourhoodId: uuid('neighbourhood_id').notNull(),
+  userId: uuid('user_id').notNull(),
+  attempt: integer('attempt').notNull(),
+  vendor: text('vendor').$type<SmsVendor>().notNull(),
+  providerRef: text('provider_ref'),
+  status: text('status').$type<SmsStatus>().notNull().default('sending'),
+  error: text('error'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  sentAt: ts('sent_at'),
+  receiptAt: ts('receipt_at'),
+});
 
 // ---------- Feed ----------
 export type PostCategory = 'question' | 'info' | 'recommendation' | 'general';

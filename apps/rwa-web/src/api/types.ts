@@ -231,6 +231,15 @@ export type NoticeReads = {
   }[]
   unread_count: number
   unread: { unit_id: string; unit_label: string; block: LocalText | null; name: string | null }[]
+  /** The "Remind" button (BE-35): app reminder for normal/important, one SMS round for urgent. */
+  reminders: {
+    push_sent_at: string | null
+    push_next_at: string | null
+    sms_available: boolean
+    sms_sent_at: string | null
+    sms_sent_by: 'rwa' | 'auto' | null
+    sms: { sent: number; delivered: number; failed: number } | null
+  }
 }
 
 export type NoticeSaved = { id: string; status: 'draft' | 'published'; recipients: number }

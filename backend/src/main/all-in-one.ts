@@ -44,12 +44,13 @@ const running = [
   runJobs(c, ac.signal),
 ];
 
-/** Every job is safe to run twice. Timing reminders every 5 minutes, receipts every 15, the cleanups once an hour. */
+/** Every job is safe to run twice. SMS fallback every minute, timing reminders every 5, receipts every 15, the rest once an hour. */
 async function runJobs(c: Container, signal: AbortSignal): Promise<void> {
   const every: Record<string, number> = {
     'check-push-receipts': 15 * 60_000,
     'timing-reminders': 5 * 60_000,
     'escalate-complaints': 15 * 60_000,
+    'sms-fallback': 60_000,
   };
   const lastRun = new Map<string, number>();
   while (!signal.aborted) {

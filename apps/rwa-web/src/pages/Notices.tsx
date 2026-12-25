@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { AdminNotice, AdminNotices, NoticePriority, NoticeReads } from '../api/types'
 import noticeIcon from '../assets/icons/notice.svg'
-import { fill, initials, shortDate, useI18n, type Key } from '../i18n'
+import { fill, initials, shortDate, timeAgo, useI18n, type Key } from '../i18n'
 import { navigate, setQuery, useLocation } from '../router'
 import { useColony } from '../session'
 import { Avatar, Button, Card, Chip, ErrorText, Spinner } from '../ui'
@@ -188,7 +188,7 @@ function NoticeTable({ rows, chosenId }: { rows: AdminNotice[]; chosenId: string
 
 /** Right side of RWA-07: read report for a sent notice, edit/delete for a draft. */
 function NoticePanel({ notice, onChanged }: { notice: AdminNotice; onChanged: () => void }) {
-  const { t, err, local } = useI18n()
+  const { t, err, local, lang, locale } = useI18n()
   const [reads, setReads] = useState<NoticeReads | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -223,6 +223,22 @@ function NoticePanel({ notice, onChanged }: { notice: AdminNotice; onChanged: ()
       setBusy(false)
     }
   }
+
+  /** BE-35: app reminder (any notice, every 6 hours) or one SMS per unread home (urgent, once). */
+  const remind = async (channel: 'push' | 'sms', homes: number) => {
+    if (!confirm(fill(t(channel === 'sms' ? 'sms_confirm' : 'remind_confirm'), { x: homes }))) return
+    setBusy(true)
+    try {
+      await api('POST', `/notices/${notice.id}/remind`, { channel })
+      setReads(await api<NoticeReads>('GET', `/notices/${notice.id}/reads`))
+      setError(null)
+    } catch (e) {
+      setError(e instanceof ApiError ? e.code : 'NETWORK')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const clock = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
 
   return (
     <Card className="shadow-card flex flex-col gap-4 xl:sticky xl:top-0">
@@ -296,14 +312,56 @@ function NoticePanel({ notice, onChanged }: { notice: AdminNotice; onChanged: ()
             )}
           </section>
 
-          {reads.unread_count > 0 && (
-            <div className="flex flex-col gap-2">
-              {/* POST /notices/{id}/remind (BE-35) is not built yet. */}
-              <Button full disabled>
-                {fill(t('sms_unread'), { x: reads.unread_count })}
-              </Button>
-              <p className="text-caption text-ink-2">{t('sms_soon')}</p>
-            </div>
+          {reads.reminders.sms_available ? (
+            reads.reminders.sms_sent_at ? (
+              <div className="flex flex-col gap-1">
+                <p className="text-body">
+                  {fill(t('sms_sent_line'), {
+                    when: timeAgo(reads.reminders.sms_sent_at, lang),
+                    sent: reads.reminders.sms?.sent ?? 0,
+                    delivered: reads.reminders.sms?.delivered ?? 0,
+                    failed: reads.reminders.sms?.failed ?? 0,
+                  })}
+                </p>
+                {reads.reminders.sms_sent_by === 'auto' && (
+                  <p className="text-caption text-ink-2">{t('sms_sent_auto')}</p>
+                )}
+              </div>
+            ) : (
+              reads.unread_count > 0 &&
+              !notice.expired && (
+                <div className="flex flex-col gap-2">
+                  <Button full busy={busy} onClick={() => void remind('sms', reads.unread_count)}>
+                    {fill(t('sms_unread'), { x: reads.unread_count })}
+                  </Button>
+                  <p className="text-caption text-ink-2">{t('sms_auto_hint')}</p>
+                </div>
+              )
+            )
+          ) : (
+            reads.unread_count > 0 &&
+            !notice.expired && (
+              <div className="flex flex-col gap-2">
+                <Button
+                  full
+                  busy={busy}
+                  disabled={Boolean(
+                    reads.reminders.push_next_at && Date.parse(reads.reminders.push_next_at) > Date.now(),
+                  )}
+                  onClick={() => void remind('push', reads.unread_count)}
+                >
+                  {fill(t('remind_app'), { x: reads.unread_count })}
+                </Button>
+                {reads.reminders.push_sent_at && (
+                  <p className="text-caption text-ink-2">
+                    {fill(t('remind_sent'), { when: timeAgo(reads.reminders.push_sent_at, lang) })}
+                    {reads.reminders.push_next_at && Date.parse(reads.reminders.push_next_at) > Date.now() && (
+                      <> {fill(t('remind_next'), { time: clock(reads.reminders.push_next_at) })}</>
+                    )}
+                  </p>
+                )}
+              </div>
+            )
           )}
 
           <div className="border-line flex items-center justify-between gap-3 border-t pt-4">

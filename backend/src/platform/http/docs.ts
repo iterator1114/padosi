@@ -167,6 +167,10 @@ export async function registerDocs(app: FastifyInstance): Promise<void> {
         { name: 'App config', description: 'Start-up config, force update, banner and legal pages' },
         { name: 'Consent', description: 'What the user allowed, with the version of the text they saw' },
         { name: 'Analytics', description: 'App events for the pilot dashboards' },
+        {
+          name: 'Webhooks',
+          description: 'Called by outside vendors (SMS delivery reports), not by the apps',
+        },
         { name: 'Health', description: 'For monitoring, not for the app' },
       ],
     },

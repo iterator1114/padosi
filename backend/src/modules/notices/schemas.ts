@@ -239,6 +239,44 @@ export const ReadsResult = z.object({
       }),
     )
     .describe('Homes that have not read it, at most 500'),
+  reminders: z
+    .object({
+      push_sent_at: z.iso.datetime().nullable().describe('Last "Remind on the app"; null = never'),
+      push_next_at: z.iso
+        .datetime()
+        .nullable()
+        .describe('The app reminder button works again from here (6 hours after the last); null = now'),
+      sms_available: z.boolean().describe('Urgent notice: the button sends SMS instead of an app reminder'),
+      sms_sent_at: z.iso.datetime().nullable().describe('When the SMS round started; null = not yet'),
+      sms_sent_by: z
+        .enum(['rwa', 'auto'])
+        .nullable()
+        .describe('rwa = an admin pressed the button; auto = sent by itself 24 hours after the notice'),
+      sms: z
+        .object({
+          sent: z.int().describe('People texted (one per home)'),
+          delivered: z.int().describe('Delivery confirmed by the SMS vendor'),
+          failed: z.int().describe('Could not be delivered, fallback vendor included'),
+        })
+        .nullable()
+        .describe(
+          'null until the SMS round starts. sent − delivered − failed are still waiting for a report',
+        ),
+    })
+    .describe('The "Remind" button under "Not read yet" (BE-35)'),
+});
+
+export const RemindBody = z.object({
+  channel: z
+    .enum(['push', 'sms'])
+    .describe('push = app reminder (any notice). sms = one SMS per home (urgent notices only, once)'),
+});
+export type RemindInput = z.infer<typeof RemindBody>;
+
+export const RemindResult = z.object({
+  channel: z.enum(['push', 'sms']),
+  homes: z.int().describe('Homes that have not read it now: the {x} in "Remind {x} on the app"'),
+  sent_at: z.iso.datetime(),
 });
 
 export type CreateInput = z.infer<typeof CreateBody>;
@@ -246,3 +284,10 @@ export type PatchInput = z.infer<typeof PatchBody>;
 export type ReachInput = z.infer<typeof ReachQuery>;
 export type ListInput = z.infer<typeof ListQuery>;
 export type AdminListInput = z.infer<typeof AdminListQuery>;
+
+export const SmsWebhookParams = z.object({
+  vendor: z.enum(['msg91', 'messagecentral']).describe('Which vendor is calling'),
+});
+export const SmsWebhookQuery = z.object({
+  key: z.string().max(200).optional().describe('SMS_WEBHOOK_KEY, set in the vendor dashboard URL'),
+});

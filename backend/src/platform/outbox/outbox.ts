@@ -16,6 +16,7 @@ export type Topic =
   | 'verification.vouched'
   | 'verification.decided'
   | 'notice.published'
+  | 'notice.reminder_requested'
   | 'post.commented'
   | 'status.changed'
   | 'rwa.claim_created'

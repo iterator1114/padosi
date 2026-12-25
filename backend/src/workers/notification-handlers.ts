@@ -3,6 +3,7 @@ import { ConfigService } from '@/modules/config/service.js';
 import { notifyBucket } from '@/modules/feed/rules.js';
 import { FeedService } from '@/modules/feed/service.js';
 import { NoticeService } from '@/modules/notices/service.js';
+import { NoticeSmsService } from '@/modules/notices/sms.js';
 import { NotificationService, type NotifyInput } from '@/modules/notifications/service.js';
 import { StatusService } from '@/modules/status/service.js';
 import { VerificationService } from '@/modules/verification/service.js';
@@ -104,6 +105,24 @@ export const notificationHandlers: HandlerMap = {
     if (n.userIds.length === 0) return;
     await send(ctx, {
       type: n.priority === 'urgent' ? 'notice.urgent' : 'notice.published',
+      userIds: n.userIds,
+      eventId: event.event_id,
+      params: { notice_id: n.id, title: n.title },
+    });
+  },
+
+  // BE-35: the RWA's "Remind" button, or the urgent SMS sent by itself after 24 hours.
+  'notice.reminder_requested': async (event, ctx) => {
+    const p = event.payload as { notice_id: string; channel: 'push' | 'sms' };
+    if (p.channel === 'sms') {
+      const r = await new NoticeSmsService(ctx.c).sendRound(p.notice_id);
+      ctx.log.info({ notice_id: p.notice_id, ...r }, 'notice sms round');
+      return;
+    }
+    const n = await svc(ctx.c).notices.unreadAudience(p.notice_id);
+    if (!n || n.userIds.length === 0) return;
+    await send(ctx, {
+      type: 'notice.reminder',
       userIds: n.userIds,
       eventId: event.event_id,
       params: { notice_id: n.id, title: n.title },

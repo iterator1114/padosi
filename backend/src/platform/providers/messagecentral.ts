@@ -94,6 +94,35 @@ export class MessageCentralSmsProvider implements SmsProvider {
     }
   }
 
+  /**
+   * A plain text SMS (not an OTP), e.g. the urgent-notice SMS. India needs the DLT template and
+   * entity ids, and `message` must match that template. Returns the transaction id that comes back
+   * in the delivery report.
+   */
+  async sendText(
+    to: string,
+    sms: { message: string; senderId: string; templateId: string; entityId: string },
+  ): Promise<string | null> {
+    const prefix = `+${this.cfg.countryCode}`;
+    if (!to.startsWith(prefix))
+      throw new MessageCentralError(`messagecentral: number is not in country ${prefix}`);
+
+    const res = await this.call('POST', '/verification/v3/send', {
+      countryCode: this.cfg.countryCode,
+      type: 'SMS',
+      flowType: 'SMS',
+      mobileNumber: to.slice(prefix.length),
+      senderId: sms.senderId,
+      message: sms.message,
+      messageType: 'TRANSACTION',
+      templateId: sms.templateId,
+      entityId: sms.entityId,
+    });
+    if (res.code !== OK) throw this.rejected(res);
+    const ref = res.data.transactionId ?? res.data.verificationId;
+    return typeof ref === 'string' || typeof ref === 'number' ? String(ref) : null;
+  }
+
   private rejected(res: Reply): MessageCentralError {
     const hint = res.code === 401 ? ' (check MESSAGECENTRAL_AUTH_TOKEN)' : '';
     // Long digit runs could be a phone number or a code.
