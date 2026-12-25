@@ -544,10 +544,30 @@ const strings = {
   cat_security: ['Security', 'सुरक्षा'],
   cat_other: ['Other', 'अन्य'],
   committee_title: ['Committee', 'समिति'],
-  committee_soon: [
-    'Adding committee members and volunteers is coming soon.',
-    'कमेटी सदस्य और वॉलंटियर जोड़ना जल्द आ रहा है।',
+  committee_sub: [
+    'They can approve residents, send notices and change these settings.',
+    'ये निवासियों को मंज़ूरी दे सकते हैं, सूचना भेज सकते हैं और ये सेटिंग्स बदल सकते हैं।',
   ],
+  committee_role: ['Role', 'पद'],
+  committee_remove_confirm: [
+    'Take {x} off the committee? They stay a resident.',
+    '{x} को समिति से हटाएँ? वे निवासी बने रहेंगे।',
+  ],
+  committee_remove_me: [
+    'Step down from the committee? You will not be able to open this dashboard.',
+    'समिति से हटें? आप यह डैशबोर्ड नहीं खोल पाएँगे।',
+  ],
+  yes_remove: ['Yes, remove', 'हाँ, हटाएँ'],
+  committee_search: ['Search a resident by name or flat', 'नाम या फ़्लैट से निवासी खोजें'],
+  committee_no_match: ['No verified resident found.', 'कोई वेरिफ़ाइड निवासी नहीं मिला।'],
+  committee_add: ['Add to committee', 'समिति में जोड़ें'],
+  committee_already: ['On the committee', 'समिति में हैं'],
+  committee_added: ['{x} added. They will get a notification.', '{x} जोड़े गए। उन्हें सूचना मिलेगी।'],
+  committee_last_admin: [
+    'The colony needs at least one RWA admin. Add someone else first.',
+    'कॉलोनी में कम से कम एक RWA एडमिन ज़रूरी है। पहले किसी और को जोड़ें।',
+  ],
+  see_committee: ['Manage committee', 'समिति संभालें'],
   post_update_title: ['Post an update', 'अपडेट डालें'],
   post_update: ['Post update', 'अपडेट डालें'],
   post_hint: ['Residents see this on the Home screen right away.', 'निवासियों को ये तुरंत होम स्क्रीन पर दिखेगा।'],
