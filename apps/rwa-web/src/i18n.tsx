@@ -543,6 +543,14 @@ const strings = {
   cat_rwa: ['RWA', 'RWA'],
   cat_security: ['Security', 'सुरक्षा'],
   cat_other: ['Other', 'अन्य'],
+  remove_from_colony: ['Remove from colony', 'कॉलोनी से हटाएँ'],
+  remove_title: ['Remove {x} from the colony?', '{x} को कॉलोनी से हटाएँ?'],
+  remove_help: [
+    'They lose access right away and get a notification. Their posts stay, as "Former resident". Only the RWA sees this reason.',
+    'उनकी पहुँच तुरंत बंद होगी और उन्हें सूचना मिलेगी। उनकी पोस्ट "पूर्व निवासी" के नाम से रहेंगी। यह वजह सिर्फ़ RWA देखेगा।',
+  ],
+  remove_placeholder: ['For example: moved out last month', 'जैसे: पिछले महीने घर छोड़ दिया'],
+  removed_x: ['{x} was removed from the colony.', '{x} को कॉलोनी से हटा दिया गया।'],
   committee_title: ['Committee', 'समिति'],
   committee_sub: [
     'They can approve residents, send notices and change these settings.',

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Block, MemberDetail, MemberRow, MembersPage } from '../api/types'
-import { adminRoleLabel, initials, roleLabel, shortDate, useI18n } from '../i18n'
+import { RejectDialog } from '../decide'
+import { adminRoleLabel, fill, initials, roleLabel, shortDate, useI18n } from '../i18n'
 import { setQuery, useLocation } from '../router'
-import { useColony } from '../session'
+import { useColony, useSession } from '../session'
 import { Avatar, Button, Chip, ErrorText, Spinner } from '../ui'
 
 /** RWA-05 Members: verified residents, search, Owners / Tenants / Block filters, a drawer per person. */
@@ -21,6 +22,7 @@ export function Members() {
   const [blocks, setBlocks] = useState<Block[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [removed, setRemoved] = useState<string | null>(null)
 
   // The top bar search also lands here with ?q=, so keep the box in step with the URL.
   useEffect(() => setText(q), [q])
@@ -157,6 +159,11 @@ export function Members() {
       </div>
 
       {error && <ErrorText>{err(error)}</ErrorText>}
+      {removed && (
+        <p role="status" className="text-caption bg-success-subtle text-success-ink rounded-[10px] px-3 py-2">
+          ✓ {removed}
+        </p>
+      )}
 
       {!page ? (
         !error && <Spinner />
@@ -242,17 +249,56 @@ export function Members() {
           id={openId}
           row={page?.items.find((m) => m.id === openId)}
           onClose={() => setQuery({ id: null })}
+          onRemoved={(name) => {
+            setPage((p) =>
+              p ? { ...p, total: p.total - 1, items: p.items.filter((m) => m.id !== openId) } : p,
+            )
+            setRemoved(fill(t('removed_x'), { x: name }))
+            setQuery({ id: null })
+          }}
         />
       )}
     </div>
   )
 }
 
-function MemberDrawer({ id, row, onClose }: { id: string; row?: MemberRow; onClose: () => void }) {
+function MemberDrawer({
+  id,
+  row,
+  onClose,
+  onRemoved,
+}: {
+  id: string
+  row?: MemberRow
+  onClose: () => void
+  onRemoved: (name: string) => void
+}) {
   const { t, err, lang, local, locale } = useI18n()
-  const { colonyId, dash } = useColony()
+  const { colonyId, dash, reload } = useColony()
+  const { state } = useSession()
   const [detail, setDetail] = useState<MemberDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  // The admin's own home: leaving is move-out in the app, not "Remove".
+  const mine =
+    state.kind === 'ready' && state.me.memberships.some((m) => m.id === id && m.neighbourhood_id === colonyId)
+
+  async function remove(reason: string) {
+    setRemoving(true)
+    setError(null)
+    try {
+      await api('POST', `/neighbourhoods/${colonyId}/memberships/${id}/remove`, { reason })
+      setAsking(false)
+      void reload()
+      onRemoved(m?.name ?? '—')
+    } catch (e) {
+      setAsking(false)
+      setError(e instanceof ApiError ? e.code : 'NETWORK')
+    } finally {
+      setRemoving(false)
+    }
+  }
 
   useEffect(() => {
     let live = true
@@ -267,10 +313,10 @@ function MemberDrawer({ id, row, onClose }: { id: string; row?: MemberRow; onClo
   }, [colonyId, id])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !asking && onClose()
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, asking])
 
   const m = detail ?? row
   const verifiedHow =
@@ -333,9 +379,32 @@ function MemberDrawer({ id, row, onClose }: { id: string; row?: MemberRow; onClo
               {shortDate(m.verified_at, locale, true)}
               {verifiedHow && ` · ${verifiedHow}`}
             </Block>
+            {!mine && (
+              <div className="border-line mt-auto border-t pt-4">
+                <Button kind="danger" full onClick={() => setAsking(true)}>
+                  {t('remove_from_colony')}
+                </Button>
+              </div>
+            )}
           </>
         )}
       </aside>
+      {asking && m && (
+        // Clicks on this dialog's backdrop must not also close the drawer behind it.
+        <div onClick={(e) => e.stopPropagation()}>
+          <RejectDialog
+            count={1}
+            busy={removing}
+            danger
+            title={fill(t('remove_title'), { x: m.name ?? '—' })}
+            help={t('remove_help')}
+            placeholder={t('remove_placeholder')}
+            submitLabel={t('remove_from_colony')}
+            onCancel={() => setAsking(false)}
+            onReject={(reason) => void remove(reason)}
+          />
+        </div>
+      )}
     </div>
   )
 }
