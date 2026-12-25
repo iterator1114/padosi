@@ -25,6 +25,7 @@ export type Topic =
   | 'complaint.updated'
   | 'complaint.reopened'
   | 'complaint.escalated'
+  | 'banner.published'
   | 'rwa.committee_changed'
   | (string & {});
 

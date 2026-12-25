@@ -3,6 +3,7 @@ import { claimsModule } from './claims/routes.js';
 import { colonyModule } from './colony/routes.js';
 import { colonySetupModule } from './colony-setup/routes.js';
 import { complaintsModule } from './complaints/routes.js';
+import { configModule } from './config/routes.js';
 import { identityModule } from './identity/routes.js';
 import { essentialsModule } from './essentials/routes.js';
 import { feedModule } from './feed/routes.js';
@@ -38,4 +39,5 @@ export const registerModules: FastifyPluginAsync = async (app) => {
   await app.register(colonySetupModule);
   await app.register(rwaSettingsModule);
   await app.register(complaintsModule);
+  await app.register(configModule);
 };
