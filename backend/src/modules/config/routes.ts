@@ -156,7 +156,7 @@ export const configModule: FastifyPluginAsync = async (app) => {
       schema: {
         tags: ['Padosi team'],
         summary: 'Change the app config',
-        description: `Versions, the RES-27a update text, feature switches and the Grievance Officer. Send only what changes. The banner has its own routes (\`/v1/admin/banners\`).
+        description: `Versions, the RES-27a update text and the Grievance Officer. Send only what changes. The banner (\`/v1/admin/banners\`) and feature flags (\`/v1/admin/feature-flags\`) have their own routes.
 
 **Good to know**
 - ${STAFF_ONLY}

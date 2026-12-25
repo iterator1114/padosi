@@ -115,12 +115,11 @@ describe('config, legal pages and consents (integration)', () => {
       const s = savedConfig;
       await owner.query(
         `UPDATE app_config SET min_supported_version = $1, recommended_version = $2, update_info = $3,
-           flags = $4, grievance = $5, updated_by = $6, updated_at = $7`,
+           grievance = $4, updated_by = $5, updated_at = $6`,
         [
           s.min_supported_version,
           s.recommended_version,
           s.update_info,
-          s.flags,
           s.grievance,
           s.updated_by,
           s.updated_at,
