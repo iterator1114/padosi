@@ -42,7 +42,9 @@ export const ConfigResult = z.object({
   update: z
     .object({ version: Version, size_mb: z.int().nullable(), whats_new: z.array(TextOut) })
     .describe('For RES-27a: `version` is recommended_version'),
-  flags: z.record(z.string(), z.unknown()).describe('Feature switches. A missing flag means off'),
+  flags: z
+    .record(z.string(), z.boolean())
+    .describe('Feature switches for the colony in `neighbourhood_id` (or none). A missing flag means off'),
   banner: z
     .object({
       id: z
@@ -94,13 +96,6 @@ export const AdminConfigPatch = z
     min_supported_version: Version.optional(),
     recommended_version: Version.optional(),
     update: UpdateInfo.optional(),
-    flags: z
-      .record(
-        z.string().regex(/^[a-z][a-z0-9_]{1,40}$/),
-        z.union([z.boolean(), z.string().max(100), z.number()]),
-      )
-      .optional()
-      .describe('Replaces all flags'),
     grievance: Grievance.nullable().optional(),
   })
   .refine((b) => Object.values(b).some((v) => v !== undefined), 'Change at least one thing');
@@ -109,7 +104,6 @@ export const AdminConfigResult = z.object({
   min_supported_version: Version,
   recommended_version: Version,
   update: UpdateInfo,
-  flags: z.record(z.string(), z.unknown()),
   grievance: Grievance.nullable(),
   updated_at: z.iso.datetime(),
   updated_by: z.string().nullable().describe('Name of the team member'),

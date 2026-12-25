@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { DEFAULT_ESSENTIALS } from '@/modules/essentials/rules.js';
+import { FeatureFlagsService } from '@/modules/feature-flags/service.js';
 import type { Container } from '@/platform/container.js';
 import type { Tx } from '@/platform/db/client.js';
 import { auditLog } from '@/platform/db/schema.js';
@@ -43,17 +44,22 @@ const local = (t: { en: string; hi?: string }) => (t.hi ? { en: t.en, hi: t.hi }
 
 /** App config (BE-14), legal pages (BE-44) and consents (BE-10). */
 export class ConfigService {
-  constructor(private readonly c: Container) {}
+  private readonly flags: FeatureFlagsService;
+
+  constructor(private readonly c: Container) {
+    this.flags = new FeatureFlagsService(c);
+  }
 
   // ---------------------------------------------------------------- public
 
   /** GET /config, with an ETag so an unchanged config costs one short 304. */
   async publicConfig(neighbourhoodId?: string) {
-    const { cfg, pages, terms, banners } = await withTx(this.c.db, async (tx) => ({
+    const { cfg, pages, terms, banners, flags } = await withTx(this.c.db, async (tx) => ({
       cfg: (await repo.config(tx))!,
       pages: await repo.latestPages(tx),
       terms: await repo.currentTermsVersion(tx),
       banners: await repo.liveBanners(tx),
+      flags: await this.flags.flagsFor(tx, neighbourhoodId),
     }));
     // The colony's own banner wins over the one for all colonies.
     const banner =
@@ -71,8 +77,7 @@ export class ConfigService {
         size_mb: cfg.update_info.size_mb ?? null,
         whats_new: cfg.update_info.whats_new ?? [],
       },
-      // The team's switches win over the country defaults.
-      flags: { ...(cfg.country_flags ?? {}), ...cfg.flags },
+      flags,
       banner: banner
         ? {
             id: banner.id,
@@ -126,7 +131,6 @@ export class ConfigService {
         min: input.min_supported_version,
         recommended: input.recommended_version,
         update: input.update && { ...input.update, whats_new: input.update.whats_new.map(local) },
-        flags: input.flags,
         grievance: input.grievance,
       });
       await this.audit(tx, auth.userId, 'config.updated', 'app_config', null, ip, {
@@ -351,7 +355,6 @@ export class ConfigService {
       min_supported_version: cfg.min_supported_version,
       recommended_version: cfg.recommended_version,
       update: { size_mb: cfg.update_info.size_mb ?? null, whats_new: cfg.update_info.whats_new ?? [] },
-      flags: cfg.flags,
       grievance: cfg.grievance,
       updated_at: cfg.updated_at.toISOString(),
       updated_by: cfg.updated_by,

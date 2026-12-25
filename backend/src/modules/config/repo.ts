@@ -8,18 +8,15 @@ export type ConfigRow = {
   min_supported_version: string;
   recommended_version: string;
   update_info: { size_mb: number | null; whats_new: Local[] };
-  flags: Record<string, unknown>;
   grievance: { name: string; email: string; reply_days: number } | null;
   updated_at: Date;
   updated_by: string | null;
-  country_flags: Record<string, unknown> | null;
 };
 
 export async function config(db: Db | Tx, lock = false) {
   const r = await db.execute<ConfigRow>(sql`
-    SELECT a.min_supported_version, a.recommended_version, a.update_info, a.flags, a.grievance,
-           a.updated_at, u.name AS updated_by,
-           (SELECT feature_flags FROM country_config WHERE country_code = 'IN') AS country_flags
+    SELECT a.min_supported_version, a.recommended_version, a.update_info, a.grievance,
+           a.updated_at, u.name AS updated_by
     FROM app_config a LEFT JOIN users u ON u.id = a.updated_by
     ${lock ? sql`FOR UPDATE OF a` : sql``}`);
   const row = r.rows[0];
@@ -33,7 +30,6 @@ export async function updateConfig(
     min?: string;
     recommended?: string;
     update?: unknown;
-    flags?: unknown;
     grievance?: unknown;
   },
 ) {
@@ -42,7 +38,6 @@ export async function updateConfig(
   if (set.min !== undefined) parts.push(sql`min_supported_version = ${set.min}`);
   if (set.recommended !== undefined) parts.push(sql`recommended_version = ${set.recommended}`);
   if (set.update !== undefined) parts.push(sql`update_info = ${json(set.update)}`);
-  if (set.flags !== undefined) parts.push(sql`flags = ${json(set.flags)}`);
   if (set.grievance !== undefined) parts.push(sql`grievance = ${json(set.grievance)}`);
   await tx.execute(sql`UPDATE app_config SET ${sql.join(parts, sql`, `)} WHERE id`);
 }

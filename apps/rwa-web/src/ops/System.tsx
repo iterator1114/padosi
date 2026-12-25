@@ -2,25 +2,43 @@ import { useState } from 'react'
 import { useI18n, type Key } from '../i18n'
 import { AppConfigPage } from './AppConfig'
 import { BannerTab } from './Banner'
+import { FlagsTab } from './Flags'
+import { Button } from '../ui'
 
 type Tab = 'flags' | 'audit' | 'banner' | 'config'
 /** Figma CON-12/13/14 tabs: Flags · Audit log · App banner. App config (versions, grievance) is not in Figma yet. */
 const TABS: { tab: Tab; label: Key; soon?: boolean }[] = [
-  { tab: 'flags', label: 'sys_flags', soon: true },
+  { tab: 'flags', label: 'sys_flags' },
   { tab: 'audit', label: 'sys_audit', soon: true },
   { tab: 'banner', label: 'sys_banner' },
   { tab: 'config', label: 'sys_config' },
 ]
 
+const HEADS: Record<Tab, { title: Key; sub: Key }> = {
+  flags: { title: 'ff_title', sub: 'ff_sub' },
+  audit: { title: 'cfg_title', sub: 'cfg_sub' },
+  banner: { title: 'bn_title', sub: 'bn_sub' },
+  config: { title: 'cfg_title', sub: 'cfg_sub' },
+}
+
 /** /ops/system: the Padosi team's System page. */
 export function SystemPage({ onForbidden }: { onForbidden: () => void }) {
   const { t } = useI18n()
-  const [tab, setTab] = useState<Tab>('banner')
+  const [tab, setTab] = useState<Tab>('flags')
+  const [adding, setAdding] = useState(false)
+  const head = HEADS[tab]
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-h1">{t(tab === 'banner' ? 'bn_title' : 'cfg_title')}</h1>
-        <p className="text-body text-ink-2">{t(tab === 'banner' ? 'bn_sub' : 'cfg_sub')}</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-h1">{t(head.title)}</h1>
+          <p className="text-body text-ink-2">{t(head.sub)}</p>
+        </div>
+        {tab === 'flags' && !adding && (
+          <Button kind="secondary" onClick={() => setAdding(true)}>
+            {t('ff_new')}
+          </Button>
+        )}
       </header>
       <div role="tablist" className="border-line flex gap-1 overflow-x-auto border-b">
         {TABS.map((x) => (
@@ -43,7 +61,9 @@ export function SystemPage({ onForbidden }: { onForbidden: () => void }) {
           </button>
         ))}
       </div>
-      {tab === 'banner' ? (
+      {tab === 'flags' ? (
+        <FlagsTab onForbidden={onForbidden} adding={adding} onAdded={() => setAdding(false)} />
+      ) : tab === 'banner' ? (
         <BannerTab onForbidden={onForbidden} />
       ) : (
         <AppConfigPage onForbidden={onForbidden} />

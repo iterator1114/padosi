@@ -354,7 +354,6 @@ export type AppConfig = {
   min_supported_version: string
   recommended_version: string
   update: { size_mb: number | null; whats_new: LocalText[] }
-  flags: Record<string, boolean | string | number>
   grievance: { name: string; email: string; reply_days: number } | null
   updated_at: string
   updated_by: string | null
@@ -399,6 +398,36 @@ export type AppBanner = {
 }
 export type BannerList = { live: AppBanner[]; history: AppBanner[] }
 export type OpsColony = { id: string; name: LocalText; status: string }
+
+/** CON-12 Feature flags: /v1/admin/feature-flags. The most specific rule wins; no rule = off. */
+export type FlagScope = 'country' | 'city' | 'cohort' | 'neighbourhood'
+export type FlagRule = {
+  scope: FlagScope
+  /** country: 'IN' · cohort: 'pilot' | 'live' · city / neighbourhood: its id */
+  scope_id: string
+  name: LocalText | null
+  enabled: boolean
+  updated_at: string
+  updated_by: string | null
+}
+export type FeatureFlag = {
+  key: string
+  description: LocalText
+  locked: boolean
+  rules: FlagRule[]
+  /** Pilot and live colonies where it is on, out of all of them. */
+  reach: { on: number; of: number }
+  updated_at: string
+  updated_by: string | null
+}
+export type FlagList = {
+  data: FeatureFlag[]
+  targets: {
+    cohorts: ('pilot' | 'live')[]
+    cities: { id: string; name: LocalText }[]
+    colonies: { id: string; name: LocalText; status: 'pilot' | 'live'; city_id: string | null }[]
+  }
+}
 
 /** CON-01 console login: /v1/admin/mfa. */
 export type MfaStatus = { enrolled: boolean; verified_until: string | null; phone_masked: string }

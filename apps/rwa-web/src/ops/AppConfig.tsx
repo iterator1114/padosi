@@ -225,18 +225,6 @@ export function AppConfigPage({ onForbidden }: { onForbidden: () => void }) {
         )}
       </Section>
 
-      {Object.keys(saved.flags).length > 0 && (
-        <Section title={t('cfg_flags')} help={t('cfg_flags_help')}>
-          <ul className="text-body flex flex-col gap-1">
-            {Object.entries(saved.flags).map(([k, v]) => (
-              <li key={k}>
-                <code>{k}</code>: {String(v)}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
       <div className="flex flex-col gap-3">
         {problem && <ErrorText>{problem}</ErrorText>}
         <DecideMessage message={message} />
