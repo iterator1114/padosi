@@ -198,6 +198,37 @@ export async function unreadHomes(tx: Tx, noticeId: string, limit: number) {
   return r.rows;
 }
 
+/** App reminder: everyone living in a home that has not read it, except the author. Staff mode. */
+export async function unreadUserIds(tx: Tx, n: NoticeRow): Promise<string[]> {
+  const r = await tx.execute<{ user_id: string }>(sql`
+    SELECT DISTINCT m.user_id FROM notice_recipients x
+      JOIN memberships m ON m.unit_id = x.unit_id AND m.status = 'verified'
+    WHERE x.notice_id = ${n.id} AND m.user_id <> ${n.authorId}
+      AND NOT EXISTS (SELECT 1 FROM notice_reads r WHERE r.notice_id = x.notice_id AND r.unit_id = x.unit_id)`);
+  return r.rows.map((x) => x.user_id);
+}
+
+export type SmsTarget = { user_id: string; phone_enc: Buffer; locale: string };
+
+/**
+ * Urgent SMS: one person per home that has not read it (the owner first), who has not had this
+ * SMS yet and has not turned notices off. Staff mode.
+ */
+export async function smsTargets(tx: Tx, n: NoticeRow): Promise<SmsTarget[]> {
+  const r = await tx.execute<SmsTarget>(sql`
+    SELECT DISTINCT ON (x.unit_id) us.id AS user_id, us.phone_enc, us.locale
+    FROM notice_recipients x
+      JOIN memberships m ON m.unit_id = x.unit_id AND m.status = 'verified'
+      JOIN users us ON us.id = m.user_id AND us.deleted_at IS NULL AND us.status = 'active'
+    WHERE x.notice_id = ${n.id} AND m.user_id <> ${n.authorId}
+      AND NOT EXISTS (SELECT 1 FROM notice_reads r WHERE r.notice_id = x.notice_id AND r.unit_id = x.unit_id)
+      AND NOT EXISTS (SELECT 1 FROM sms_messages s WHERE s.notice_id = x.notice_id AND s.user_id = m.user_id)
+      AND COALESCE((SELECT (p.categories->>'notices')::boolean FROM notification_prefs p
+                    WHERE p.user_id = m.user_id), true)
+    ORDER BY x.unit_id, (m.role = 'owner') DESC, m.verified_at NULLS LAST, m.user_id`);
+  return r.rows;
+}
+
 // ---------------------------------------------------------------- lists
 
 export type FeedRow = {

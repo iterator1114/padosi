@@ -702,7 +702,26 @@ const strings = {
   all_read: ['Every family has read it.', 'सभी परिवारों ने पढ़ ली है।'],
   more_unread: ['+ {x} more', '+ {x} और'],
   sms_unread: ['Send SMS to {x} who haven’t read', 'न पढ़ने वाले {x} को SMS भेजें'],
-  sms_soon: ['SMS reminders are coming soon.', 'SMS रिमाइंडर जल्द आ रहे हैं।'],
+  remind_app: ['Remind {x} on the app', 'न पढ़ने वाले {x} को ऐप पर याद दिलाएँ'],
+  remind_confirm: [
+    'Send an app reminder to the {x} homes that haven’t read it?',
+    'न पढ़ने वाले {x} घरों को ऐप पर याद दिलाएँ?',
+  ],
+  sms_confirm: [
+    'Send one SMS to each of the {x} homes that haven’t read it? This can be done only once.',
+    'न पढ़ने वाले {x} घरों में हर एक को एक SMS भेजें? यह सिर्फ़ एक बार हो सकता है।',
+  ],
+  remind_sent: ['App reminder sent {when}.', 'ऐप रिमाइंडर {when} भेजा गया।'],
+  remind_next: ['You can remind again after {time}.', 'आप {time} के बाद फिर याद दिला सकते हैं।'],
+  sms_auto_hint: [
+    'If nobody sends it, the SMS goes out by itself 24 hours after the notice.',
+    'कोई न भेजे तो सूचना के 24 घंटे बाद SMS अपने-आप चला जाएगा।',
+  ],
+  sms_sent_line: [
+    'SMS sent {when}: {sent} homes · {delivered} delivered · {failed} not delivered',
+    'SMS {when} भेजा गया: {sent} घर · {delivered} पहुँचे · {failed} नहीं पहुँचे',
+  ],
+  sms_sent_auto: ['Sent by itself 24 hours after the notice.', 'सूचना के 24 घंटे बाद अपने-आप भेजा गया।'],
   take_down: ['Take down', 'हटाएँ'],
   take_down_confirm: [
     'Residents will stop seeing this notice. The read report stays. Take it down?',

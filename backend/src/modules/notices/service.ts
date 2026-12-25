@@ -9,8 +9,25 @@ import type { AuthContext } from '@/platform/http/types.js';
 import { newId } from '@/platform/ids.js';
 import { enqueue } from '@/platform/outbox/outbox.js';
 import * as repo from './repo.js';
-import { decodeCursor, encodeCursor, isFuture, iso, PAGE, percent, UNREAD_LIST_MAX } from './rules.js';
-import type { AdminListInput, CreateInput, ListInput, PatchInput, ReachInput } from './schemas.js';
+import {
+  decodeCursor,
+  encodeCursor,
+  isFuture,
+  iso,
+  PAGE,
+  percent,
+  PUSH_REMINDER_GAP_MS,
+  UNREAD_LIST_MAX,
+} from './rules.js';
+import type {
+  AdminListInput,
+  CreateInput,
+  ListInput,
+  PatchInput,
+  ReachInput,
+  RemindInput,
+} from './schemas.js';
+import { NoticeSmsService } from './sms.js';
 
 /** Workers read across colonies: RLS allows it in staff mode only. */
 const SYSTEM = { userId: null, nbhdIds: [], staff: true } as const;
@@ -25,12 +42,14 @@ const invalid = (path: string, message: string) =>
  */
 export class NoticeService {
   private readonly uploads: UploadService;
+  private readonly sms: NoticeSmsService;
 
   constructor(
     private readonly c: Container,
     private readonly colony: ColonyService,
   ) {
     this.uploads = new UploadService(c);
+    this.sms = new NoticeSmsService(c);
   }
 
   // ---------------------------------------------------------------- RWA admin
@@ -183,8 +202,55 @@ export class NoticeService {
     });
   }
 
+  /**
+   * RWA-07 "Remind": the homes that have not read it get an app reminder (any notice, every 6 hours
+   * at most) or, for urgent notices, one SMS each (once; BR-20 sends it by itself after 24 hours).
+   * The worker sends them after the `notice.reminder_requested` event.
+   */
+  async remind(auth: AuthContext, id: string, input: RemindInput, ip: string) {
+    return this.asAdminOfNotice(auth, id, async (tx, n) => {
+      const now = new Date();
+      if (n.status !== 'published')
+        throw new AppError('INVALID_STATE_TRANSITION', 'A draft has not been sent yet.');
+      if (n.expiresAt && n.expiresAt <= now)
+        throw new AppError('INVALID_STATE_TRANSITION', 'This notice is no longer showing.');
+      if (input.channel === 'sms' && n.priority !== 'urgent')
+        throw invalid('channel', 'SMS is only for urgent notices. Send an app reminder instead.');
+      const s = await repo.stats(tx, n.id);
+      const homes = s.total - s.read;
+      if (homes === 0) throw new AppError('INVALID_STATE_TRANSITION', 'Every home has read it.');
+
+      if (input.channel === 'push') {
+        const wait = n.pushRemindedAt ? n.pushRemindedAt.getTime() + PUSH_REMINDER_GAP_MS - now.getTime() : 0;
+        if (wait > 0)
+          throw new AppError('RATE_LIMITED', 'An app reminder went out less than 6 hours ago.', {
+            retry_after_s: Math.ceil(wait / 1000),
+          });
+        await repo.update(tx, n.id, { pushRemindedAt: now });
+      } else {
+        if (n.smsSentAt)
+          throw new AppError('INVALID_STATE_TRANSITION', 'The SMS for this notice already went out.');
+        await repo.update(tx, n.id, { smsSentAt: now, smsSentBy: 'rwa' });
+      }
+      await enqueue(tx, 'notice.reminder_requested', n.id, {
+        notice_id: n.id,
+        neighbourhood_id: n.neighbourhoodId,
+        channel: input.channel,
+        by: 'rwa',
+      });
+      await this.audit(tx, auth.userId, `notice.reminded_${input.channel}`, n.id, ip);
+      return { channel: input.channel, homes, sent_at: now.toISOString() };
+    });
+  }
+
   /** RWA-07 side panel: read % overall and by block, and the homes that have not read it. */
   async reads(auth: AuthContext, id: string) {
+    const report = await this.readReport(auth, id);
+    const sms = report.reminders.sms_sent_at ? await this.sms.summary(id) : null;
+    return { ...report, reminders: { ...report.reminders, sms } };
+  }
+
+  private async readReport(auth: AuthContext, id: string) {
     return this.asAdminOfNotice(auth, id, async (tx, n) => {
       if (n.status !== 'published')
         throw new AppError('INVALID_STATE_TRANSITION', 'A draft has no read report yet.');
@@ -215,6 +281,15 @@ export class NoticeService {
           block: u.block,
           name: u.name,
         })),
+        reminders: {
+          push_sent_at: iso(n.pushRemindedAt),
+          push_next_at: n.pushRemindedAt
+            ? new Date(n.pushRemindedAt.getTime() + PUSH_REMINDER_GAP_MS).toISOString()
+            : null,
+          sms_available: n.priority === 'urgent',
+          sms_sent_at: iso(n.smsSentAt),
+          sms_sent_by: n.smsSentBy,
+        },
       };
     });
   }
@@ -320,6 +395,15 @@ export class NoticeService {
         priority: n.priority,
         userIds: await repo.audienceUserIds(tx, n),
       };
+    });
+  }
+
+  /** For the notification worker: the reminder push goes to people in homes that have not read it. */
+  async unreadAudience(noticeId: string) {
+    return withTenantTx(this.c.db, SYSTEM, async (tx) => {
+      const n = await repo.get(tx, noticeId);
+      if (!n || n.status !== 'published') return null;
+      return { id: n.id, title: n.title, priority: n.priority, userIds: await repo.unreadUserIds(tx, n) };
     });
   }
 

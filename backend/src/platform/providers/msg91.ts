@@ -45,10 +45,19 @@ export class Msg91SmsProvider implements SmsProvider {
     if (msg.channel !== 'sms')
       this.log.warn({ channel: msg.channel }, 'msg91: channel not supported, sending SMS');
 
+    const requestId = await this.flow(this.cfg.templateId, msg.to, { [this.cfg.otpVar]: msg.code });
+    this.log.info({ request_id: requestId }, 'msg91: otp sms accepted');
+  }
+
+  /**
+   * Any other DLT template through the same Flow API, e.g. the urgent-notice SMS.
+   * Returns MSG91's request id: its delivery-report webhook sends it back as `requestId`.
+   */
+  async flow(templateId: string, to: string, vars: Record<string, string>): Promise<string | null> {
     const body = JSON.stringify({
-      template_id: this.cfg.templateId,
+      template_id: templateId,
       short_url: '0',
-      recipients: [{ mobiles: msg.to.replace(/^\+/, ''), [this.cfg.otpVar]: msg.code }],
+      recipients: [{ mobiles: to.replace(/^\+/, ''), ...vars }],
     });
 
     const res = await this.post('/flow', body);
@@ -65,7 +74,7 @@ export class Msg91SmsProvider implements SmsProvider {
         res.status,
       );
     }
-    this.log.info({ request_id: parsed.message }, 'msg91: otp sms accepted');
+    return typeof parsed.message === 'string' && parsed.message ? parsed.message : null;
   }
 
   private post(path: string, body: string): Promise<RawResponse> {

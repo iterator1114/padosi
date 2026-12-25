@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { ComplaintService } from '@/modules/complaints/service.js';
 import { EssentialsService } from '@/modules/essentials/service.js';
+import { NoticeSmsService } from '@/modules/notices/sms.js';
 import { NotificationService } from '@/modules/notifications/service.js';
 import type { Container } from '@/platform/container.js';
 import {
@@ -118,6 +119,12 @@ export const jobs: Record<string, Job> = {
 
   // Resolved complaints nobody confirmed in 72 hours close. Run hourly.
   'close-resolved-complaints': (c) => new ComplaintService(c).autoClose(),
+
+  // BR-20: urgent notices still unread 24 hours after sending get one SMS per home. Run hourly.
+  'urgent-notice-sms': (c) => new NoticeSmsService(c).autoUrgent(),
+
+  // Notice SMS with no delivery report in SMS_RECEIPT_WAIT_S, or failed: the fallback vendor. Run every minute.
+  'sms-fallback': (c) => new NoticeSmsService(c).fallback(),
 
   // Inbox keeps 90 days. Run daily.
   'cleanup-notifications': (c) => new NotificationService(c).cleanup(),

@@ -333,6 +333,16 @@ export const TEMPLATES = {
     en: (p) => ({ title: `Urgent: ${p.title}`, body: 'Urgent notice from your RWA. Tap to read.' }),
     hi: (p) => ({ title: `ज़रूरी: ${p.title}`, body: 'आपकी RWA की ज़रूरी सूचना। पढ़ने के लिए टैप करें।' }),
   },
+  // BE-35: "Remind on the app", sent by the RWA to homes that have not read a notice.
+  'notice.reminder': {
+    category: 'notices',
+    deeplink: (p) => `padosi://notices/${p.notice_id}`,
+    en: (p) => ({
+      title: String(p.title),
+      body: 'Your RWA is reminding you to read this notice. Tap to read.',
+    }),
+    hi: (p) => ({ title: String(p.title), body: 'आपकी RWA ने यह सूचना पढ़ने की याद दिलाई है। पढ़ने के लिए टैप करें।' }),
+  },
   // Feed: at most one per post (or thread) in 30 minutes, naming the first person who replied.
   'feed.comment': {
     category: 'feed',

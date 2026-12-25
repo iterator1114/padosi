@@ -1,6 +1,7 @@
+import { z } from 'zod';
 import type { FastifyPluginAsync } from 'fastify';
 import { ColonyService } from '@/modules/colony/service.js';
-import { parse } from '@/platform/http/errors.js';
+import { AppError, parse } from '@/platform/http/errors.js';
 import { requireAuth } from '@/platform/http/plugins/auth.js';
 import {
   AdminListQuery,
@@ -16,14 +17,22 @@ import {
   ReachQuery,
   ReachResult,
   ReadsResult,
+  RemindBody,
+  RemindResult,
+  SmsWebhookParams,
+  SmsWebhookQuery,
 } from './schemas.js';
 import { NoticeService } from './service.js';
+import { parseMessageCentralReceipts, parseMsg91Receipts } from './rules.js';
+import { NoticeSmsService } from './sms.js';
+import { safeEqual } from '@/platform/security/crypto.js';
 
 const ADMIN_ONLY = 'Only RWA admins of the colony (`ROLE_FORBIDDEN` for anyone else).';
 
 /** RWA notices: write and send (RWA-06), list and read report (RWA-07), residents' list and detail (RES-17, RES-18). */
 export const noticesModule: FastifyPluginAsync = async (app) => {
   const svc = new NoticeService(app.c, new ColonyService(app.c));
+  const sms = new NoticeSmsService(app.c);
 
   // ---------------------------------------------------------------- residents
 
@@ -278,5 +287,74 @@ ${ADMIN_ONLY}`,
       },
     },
     async (req) => svc.reads(requireAuth(req), parse(NoticeParams, req.params).id),
+  );
+
+  app.post(
+    '/notices/:id/remind',
+    {
+      config: {
+        idempotent: true,
+        errors: ['ROLE_FORBIDDEN', 'NOT_FOUND', 'INVALID_STATE_TRANSITION', 'RATE_LIMITED'],
+      },
+      schema: {
+        tags: ['Notices'],
+        summary: 'Remind homes that have not read it',
+        description: `The button under "Not read yet" in the Notices side panel (Figma RWA-07).
+
+**Which button to show:** from \`GET /v1/notices/{id}/reads\` → \`reminders\`.
+- \`sms_available\` false (normal, important): **"Remind {x} on the app"** → \`channel: push\`. Everyone living in a home that has not read it gets a push and an inbox item. Again only after 6 hours: \`push_next_at\`; earlier gives \`RATE_LIMITED\` with \`retry_after_s\`.
+- \`sms_available\` true (urgent): **"Send SMS to {x} who haven’t read"** → \`channel: sms\`. One SMS to one person per home (the owner first), once per notice. When \`sms_sent_at\` is set, show "SMS sent" with \`sms\` counts instead of the button. If nobody presses it, the SMS goes out by itself 24 hours after the notice (BR-20, \`sms_sent_by: auto\`).
+
+{x} is \`unread_count\`.
+
+**Errors**
+- \`VALIDATION_FAILED\` (path \`channel\`): SMS for a notice that is not urgent.
+- \`INVALID_STATE_TRANSITION\`: a draft, a notice no longer showing, every home has read it, or the SMS already went out.
+
+People who turned notices off in their settings get no push and no SMS. Returns at once; the sending runs in the background.
+
+${ADMIN_ONLY}`,
+        params: NoticeParams,
+        body: RemindBody,
+        response: { 200: RemindResult },
+      },
+    },
+    async (req) =>
+      svc.remind(requireAuth(req), parse(NoticeParams, req.params).id, parse(RemindBody, req.body), req.ip),
+  );
+
+  // ---------------------------------------------------------------- SMS vendors
+
+  app.post(
+    '/webhooks/sms/:vendor',
+    {
+      config: { public: true, errors: ['TOKEN_INVALID'] },
+      schema: {
+        tags: ['Webhooks'],
+        summary: 'SMS delivery reports',
+        description: `Called by the SMS vendors, never by the apps. Marks notice SMS as delivered or failed; with no report in \`SMS_RECEIPT_WAIT_S\` seconds the fallback vendor sends it again.
+
+**Setup** (URL: \`https://<api>/v1/webhooks/sms/<vendor>?key=<SMS_WEBHOOK_KEY>\`)
+- \`msg91\`: MSG91 dashboard → SMS → Webhook (New), method POST, JSON body with \`requestId\`, \`status\` and \`failureReason\`.
+- \`messagecentral\`: ask Message Central support to send delivery reports (DLR) to this URL. Body: \`{ messageId, status, errorCode }\`.
+
+A wrong or missing key gives 401 \`TOKEN_INVALID\`. Anything else gets 200, even reports for unknown messages, so the vendor does not pause the webhook.`,
+        params: SmsWebhookParams,
+        querystring: SmsWebhookQuery,
+        response: { 200: z.object({ received: z.literal(true) }) },
+      },
+    },
+    async (req) => {
+      const { vendor } = parse(SmsWebhookParams, req.params);
+      const { key } = parse(SmsWebhookQuery, req.query);
+      const expected = app.c.env.SMS_WEBHOOK_KEY;
+      if (!expected || !key || !safeEqual(Buffer.from(key), Buffer.from(expected)))
+        throw new AppError('TOKEN_INVALID', 'Wrong webhook key.');
+      const reports =
+        vendor === 'msg91' ? parseMsg91Receipts(req.body) : parseMessageCentralReceipts(req.body);
+      const changed = await sms.receipts(vendor, reports);
+      req.log.info({ vendor, reports: reports.length, changed }, 'sms delivery reports');
+      return { received: true as const };
+    },
   );
 };

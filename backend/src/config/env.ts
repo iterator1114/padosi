@@ -74,6 +74,31 @@ const EnvSchema = z
     MESSAGECENTRAL_BASE_URL: z.url().default('https://cpaas.messagecentral.com'),
     SMS_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
 
+    /**
+     * Notice SMS (BE-35): urgent notice not read in 24 hours, or "Send SMS" on RWA-07. Separate from OTP.
+     * console = log only, memory = tests. The fallback vendor is used when the first one gives no
+     * delivery receipt in SMS_RECEIPT_WAIT_S seconds, or fails.
+     */
+    SMS_NOTICE_PRIMARY: z.enum(['console', 'memory', 'messagecentral', 'msg91']).default('console'),
+    SMS_NOTICE_FALLBACK: z.enum(['console', 'memory', 'messagecentral', 'msg91']).optional(),
+    SMS_RECEIPT_WAIT_S: z.coerce.number().int().min(5).max(3600).default(20),
+    /** DLT-approved MSG91 templates for the notice SMS, with variables ##colony## and ##title##. */
+    MSG91_NOTICE_TEMPLATE_ID: z.string().min(1).optional(),
+    MSG91_NOTICE_TEMPLATE_ID_HI: z.string().min(1).optional(),
+    /** Message Central SMS: DLT sender id (header), principal entity id and template ids. */
+    MESSAGECENTRAL_SENDER_ID: z.string().min(1).optional(),
+    MESSAGECENTRAL_ENTITY_ID: z.string().min(1).optional(),
+    MESSAGECENTRAL_NOTICE_TEMPLATE_ID: z.string().min(1).optional(),
+    MESSAGECENTRAL_NOTICE_TEMPLATE_ID_HI: z.string().min(1).optional(),
+    /** The notice SMS text. Must match the DLT template word for word; {colony} and {title} are filled in. */
+    SMS_NOTICE_TEXT_EN: z
+      .string()
+      .min(10)
+      .default('Urgent notice from {colony} RWA: {title}. Open the Padosi app to read it.'),
+    SMS_NOTICE_TEXT_HI: z.string().min(10).default('{colony} RWA की ज़रूरी सूचना: {title}. Padosi ऐप में पढ़ें।'),
+    /** Delivery receipts: vendors call /v1/webhooks/sms/{vendor}?key=… with this value. Secret. */
+    SMS_WEBHOOK_KEY: z.string().min(16).optional(),
+
     /** console = log only (local). memory = tests. expo = Expo Push Service (Android + iOS). */
     PUSH_PROVIDER: z.enum(['console', 'memory', 'expo']).default('console'),
     /** Expo → Access tokens. Optional: only needed when "Enhanced push security" is on. Secret. */
@@ -142,6 +167,31 @@ const EnvSchema = z
         message: 'required when SMS_PROVIDER=messagecentral',
       });
     }
+    for (const [which, vendor] of [
+      ['SMS_NOTICE_PRIMARY', e.SMS_NOTICE_PRIMARY],
+      ['SMS_NOTICE_FALLBACK', e.SMS_NOTICE_FALLBACK],
+    ] as const) {
+      const need =
+        vendor === 'msg91'
+          ? (['MSG91_AUTH_KEY', 'MSG91_NOTICE_TEMPLATE_ID'] as const)
+          : vendor === 'messagecentral'
+            ? ([
+                'MESSAGECENTRAL_AUTH_TOKEN',
+                'MESSAGECENTRAL_SENDER_ID',
+                'MESSAGECENTRAL_ENTITY_ID',
+                'MESSAGECENTRAL_NOTICE_TEMPLATE_ID',
+              ] as const)
+            : [];
+      for (const key of need)
+        if (!e[key])
+          ctx.addIssue({ code: 'custom', path: [key], message: `required when ${which}=${vendor}` });
+    }
+    if (e.SMS_NOTICE_FALLBACK && e.SMS_NOTICE_FALLBACK === e.SMS_NOTICE_PRIMARY)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMS_NOTICE_FALLBACK'],
+        message: 'must differ from SMS_NOTICE_PRIMARY',
+      });
     const r2 = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_DOCUMENTS_BUCKET'] as const;
     if (r2.some((k) => e[k]))
       for (const key of r2)

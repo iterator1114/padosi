@@ -3,6 +3,7 @@ import type pg from 'pg';
 import type { Env } from '@/config/env.js';
 import { createDb, type Db } from './db/client.js';
 import { createLogger, type Logger } from './logger.js';
+import { createNoticeSmsSenders, type NoticeSmsSenders } from './providers/notice-sms.js';
 import { createPushProvider, type PushProvider } from './providers/push.js';
 import { createSmsProvider, type SmsProvider } from './providers/sms.js';
 import { createStorage, type ObjectStorage } from './providers/storage.js';
@@ -24,6 +25,8 @@ export interface Container {
   tokens: TokenService;
   pii: PiiCipher;
   sms: SmsProvider;
+  /** Urgent-notice SMS (BE-35): a primary vendor and an optional fallback. */
+  noticeSms: NoticeSmsSenders;
   push: PushProvider;
   /** null when R2 is not configured. */
   storage: ObjectStorage | null;
@@ -55,6 +58,7 @@ export async function createContainer(env: Env, service: string): Promise<Contai
     tokens: await TokenService.create(env),
     pii: new PiiCipher(env.PII_ENCRYPTION_KEY),
     sms: createSmsProvider(env, log),
+    noticeSms: createNoticeSmsSenders(env, log),
     push: createPushProvider(env, log),
     storage: createStorage(env),
     async close() {

@@ -19,6 +19,8 @@ const PUBLIC = [
   'POST /v1/auth/otp/request',
   'POST /v1/auth/otp/verify',
   'POST /v1/auth/token/refresh',
+  // SMS vendors' delivery reports: checked with SMS_WEBHOOK_KEY instead of a login.
+  'POST /v1/webhooks/sms/{vendor}',
 ];
 
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
