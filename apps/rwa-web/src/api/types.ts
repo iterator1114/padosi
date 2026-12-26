@@ -430,6 +430,15 @@ export type AppBanner = {
 export type BannerList = { live: AppBanner[]; history: AppBanner[] }
 export type OpsColony = { id: string; name: LocalText; status: string }
 
+/** CON-02 Activation funnel: /v1/admin/analytics/funnel. Each person counted once per step. */
+export type FunnelStepKey = 'signed_up' | 'colony_chosen' | 'verified' | 'active_this_week'
+export type Funnel = {
+  from: string
+  to: string
+  neighbourhood_id: string | null
+  steps: { key: FunnelStepKey; users: number; pct_of_start: number; drop_off_pct: number | null }[]
+}
+
 /** CON-13 Audit log: /v1/admin/audit-log. Secrets inside before / after come as •••. */
 export type AuditEntry = {
   id: string

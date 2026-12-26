@@ -2,7 +2,14 @@ import type { FastifyPluginAsync } from 'fastify';
 import { parse } from '@/platform/http/errors.js';
 import { requireAuth } from '@/platform/http/plugins/auth.js';
 import { CATALOGUE, SERVER_EVENTS } from './catalogue.js';
-import { EventsBody, EventsResult, MAX_EVENTS } from './schemas.js';
+import {
+  EventsBody,
+  EventsResult,
+  FUNNEL_MAX_DAYS,
+  FunnelQuery,
+  FunnelResult,
+  MAX_EVENTS,
+} from './schemas.js';
 import { AnalyticsService } from './service.js';
 
 const catalogueTable = Object.entries(CATALOGUE)
@@ -47,5 +54,36 @@ ${catalogueTable}`,
       },
     },
     async (req) => svc.ingest(requireAuth(req), parse(EventsBody, req.body).events),
+  );
+
+  app.get(
+    '/admin/analytics/funnel',
+    {
+      config: { staff: true, errors: ['ROLE_FORBIDDEN', 'MFA_REQUIRED'] },
+      schema: {
+        tags: ['Padosi team'],
+        summary: 'Signup funnel',
+        description: `CON-02 "Activation funnel" (DATA-02): of the people who signed up in a date range, how many got to each step.
+
+**Steps**
+1. \`signed_up\`: "Phone verified / फ़ोन सत्यापित": logged in with an OTP for the first time
+2. \`colony_chosen\`: "Joined a colony / कॉलोनी जॉइन": asked to join a colony
+3. \`verified\`: "Household verified / परिवार सत्यापित": was verified in that colony (even if they left later)
+4. \`active_this_week\`: "Active this week / इस हफ़्ते सक्रिय": posted, commented, raised a complaint or updated Colony Status there in the last 7 days
+
+**Show:** one row per step: label, a bar as long as \`pct_of_start\`, and \`users\`. \`drop_off_pct\` is for a tooltip.
+
+**Good to know**
+- Each person is counted once per step, however many times they did it. Each step only counts people from the step before.
+- Counted from the app's own tables, so people from before analytics started are included. No names or phone numbers.
+- With \`neighbourhood_id\` the funnel starts at \`colony_chosen\`: people who have not chosen a colony belong to none.
+- The Padosi team is left out. Dates are India time; at most ${FUNNEL_MAX_DAYS} days.
+- There is no "Installed" step: nothing is kept before login and consent.
+- Only the Padosi team (\`ROLE_FORBIDDEN\` for anyone else), after the authenticator code of this login (\`MFA_REQUIRED\`).`,
+        querystring: FunnelQuery,
+        response: { 200: FunnelResult },
+      },
+    },
+    async (req) => svc.funnel(requireAuth(req), parse(FunnelQuery, req.query)),
   );
 };
