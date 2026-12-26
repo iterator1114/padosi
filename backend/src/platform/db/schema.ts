@@ -31,6 +31,7 @@ const timestamps = {
 };
 
 export type AppRole = 'resident' | 'worker';
+export type TextSize = 'normal' | 'large' | 'extra_large';
 export type Platform = 'android' | 'ios' | 'web';
 export type MembershipRole = 'owner' | 'tenant' | 'family';
 export type MembershipStatus = 'pending' | 'verified' | 'rejected' | 'expired' | 'ended';
@@ -49,6 +50,7 @@ export const users = pgTable('users', {
   name: text('name'),
   about: text('about'),
   locale: text('locale').notNull().default('hi-IN'),
+  textSize: text('text_size').$type<TextSize>().notNull().default('normal'),
   photoKey: text('photo_key'),
   status: text('status').$type<'active' | 'restricted' | 'banned' | 'deleting'>().notNull().default('active'),
   roles: text('roles')

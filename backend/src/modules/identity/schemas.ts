@@ -52,6 +52,8 @@ export const LogoutBody = z.object({
   all_devices: z.boolean().default(false).describe('true signs out every device, including this one'),
 });
 
+export const TextSize = z.enum(['normal', 'large', 'extra_large']);
+
 export const PatchMeBody = z
   .object({
     name: z
@@ -70,6 +72,7 @@ export const PatchMeBody = z
       .describe('Optional "About you" line, up to 160 characters. Send an empty string to clear it')
       .meta({ examples: ['Teacher, living here since 2015'] }),
     locale: z.enum(['hi-IN', 'en-IN']).optional().describe('App language'),
+    text_size: TextSize.optional().describe('Text size from Settings'),
     add_role: z.enum(['resident', 'worker']).optional().describe('Role to add to this account'),
     active_mode: z.enum(['resident', 'worker']).optional().describe('Mode the app should open in'),
   })
@@ -132,6 +135,9 @@ export const MeResult = z.object({
   name: z.string().nullable().describe('null until the user sets it'),
   about: z.string().nullable().describe('"About you" line. null when not set'),
   locale: z.string(),
+  text_size: TextSize.describe(
+    'Settings → Text size. normal = Normal / सामान्य, large = Large / बड़ा, extra_large = Extra large / बहुत बड़ा. Default normal',
+  ),
   photo_url: z.string().nullable().describe('Always null for now'),
   badges: z.array(z.string()).describe('Always empty for now'),
   memberships: z.array(
