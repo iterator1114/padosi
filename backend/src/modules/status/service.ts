@@ -9,6 +9,7 @@ import { enqueue } from '@/platform/outbox/outbox.js';
 import * as repo from './repo.js';
 import { changeFor, expiresFrom, isConfirmed, STATUS_RULES } from './rules.js';
 import type { StatusKind, UpdateInput } from './schemas.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 /** Workers read across colonies: RLS allows it in staff mode only. */
 const SYSTEM = { userId: null, nbhdIds: [], staff: true } as const;
@@ -120,6 +121,12 @@ export class StatusService {
         state: input.state,
         userId: v.userId,
         byRwa: v.admin,
+      });
+      await trackServer(tx, this.c, {
+        name: 'status_updated',
+        userId: v.userId,
+        nbhdId: neighbourhoodId,
+        props: { kind: input.kind, state: input.state },
       });
       await enqueue(tx, 'status.changed', id, {
         status_id: id,

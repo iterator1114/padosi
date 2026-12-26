@@ -9,6 +9,7 @@ import { newId } from '@/platform/ids.js';
 import { enqueue } from '@/platform/outbox/outbox.js';
 import * as repo from './repo.js';
 import type { InviteInput } from './schemas.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 /** An invite link works once, for this long. */
 export const INVITE_DAYS = 7;
@@ -284,6 +285,18 @@ export class HouseholdService {
         user_id: auth.userId,
         neighbourhood_id: i.neighbourhood_id,
         invited_by: i.invited_by,
+      });
+      await trackServer(tx, this.c, {
+        name: 'household_member_linked',
+        userId: auth.userId,
+        nbhdId: i.neighbourhood_id,
+        props: { relation: i.relation, senior: i.senior },
+      });
+      await trackServer(tx, this.c, {
+        name: 'verification_approved',
+        userId: auth.userId,
+        nbhdId: i.neighbourhood_id,
+        props: { method: 'household' },
       });
       const flat = await repo.flat(tx, i.unit_id);
       return {

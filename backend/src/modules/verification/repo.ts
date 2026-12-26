@@ -54,7 +54,12 @@ export async function latestMembership(tx: Tx, userId: string) {
 /** The user's own pending request, locked. RLS: needs app.user_id. */
 export async function lockOwnPending(tx: Tx, userId: string, id: string) {
   const [row] = await tx
-    .select({ id: memberships.id, status: memberships.status, neighbourhoodId: memberships.neighbourhoodId })
+    .select({
+      id: memberships.id,
+      status: memberships.status,
+      neighbourhoodId: memberships.neighbourhoodId,
+      requestedMethod: memberships.requestedMethod,
+    })
     .from(memberships)
     .where(and(eq(memberships.id, id), eq(memberships.userId, userId)))
     .for('update');

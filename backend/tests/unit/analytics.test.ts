@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CATALOGUE, checkEvent } from '@/modules/analytics/catalogue.js';
+import { CATALOGUE, checkEvent, SERVER_EVENTS } from '@/modules/analytics/catalogue.js';
 
 describe('analytics event catalogue', () => {
   it('accepts known events with listed props', () => {
@@ -9,9 +9,19 @@ describe('analytics event catalogue', () => {
       null,
     );
     assert.equal(checkEvent('search_performed', { results: 12 }), null);
-    assert.equal(checkEvent('otp_verified', { is_new_user: true }), null);
     assert.equal(checkEvent('feed_viewed', {}), null);
-    assert.equal(checkEvent('household_member_linked', { relation: 'mother', senior: true }), null);
+    assert.equal(checkEvent('ui_language_changed', { language: 'hi' }), null);
+  });
+
+  it('keeps outcome events for the server, so each action is counted once', () => {
+    assert.equal(checkEvent('otp_verified', { is_new_user: true }), 'server_only');
+    assert.equal(checkEvent('complaint_created', {}), 'server_only');
+    assert.equal(checkEvent('otp_verified', { is_new_user: true }, 'server'), null);
+    assert.equal(checkEvent('household_member_linked', { relation: 'mother', senior: true }, 'server'), null);
+    assert.equal(checkEvent('otp_verified', { is_new_user: 'yes' }, 'server'), 'bad_value:is_new_user');
+    // The server cannot write app events either.
+    assert.equal(checkEvent('feed_viewed', {}, 'server'), 'unknown_event');
+    assert.ok(SERVER_EVENTS.includes('notice_sent') && !SERVER_EVENTS.includes('app_opened'));
   });
 
   it('rejects unknown events and props, and anything that could be free text', () => {
@@ -24,7 +34,7 @@ describe('analytics event catalogue', () => {
     assert.equal(checkEvent('search_performed', { results: '12' }), 'bad_value:results');
     assert.equal(checkEvent('search_performed', { results: -1 }), 'bad_value:results');
     assert.equal(checkEvent('search_performed', { results: 1.5 }), 'bad_value:results');
-    assert.equal(checkEvent('otp_verified', { is_new_user: 'yes' }), 'bad_value:is_new_user');
+    assert.equal(checkEvent('ui_language_changed', { language: 'fr' }), 'bad_value:language');
     assert.equal(checkEvent('post_created', { category: { en: 'x' } }), 'bad_value:category');
   });
 

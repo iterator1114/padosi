@@ -22,6 +22,7 @@ import {
   unitLabel,
 } from './rules.js';
 import type { ColonyStatus, CreateInput, PatchInput, UnitInput } from './schemas.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 const invalid = (path: string, message: string) =>
   new AppError('VALIDATION_FAILED', message, { issues: [{ path, message }] });
@@ -91,6 +92,7 @@ export class ColonySetupService {
 
       await this.audit(tx, auth.userId, 'colony.created', id, ip, { units: imported.units_imported });
       await enqueue(tx, 'colony.created', id, { neighbourhood_id: id, created_by: auth.userId });
+      await trackServer(tx, this.c, { name: 'colony_created', userId: auth.userId, nbhdId: id });
       return {
         id,
         invite_code: code,

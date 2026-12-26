@@ -23,6 +23,7 @@ import type {
 } from './schemas.js';
 import { isStaff } from '@/platform/security/staff.js';
 import type { Tx } from '@/platform/db/client.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 /** Why the user cannot sign in now, or null. A suspension whose time has passed counts as none. */
 export function restrictionOf(
@@ -193,6 +194,12 @@ export class IdentityService {
         ip: meta.ip,
       });
       const ms = await repo.listMemberships(tx, user.id);
+      await trackServer(tx, this.c, {
+        name: 'otp_verified',
+        userId: user.id,
+        nbhdId: ms.find((m) => m.status === 'verified')?.neighbourhoodId ?? null,
+        props: { is_new_user: isNewUser },
+      });
       return { user, isNewUser, ms, revoked };
     });
 

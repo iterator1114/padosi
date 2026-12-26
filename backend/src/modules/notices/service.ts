@@ -28,6 +28,7 @@ import type {
   RemindInput,
 } from './schemas.js';
 import { NoticeSmsService } from './sms.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 /** Workers read across colonies: RLS allows it in staff mode only. */
 const SYSTEM = { userId: null, nbhdIds: [], staff: true } as const;
@@ -239,6 +240,12 @@ export class NoticeService {
         by: 'rwa',
       });
       await this.audit(tx, auth.userId, `notice.reminded_${input.channel}`, n.id, ip);
+      await trackServer(tx, this.c, {
+        name: 'notice_reminder_sent',
+        userId: auth.userId,
+        nbhdId: n.neighbourhoodId,
+        props: { channel: input.channel, by: 'rwa' },
+      });
       return { channel: input.channel, homes, sent_at: now.toISOString() };
     });
   }
@@ -415,6 +422,12 @@ export class NoticeService {
     const recipients = await repo.snapshotRecipients(tx, n);
     if (recipients === 0) throw invalid('audience', 'Nobody in this colony is in the chosen audience yet.');
     await repo.update(tx, n.id, { status: 'published', publishedAt: new Date() });
+    await trackServer(tx, this.c, {
+      name: 'notice_sent',
+      userId,
+      nbhdId: n.neighbourhoodId,
+      props: { priority: n.priority, target: n.audienceScope },
+    });
     await enqueue(tx, 'notice.published', n.id, {
       notice_id: n.id,
       neighbourhood_id: n.neighbourhoodId,

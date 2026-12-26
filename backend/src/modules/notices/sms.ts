@@ -7,6 +7,7 @@ import { enqueue } from '@/platform/outbox/outbox.js';
 import type { NoticeSmsSender } from '@/platform/providers/notice-sms.js';
 import * as repo from './repo.js';
 import { SMS_AUTO_AFTER, SMS_AUTO_MAX_AGE, smsVar, type SmsReceipt } from './rules.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 /** Workers and the webhook work across colonies: RLS allows it in staff mode only. */
 const SYSTEM = { userId: null, nbhdIds: [], staff: true } as const;
@@ -101,20 +102,28 @@ export class NoticeSmsService {
   /** Job, every hour: urgent notices still unread 24 hours after sending get the SMS once (BR-20). */
   async autoUrgent(): Promise<{ affected: number }> {
     return withTenantTx(this.c.db, SYSTEM, async (tx) => {
-      const r = await tx.execute<{ id: string; neighbourhood_id: string }>(sql`
+      const r = await tx.execute<{ id: string; neighbourhood_id: string; author_id: string }>(sql`
         UPDATE notices SET sms_sent_at = now(), sms_sent_by = 'auto'
         WHERE priority = 'urgent' AND status = 'published' AND sms_sent_at IS NULL AND deleted_at IS NULL
           AND published_at <= now() - ${SMS_AUTO_AFTER}::interval
           AND published_at > now() - ${SMS_AUTO_MAX_AGE}::interval
           AND (expires_at IS NULL OR expires_at > now())
-        RETURNING id, neighbourhood_id`);
-      for (const n of r.rows)
+        RETURNING id, neighbourhood_id, author_id`);
+      for (const n of r.rows) {
+        // Counted for the notice's author: the RWA that sent it.
+        await trackServer(tx, this.c, {
+          name: 'notice_reminder_sent',
+          userId: n.author_id,
+          nbhdId: n.neighbourhood_id,
+          props: { channel: 'sms', by: 'auto' },
+        });
         await enqueue(tx, 'notice.reminder_requested', n.id, {
           notice_id: n.id,
           neighbourhood_id: n.neighbourhood_id,
           channel: 'sms',
           by: 'auto',
         });
+      }
       return { affected: r.rows.length };
     });
   }
