@@ -307,6 +307,7 @@ export class IdentityService {
       name: user.name,
       about: user.about,
       locale: user.locale,
+      text_size: user.textSize,
       photo_url: null, // set once the uploads module serves CDN URLs
       badges: [] as string[],
       memberships: homes,
@@ -334,6 +335,7 @@ export class IdentityService {
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.about !== undefined ? { about: input.about || null } : {}),
         ...(input.locale !== undefined ? { locale: input.locale } : {}),
+        ...(input.text_size !== undefined ? { textSize: input.text_size } : {}),
         ...(added ? { roles: [...roles] } : {}),
         ...(input.active_mode !== undefined ? { activeMode: input.active_mode } : {}),
       });

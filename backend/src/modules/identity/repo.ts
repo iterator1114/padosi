@@ -35,7 +35,7 @@ export async function insertUser(db: DbOrTx, u: typeof users.$inferInsert): Prom
 export async function updateUser(
   db: DbOrTx,
   id: string,
-  patch: Partial<Pick<UserRow, 'name' | 'about' | 'locale' | 'roles' | 'activeMode'>>,
+  patch: Partial<Pick<UserRow, 'name' | 'about' | 'locale' | 'textSize' | 'roles' | 'activeMode'>>,
 ): Promise<void> {
   await db.update(users).set(patch).where(eq(users.id, id));
 }

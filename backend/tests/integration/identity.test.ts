@@ -109,6 +109,23 @@ describe('identity (integration)', () => {
     assert.equal(cleared.name, 'Test Padosi');
   });
 
+  it('saves the text size from Settings, normal by default', async () => {
+    const auth = { authorization: `Bearer ${access}` };
+    const me = await app.inject({ method: 'GET', url: '/v1/me', headers: auth });
+    assert.equal(me.json().text_size, 'normal');
+
+    const patch = (text_size: string) =>
+      app.inject({ method: 'PATCH', url: '/v1/me', payload: { text_size }, headers: auth });
+    const large = await patch('extra_large');
+    assert.equal(large.statusCode, 200, large.body);
+    assert.equal(large.json().text_size, 'extra_large');
+    assert.equal(large.json().name, 'Test Padosi');
+    assert.equal((await patch('huge')).statusCode, 400);
+
+    const again = await app.inject({ method: 'GET', url: '/v1/me', headers: auth });
+    assert.equal(again.json().text_size, 'extra_large');
+  });
+
   it('replays the stored response for a repeated Idempotency-Key', async () => {
     const key = randomUUID();
     const send = () =>

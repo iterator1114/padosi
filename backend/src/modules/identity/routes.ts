@@ -156,6 +156,7 @@ export const identityModule: FastifyPluginAsync = async (app) => {
 - Switch mode from Profile: \`{ "active_mode": "worker" }\`
 - Profile setup: \`{ "name": "Asha", "about": "Teacher, living here since 2015" }\`. \`about\` is optional.
 - Change language: \`{ "locale": "hi-IN" }\`
+- Change text size (Settings): \`{ "text_size": "large" }\`. Values: \`normal\`, \`large\`, \`extra_large\`. The app chooses how big each one looks.
 
 **Good to know**
 - \`active_mode\` must be a role the user already has, or one added with \`add_role\` in the same call. Otherwise you get \`INVALID_STATE_TRANSITION\`.
