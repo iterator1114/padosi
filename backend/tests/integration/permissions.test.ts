@@ -103,6 +103,7 @@ describe('permission matrix and colony leakage (integration)', () => {
     },
     'PUT /v1/neighbourhoods/{id}/timings': { items: [{ label: 'Water', time: '06:00' }] },
     'PUT /v1/neighbourhoods/{id}/timings/{timingId}/reminder': { on: true },
+    'POST /v1/notices/{id}/remind': { channel: 'push' },
     'POST /v1/neighbourhoods/{id}/tickets': {
       category: 'water',
       description: `Leak near gate ${mark}`,

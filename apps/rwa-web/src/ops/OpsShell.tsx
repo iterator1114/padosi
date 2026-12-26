@@ -24,8 +24,9 @@ export const OPS_CLAIMS = '/ops/rwa-claims'
 export const OPS_LEGAL = '/ops/legal'
 export const OPS_SYSTEM = '/ops/system'
 export const OPS_USERS = '/ops/users'
+export const OPS_PILOT = '/ops/pilot'
 const NAV: { label: Key; icon: string; path?: string }[] = [
-  { label: 'ops_nav_pilot', icon: homeIcon },
+  { label: 'ops_nav_pilot', icon: homeIcon, path: OPS_PILOT },
   { label: 'ops_nav_colonies', icon: pinIcon, path: OPS_COLONIES },
   { label: 'ops_nav_verification', icon: checkIcon, path: OPS_VERIFICATION },
   { label: 'ops_nav_rwa_claims', icon: shieldIcon, path: OPS_CLAIMS },

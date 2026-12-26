@@ -54,3 +54,43 @@ export const EventsResult = z.object({
     )
     .describe('One entry per rejected event, to fix the app in debug builds'),
 });
+
+/** Signup funnel for the Padosi team (DATA-02). */
+export const FUNNEL_MAX_DAYS = 366;
+
+export const FunnelQuery = z.object({
+  from: z.iso
+    .date()
+    .optional()
+    .describe('First signup day, India time. Missing = 29 days before `to`')
+    .meta({ examples: ['2026-12-01'] }),
+  to: z.iso
+    .date()
+    .optional()
+    .describe('Last signup day, India time, included. Missing = today')
+    .meta({ examples: ['2026-12-26'] }),
+  neighbourhood_id: z.uuid().optional().describe('Colony filter. Missing = all colonies'),
+});
+
+export const FUNNEL_STEPS = ['signed_up', 'colony_chosen', 'verified', 'active_this_week'] as const;
+
+export const FunnelResult = z.object({
+  from: z.iso.date(),
+  to: z.iso.date(),
+  neighbourhood_id: z.uuid().nullable(),
+  steps: z
+    .array(
+      z.object({
+        key: z.enum(FUNNEL_STEPS),
+        users: z.int().describe('People who reached this step. Each person is counted once'),
+        pct_of_start: z.number().describe('Share of the first step, 0–100, one decimal'),
+        drop_off_pct: z
+          .number()
+          .nullable()
+          .describe('Lost since the step before, 0–100, one decimal. null on the first step'),
+      }),
+    )
+    .describe('In funnel order. With a colony filter the list starts at `colony_chosen`'),
+});
+
+export type FunnelInput = z.infer<typeof FunnelQuery>;

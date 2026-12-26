@@ -1,11 +1,13 @@
 import { hasTermsConsent } from '@/modules/config/service.js';
 import type { Container } from '@/platform/container.js';
 import { withTenantTx } from '@/platform/db/tx.js';
+import { AppError } from '@/platform/http/errors.js';
 import type { AuthContext } from '@/platform/http/types.js';
+import { enterStaffMode } from '@/platform/security/staff.js';
 import { CATALOGUE_VERSION, checkEvent } from './catalogue.js';
 import * as repo from './repo.js';
 import { anonId } from './track.js';
-import type { EventInput } from './schemas.js';
+import { FUNNEL_MAX_DAYS, FUNNEL_STEPS, type EventInput, type FunnelInput } from './schemas.js';
 
 /** How old an event may be: the app keeps up to 500 events offline. */
 const MAX_AGE_MS = 30 * 24 * 3600_000;
@@ -66,4 +68,42 @@ export class AnalyticsService {
     });
     return { accepted, rejected: errors.length, errors };
   }
+
+  /** Signup funnel for the Padosi team (DATA-02). */
+  async funnel(auth: AuthContext, q: FunnelInput) {
+    const to = q.to ?? indiaDay(Date.now());
+    const from = q.from ?? addDays(to, -29);
+    const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+    if (days < 0) throw invalid('from', '`from` must be on or before `to`.');
+    if (days >= FUNNEL_MAX_DAYS) throw invalid('from', `At most ${FUNNEL_MAX_DAYS} days.`);
+    const nbhd = q.neighbourhood_id ?? null;
+
+    const counts = await withTenantTx(this.c.db, { userId: auth.userId, nbhdIds: [] }, async (tx) => {
+      await enterStaffMode(tx, auth);
+      return repo.funnel(tx, from, to, nbhd);
+    });
+
+    const keys = nbhd ? FUNNEL_STEPS.slice(1) : FUNNEL_STEPS;
+    const start = counts[keys[0]!];
+    const steps = keys.map((key, i) => {
+      const users = counts[key];
+      const prev = i === 0 ? null : counts[keys[i - 1]!];
+      return {
+        key,
+        users,
+        pct_of_start: pct(users, start),
+        drop_off_pct: prev === null ? null : prev === 0 ? 0 : round1(100 - (users / prev) * 100),
+      };
+    });
+    return { from, to, neighbourhood_id: nbhd, steps };
+  }
 }
+
+const IST_MS = 330 * 60_000;
+const indiaDay = (ms: number) => new Date(ms + IST_MS).toISOString().slice(0, 10);
+const addDays = (day: string, n: number) =>
+  new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const pct = (n: number, of: number) => (of === 0 ? 0 : round1((n / of) * 100));
+const invalid = (path: string, message: string) =>
+  new AppError('VALIDATION_FAILED', message, { issues: [{ path, message }] });

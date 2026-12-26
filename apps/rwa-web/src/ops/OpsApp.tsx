@@ -7,7 +7,16 @@ import { ClaimsQueue } from './ClaimsQueue'
 import { OPS_COLONIES } from './colonies/paths'
 import { LegalPagesEditor } from './LegalPages'
 import { StaffGate } from './Mfa'
-import { OPS_CLAIMS, OPS_LEGAL, OPS_SYSTEM, OPS_USERS, OPS_VERIFICATION, OpsShell } from './OpsShell'
+import {
+  OPS_CLAIMS,
+  OPS_LEGAL,
+  OPS_PILOT,
+  OPS_SYSTEM,
+  OPS_USERS,
+  OPS_VERIFICATION,
+  OpsShell,
+} from './OpsShell'
+import { PilotDashboard } from './Pilot'
 import { SystemPage } from './System'
 import { UsersPage } from './Users'
 import { VerificationQueue } from './VerificationQueue'
@@ -35,7 +44,7 @@ export function OpsApp() {
   if (forbidden) return <NotStaff />
   const page = path.startsWith(OPS_COLONIES)
     ? OPS_COLONIES
-    : [OPS_CLAIMS, OPS_LEGAL, OPS_SYSTEM, OPS_USERS].includes(path)
+    : [OPS_CLAIMS, OPS_LEGAL, OPS_PILOT, OPS_SYSTEM, OPS_USERS].includes(path)
       ? path
       : OPS_VERIFICATION
   return (
@@ -47,6 +56,8 @@ export function OpsApp() {
           </Suspense>
         ) : page === OPS_CLAIMS ? (
           <ClaimsQueue onCount={onClaimsCount} onForbidden={onForbidden} />
+        ) : page === OPS_PILOT ? (
+          <PilotDashboard onForbidden={onForbidden} />
         ) : page === OPS_LEGAL ? (
           <LegalPagesEditor onForbidden={onForbidden} />
         ) : page === OPS_SYSTEM ? (
