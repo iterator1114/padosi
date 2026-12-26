@@ -12,6 +12,7 @@ import { enqueue } from '@/platform/outbox/outbox.js';
 import { enterStaffMode } from '@/platform/security/staff.js';
 import * as repo from './repo.js';
 import type { ClaimInput, ClaimStatus, DecideInput } from './schemas.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 const PAGE = 50;
 
@@ -170,6 +171,13 @@ export class ClaimService {
         reviewerId: auth.userId,
       });
       await this.audit(tx, auth.userId, `rwa_claim.${status}`, id, ip);
+      if (approve)
+        await trackServer(tx, this.c, {
+          name: 'rwa_admin_claimed',
+          userId: r.user_id,
+          nbhdId: r.neighbourhood_id,
+          props: { position: r.position },
+        });
       await enqueue(tx, 'rwa.claim_decided', id, {
         claim_id: id,
         user_id: r.user_id,

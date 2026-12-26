@@ -20,6 +20,7 @@ import {
   titleOf,
 } from './rules.js';
 import type { CreateInput, ListInput, PatchInput } from './schemas.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 /** Jobs read across colonies: RLS allows it in staff mode only. */
 const SYSTEM = { userId: null, nbhdIds: [], staff: true } as const;
@@ -85,6 +86,12 @@ export class ComplaintService {
         actorId: v.userId,
       });
       await this.audit(tx, v.userId, 'ticket.created', id, ip);
+      await trackServer(tx, this.c, {
+        name: 'complaint_created',
+        userId: v.userId,
+        nbhdId: neighbourhoodId,
+        props: { category: input.category, priority, visibility: input.visibility },
+      });
       await enqueue(tx, 'complaint.created', id, {
         ticket_id: id,
         neighbourhood_id: neighbourhoodId,
@@ -189,6 +196,15 @@ export class ComplaintService {
         status: 'closed',
       });
       await this.audit(tx, v.userId, 'ticket.confirmed', t.id, ip);
+      await trackServer(tx, this.c, {
+        name: 'complaint_closed',
+        userId: t.raised_by,
+        nbhdId: t.neighbourhood_id,
+        props: {
+          resolve_hours: Math.max(0, Math.round((Date.now() - new Date(t.created_at).getTime()) / 3_600_000)),
+          auto: false,
+        },
+      });
       return { status: 'closed' as const };
     });
   }
@@ -220,6 +236,12 @@ export class ComplaintService {
         note: reason,
       });
       await this.audit(tx, v.userId, 'ticket.reopened', t.id, ip);
+      await trackServer(tx, this.c, {
+        name: 'complaint_reopened',
+        userId: v.userId,
+        nbhdId: t.neighbourhood_id,
+        props: { category: t.category },
+      });
       await enqueue(tx, 'complaint.reopened', t.id, {
         ticket_id: t.id,
         neighbourhood_id: t.neighbourhood_id,
@@ -283,6 +305,13 @@ export class ComplaintService {
         photos,
       });
       await this.audit(tx, v.userId, status === 'resolved' ? 'ticket.resolved' : 'ticket.updated', t.id, ip);
+      if (set.status)
+        await trackServer(tx, this.c, {
+          name: 'complaint_status_changed',
+          userId: v.userId,
+          nbhdId: t.neighbourhood_id,
+          props: { status: set.status },
+        });
       const followers = (await repo.followers(tx, t.id)).filter((u) => u !== v.userId);
       if (followers.length)
         await enqueue(tx, 'complaint.updated', t.id, {
@@ -333,6 +362,12 @@ export class ComplaintService {
       for (const t of due) {
         const target = await repo.escalationTarget(tx, t.neighbourhood_id);
         await repo.update(tx, t.id, { escalatedAt: new Date() });
+        await trackServer(tx, this.c, {
+          name: 'complaint_escalated',
+          userId: t.raised_by,
+          nbhdId: t.neighbourhood_id,
+          props: { category: t.category },
+        });
         await repo.addEvent(tx, {
           id: newId(),
           ticketId: t.id,
@@ -367,6 +402,18 @@ export class ComplaintService {
           kind: 'auto_closed',
           actorId: null,
           status: 'closed',
+        });
+        await trackServer(tx, this.c, {
+          name: 'complaint_closed',
+          userId: t.raised_by,
+          nbhdId: t.neighbourhood_id,
+          props: {
+            resolve_hours: Math.max(
+              0,
+              Math.round((Date.now() - new Date(t.created_at).getTime()) / 3_600_000),
+            ),
+            auto: true,
+          },
         });
       }
       return due.length;

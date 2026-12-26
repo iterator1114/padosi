@@ -15,6 +15,7 @@ import { hmac } from '@/platform/security/crypto.js';
 import { enterStaffMode } from '@/platform/security/staff.js';
 import * as repo from './repo.js';
 import type { DecideInput, DocumentDecideInput, MembersInput, MethodInput } from './schemas.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -121,6 +122,14 @@ export class VerificationService {
           neighbourhood_id: own.neighbourhoodId,
         });
       }
+      // Counted once per path picked; every new document is a new submission.
+      if (own.requestedMethod !== input.method || input.method === 'document')
+        await trackServer(tx, this.c, {
+          name: 'verification_submitted',
+          userId: auth.userId,
+          nbhdId: own.neighbourhoodId,
+          props: { method: input.method },
+        });
       await repo.setRequestedMethod(tx, own.id, input.method);
       return this.statusOf(tx, auth.userId, (await repo.latestMembership(tx, auth.userId))!);
     });
@@ -227,6 +236,12 @@ export class VerificationService {
         decidedAt: new Date(),
       });
       const count = await repo.vouchedHomes(tx, target.id);
+      if (answer === 'yes')
+        await trackServer(tx, this.c, {
+          name: 'vouch_given',
+          userId: auth.userId,
+          nbhdId: target.neighbourhoodId,
+        });
       await this.audit(
         tx,
         auth.userId,
@@ -354,6 +369,11 @@ export class VerificationService {
             neighbourhood_id: neighbourhoodId,
             status: 'rejected',
           });
+          await trackServer(tx, this.c, {
+            name: 'verification_rejected',
+            userId: m.userId,
+            nbhdId: neighbourhoodId,
+          });
         }
         await this.audit(
           tx,
@@ -430,6 +450,11 @@ export class VerificationService {
           user_id: m.userId,
           neighbourhood_id: d.neighbourhoodId,
           status: 'rejected',
+        });
+        await trackServer(tx, this.c, {
+          name: 'verification_rejected',
+          userId: m.userId,
+          nbhdId: d.neighbourhoodId,
         });
         await this.audit(tx, auth.userId, 'membership.rejected', m.id, ip, input.reason);
         return { document_status: 'closed' as const, membership_status: 'rejected' as const };
@@ -606,6 +631,12 @@ export class VerificationService {
       neighbourhood_id: neighbourhoodId,
       status: 'verified',
       method,
+    });
+    await trackServer(tx, this.c, {
+      name: 'verification_approved',
+      userId,
+      nbhdId: neighbourhoodId,
+      props: { method },
     });
     return files;
   }

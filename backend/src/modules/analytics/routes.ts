@@ -1,11 +1,12 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { parse } from '@/platform/http/errors.js';
 import { requireAuth } from '@/platform/http/plugins/auth.js';
-import { CATALOGUE } from './catalogue.js';
+import { CATALOGUE, SERVER_EVENTS } from './catalogue.js';
 import { EventsBody, EventsResult, MAX_EVENTS } from './schemas.js';
 import { AnalyticsService } from './service.js';
 
 const catalogueTable = Object.entries(CATALOGUE)
+  .filter(([, spec]) => spec.source !== 'server')
   .map(([name, spec]) => {
     const props = Object.entries(spec.props)
       .map(([k, t]) => `${k}: ${typeof t === 'string' ? t : t.join(' / ')}`)
@@ -34,8 +35,9 @@ export const analyticsModule: FastifyPluginAsync = async (app) => {
 - Events are kept only while the user's Terms and Privacy consent is live; otherwise every event comes back as \`no_consent\`.
 - A bad event does not fail the call: it is counted in \`rejected\` with a reason in \`errors\`. Do not send it again. \`VALIDATION_FAILED\` only when the body itself is wrong (missing fields, bad \`event_id\` or time, more than ${MAX_EVENTS} events).
 - Never put typed text, names, phone numbers, flat numbers or exact locations in props.
+- **Do not send** these: the server writes them itself when the action is saved, so each is counted exactly once. From the app they come back as \`server_only\`: ${SERVER_EVENTS.map((e) => `\`${e}\``).join(', ')}.
 
-**Event catalogue** (every prop is optional)
+**Events the app sends** (every prop is optional)
 
 | Event | Area | Props |
 |---|---|---|

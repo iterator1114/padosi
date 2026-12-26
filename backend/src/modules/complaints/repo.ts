@@ -352,8 +352,9 @@ export async function overdueToEscalate(tx: Tx, limit: number) {
     neighbourhood_id: string;
     number: number;
     category: Category;
+    raised_by: string;
   }>(sql`
-    SELECT t.id, t.neighbourhood_id, t.number, t.category FROM tickets t
+    SELECT t.id, t.neighbourhood_id, t.number, t.category, t.raised_by FROM tickets t
     JOIN neighbourhoods n ON n.id = t.neighbourhood_id AND n.status IN ('pilot', 'live')
     WHERE t.status IN ('open', 'in_progress') AND t.escalated_at IS NULL AND t.sla_due_at < now()
     ORDER BY t.sla_due_at LIMIT ${limit}
@@ -374,8 +375,13 @@ export async function escalationTarget(tx: Tx, neighbourhoodId: string) {
 }
 
 export async function resolvedToClose(tx: Tx, hours: number, limit: number) {
-  const r = await tx.execute<{ id: string; neighbourhood_id: string }>(sql`
-    SELECT id, neighbourhood_id FROM tickets
+  const r = await tx.execute<{
+    id: string;
+    neighbourhood_id: string;
+    raised_by: string;
+    created_at: string;
+  }>(sql`
+    SELECT id, neighbourhood_id, raised_by, created_at FROM tickets
     WHERE status = 'resolved' AND resolved_at < now() - make_interval(hours => ${hours})
     ORDER BY resolved_at LIMIT ${limit}
     FOR UPDATE SKIP LOCKED`);

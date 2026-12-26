@@ -48,7 +48,7 @@ export const EventsResult = z.object({
         reason: z
           .string()
           .describe(
-            '`unknown_event`, `unknown_prop:<name>`, `bad_value:<name>`, `bad_time` (too old or in the future) or `no_consent`',
+            '`unknown_event`, `server_only` (the server writes this event itself), `unknown_prop:<name>`, `bad_value:<name>`, `bad_time` (too old or in the future) or `no_consent`',
           ),
       }),
     )

@@ -2,9 +2,9 @@ import { hasTermsConsent } from '@/modules/config/service.js';
 import type { Container } from '@/platform/container.js';
 import { withTenantTx } from '@/platform/db/tx.js';
 import type { AuthContext } from '@/platform/http/types.js';
-import { hmac } from '@/platform/security/crypto.js';
 import { CATALOGUE_VERSION, checkEvent } from './catalogue.js';
 import * as repo from './repo.js';
+import { anonId } from './track.js';
 import type { EventInput } from './schemas.js';
 
 /** How old an event may be: the app keeps up to 500 events offline. */
@@ -18,7 +18,7 @@ export class AnalyticsService {
 
   /** Pseudonymous id: the same for one user, and not reversible to their id without the server secret. */
   anonId(userId: string) {
-    return hmac(this.c.env.PHONE_HASH_PEPPER, `analytics:${userId}`).toString('hex').slice(0, 32);
+    return anonId(this.c.env, userId);
   }
 
   async ingest(auth: AuthContext, events: EventInput[]) {

@@ -10,6 +10,7 @@ import { enqueue } from '@/platform/outbox/outbox.js';
 import { flatKey } from './flat.js';
 import * as repo from './repo.js';
 import type { FoundingRequestInput, JoinInput } from './schemas.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 const SEARCH_LIMIT = 20;
 const MAX_OPEN_FOUNDING_REQUESTS = 3;
@@ -301,6 +302,12 @@ export class ColonyService {
       after: { status: 'ended' },
       reason: o.reason,
       ip: o.ip,
+    });
+    await trackServer(tx, this.c, {
+      name: 'membership_ended',
+      userId: m.userId,
+      nbhdId: m.neighbourhoodId,
+      props: { by: o.by },
     });
     await enqueue(tx, 'membership.ended', m.id, {
       membership_id: m.id,

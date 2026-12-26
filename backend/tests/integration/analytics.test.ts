@@ -36,7 +36,15 @@ describe('analytics events (integration)', () => {
     (
       await owner.query(
         `SELECT event_id, event_name, anon_user_id, platform, app_version, locale, nbhd_id, catalogue_version, props
-         FROM analytics_events WHERE anon_user_id = $1 ORDER BY event_ts`,
+         FROM analytics_events WHERE anon_user_id = $1 AND platform IS DISTINCT FROM 'server' ORDER BY event_ts`,
+        [anon],
+      )
+    ).rows;
+  const serverRows = async () =>
+    (
+      await owner.query(
+        `SELECT event_name, platform, app_version, nbhd_id, catalogue_version, props
+         FROM analytics_events WHERE anon_user_id = $1 AND platform = 'server' ORDER BY event_ts`,
         [anon],
       )
     ).rows;
@@ -101,12 +109,34 @@ describe('analytics events (integration)', () => {
     assert.equal(p.app_version, '1.0.7');
     assert.equal(p.locale, 'hi-IN');
     assert.equal(p.nbhd_id, null);
-    assert.equal(p.catalogue_version, 1);
+    assert.equal(p.catalogue_version, 2);
     assert.deepEqual(p.props, { category: 'question', media_type: 'photo', audience: 'colony' });
 
     // A retry of the same events does not add rows.
     assert.equal((await post({ events: [good] })).json().accepted, 1);
     assert.equal((await rows()).length, 2);
+  });
+
+  it('writes the login itself, once, and refuses it from the app', async () => {
+    assert.deepEqual(await serverRows(), [
+      {
+        event_name: 'otp_verified',
+        platform: 'server',
+        app_version: null,
+        nbhd_id: null,
+        catalogue_version: 2,
+        props: { is_new_user: true },
+      },
+    ]);
+    const dup = ev('otp_verified', { is_new_user: true });
+    const r = await post({ events: [dup, ev('complaint_created')] });
+    assert.equal(r.statusCode, 200, r.body);
+    assert.deepEqual(
+      r.json().errors.map((e: { reason: string }) => e.reason),
+      ['server_only', 'server_only'],
+    );
+    assert.equal((await serverRows()).length, 1, 'still one login event');
+    assert.ok(!(await rows()).some((x) => x.event_id === dup.event_id));
   });
 
   it('rejects unknown events, free text and bad times, without failing the batch', async () => {

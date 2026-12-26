@@ -11,6 +11,7 @@ import { enqueue } from '@/platform/outbox/outbox.js';
 import * as repo from './repo.js';
 import { canEdit, dailyPostLimit, decodeCursor, encodeCursor, FEED_RULES } from './rules.js';
 import type { CommentInput, CreateInput, FeedInput } from './schemas.js';
+import { trackServer } from '@/modules/analytics/track.js';
 
 /** Workers read across colonies: RLS allows it in staff mode only. */
 const SYSTEM = { userId: null, nbhdIds: [], staff: true } as const;
@@ -195,6 +196,12 @@ export class FeedService {
       });
       const count = await repo.recountComments(tx, post.id);
       await enqueue(tx, 'post.commented', post.id, { comment_id: id, post_id: post.id });
+      await trackServer(tx, this.c, {
+        name: 'comment_created',
+        userId: v.userId,
+        nbhdId: post.neighbourhoodId,
+        props: { is_reply: parentId !== null },
+      });
       await this.audit(tx, v.userId, 'comment.created', 'comment', id, ip);
       return { id, parent_id: parentId, created_at: createdAt.toISOString(), comment_count: count };
     });
