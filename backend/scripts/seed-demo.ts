@@ -14,7 +14,8 @@ import { PiiCipher } from '@/platform/security/crypto.js';
  *   DEV_TEST_PHONES=9000000001,9000000002,9000000003,9000000004,9000000005,9000000006,9000000007,9000000008,9000000009
  *   DEV_TEST_OTP=123456
  *
- * Fixed ids + ON CONFLICT DO NOTHING: safe to run again (times are set on the first run only).
+ * Fixed ids + ON CONFLICT DO NOTHING: safe to run again. Times are set on the first run only,
+ * except the live Colony Status reports, which every run moves to now.
  * Its own colony, so the integration tests on Sushant Lok are not affected. Never run on staging/prod.
  */
 if (!['local', 'dev'].includes(process.env.APP_ENV ?? 'local')) {
@@ -487,19 +488,29 @@ try {
   }
 
   // ---------------------------------------------------------------- colony status and timings
-  await q(
-    `INSERT INTO status_updates (id, neighbourhood_id, kind, state, eta, note, created_by, updated_by, by_rwa,
-       expires_at, created_at)
-     VALUES ($1, $2, 'water', 'issue', now() + interval '4 hours', 'Tank cleaning in progress', $3, $3, true,
-       now() + interval '12 hours', now() - interval '1 hour')
-     ON CONFLICT DO NOTHING`,
-    [id(801), NBHD, admin],
-  );
-  await q(
-    `INSERT INTO status_events (id, status_id, neighbourhood_id, kind, state, user_id, by_rwa, created_at)
-     VALUES ($1, $2, $3, 'water', 'issue', $4, true, now() - interval '1 hour') ON CONFLICT DO NOTHING`,
-    [id(802), id(801), NBHD, admin],
-  );
+  // Live reports last a few hours, so every run moves them to now: the dashboard always shows them.
+  const live: [number, 'water' | 'power' | 'lift', string, string | null, string][] = [
+    [801, 'water', '4 hours', 'Tank cleaning in progress', '1 hour'],
+    [803, 'power', '3 hours', 'Transformer repair, BSES says 3 hours', '40 minutes'],
+    [805, 'lift', '1 day', 'Lift B: motor being replaced', '3 hours'],
+  ];
+  for (const [n, kind, eta, note, ago] of live) {
+    await q(
+      `INSERT INTO status_updates (id, neighbourhood_id, kind, state, eta, note, created_by, updated_by, by_rwa,
+         expires_at, created_at)
+       VALUES ($1, $2, $3, 'issue', now() + $4::interval, $5, $6, $6, true, now() + interval '12 hours',
+         now() - $7::interval)
+       ON CONFLICT (id) DO UPDATE SET state = 'issue', eta = EXCLUDED.eta, expires_at = EXCLUDED.expires_at,
+         created_at = EXCLUDED.created_at, updated_at = now(), closed_at = NULL`,
+      [id(n), NBHD, kind, eta, note, admin, ago],
+    );
+    await q(
+      `INSERT INTO status_events (id, status_id, neighbourhood_id, kind, state, user_id, by_rwa, created_at)
+       VALUES ($1, $2, $3, $4, 'issue', $5, true, now() - $6::interval)
+       ON CONFLICT (id) DO UPDATE SET created_at = EXCLUDED.created_at`,
+      [id(n + 1), id(n), NBHD, kind, admin, ago],
+    );
+  }
   await q(
     `INSERT INTO colony_timings (neighbourhood_id, items, updated_by) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
     [
