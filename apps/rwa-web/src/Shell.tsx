@@ -30,7 +30,7 @@ const NAV: NavItem[] = [
   { path: '/notices', label: 'nav_notices', icon: noticeIcon },
   { path: '/status', label: 'nav_status', icon: zapIcon },
   { path: '/soon/billing', label: 'nav_billing', icon: billsIcon },
-  { path: '/soon/complaints', label: 'nav_complaints', icon: toolIcon },
+  { path: '/complaints', label: 'nav_complaints', icon: toolIcon },
   { path: '/soon/alerts', label: 'nav_alerts', icon: shieldIcon },
   { path: '/settings', label: 'nav_settings', icon: userIcon },
 ]
@@ -64,6 +64,7 @@ function Sidebar({ path, drawer = false, className }: { path: string; drawer?: b
   const { t } = useI18n()
   const { dash } = useColony()
   const pending = dash?.approvals.pending ?? 0
+  const badge: Record<string, number> = { '/approvals': pending, '/complaints': dash?.complaints?.open ?? 0 }
   const active = (p: string) => (p === '/' ? path === '/' : path.startsWith(p))
   // On a tablet the sidebar shows icons only; the drawer on a phone always shows the labels.
   const compactHide = drawer ? '' : 'md:max-lg:sr-only'
@@ -92,12 +93,12 @@ function Sidebar({ path, drawer = false, className }: { path: string; drawer?: b
         >
           <Icon src={item.icon} />
           <span className={`flex-1 ${compactHide}`}>{t(item.label)}</span>
-          {item.path === '/approvals' && pending > 0 && (
+          {(badge[item.path] ?? 0) > 0 && (
             <>
               <span
                 className={`text-caption bg-accent-subtle text-accent-ink rounded-full px-2.5 py-1 ${drawer ? '' : 'md:max-lg:hidden'}`}
               >
-                {pending}
+                {badge[item.path]}
               </span>
               {!drawer && (
                 <span className="bg-accent absolute top-2 right-2 hidden size-2 rounded-full md:max-lg:block" />

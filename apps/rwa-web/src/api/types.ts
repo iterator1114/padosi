@@ -95,7 +95,8 @@ export type Dashboard = {
   last_notice: LastNotice | null
   // null until those backend modules exist; the cards stay hidden.
   collections: null
-  complaints: null
+  /** Open or in progress, and how many of those are past their time limit (sidebar badge). */
+  complaints: { open: number; overdue: number } | null
   colony_status: null
   plan: null
 }
@@ -605,4 +606,63 @@ export type ColonyCreated = {
   units_imported: number
   blocks_created: number
   warnings: { overlaps: { id: string; name: LocalText }[]; pin_outside: boolean }
+}
+
+/** RWA-12 Complaint inbox: GET /v1/neighbourhoods/{id}/tickets. */
+export type ComplaintCategory =
+  'water' | 'lift' | 'electricity' | 'garbage' | 'parking' | 'security' | 'other'
+export type ComplaintStatus = 'open' | 'in_progress' | 'resolved' | 'closed'
+export type ComplaintItem = {
+  id: string
+  number: number
+  title: string
+  category: ComplaintCategory
+  status: ComplaintStatus
+  priority: 'low' | 'medium' | 'high' | 'critical'
+  visibility: 'public' | 'private'
+  location_text: string | null
+  raised_by: { name: string | null; flat: string | null } | null
+  is_mine: boolean
+  affected_count: number
+  me_too: boolean
+  assignee: { name: string; role: string | null } | null
+  sla_due_at: string
+  overdue: boolean
+  created_at: string
+}
+export type ComplaintList = {
+  data: ComplaintItem[]
+  next_cursor: string | null
+  counts: { open: number; in_progress: number; resolved: number }
+  assignees: { name: string; role: string | null }[]
+}
+export type ComplaintReport = {
+  month: string
+  total: number
+  resolved: number
+  avg_resolve_hours: number | null
+}
+
+/** RWA-13 Complaint detail: GET /v1/tickets/{id}. Photo links work for 5 minutes. */
+export type ComplaintFile = { url: string | null; content_type: string; size_bytes: number }
+export type ComplaintEvent = {
+  id: string
+  kind: 'raised' | 'seen' | 'updated' | 'resolved' | 'reopened' | 'confirmed' | 'auto_closed' | 'escalated'
+  at: string
+  actor: { name: string | null; roles: string[] } | null
+  status: string | null
+  note: string | null
+  assignee: string | null
+  photos: ComplaintFile[]
+}
+export type ComplaintDetail = ComplaintItem & {
+  description: string
+  photos: ComplaintFile[]
+  timeline: ComplaintEvent[]
+  escalated: boolean
+  links_expire_at: string | null
+  can_update: boolean
+  can_confirm: boolean
+  can_reopen: boolean
+  can_upvote: boolean
 }

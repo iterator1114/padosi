@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import { useI18n } from './i18n'
 import { Approvals } from './pages/Approvals'
 import { Claim } from './pages/Claim'
+import { ComplaintDetailPage } from './pages/ComplaintDetail'
+import { Complaints } from './pages/Complaints'
 import { ComingSoon } from './pages/ComingSoon'
 import { Dashboard } from './pages/Dashboard'
 import { Login } from './pages/Login'
@@ -77,6 +79,9 @@ function Page({ path }: { path: string }) {
   if (path === '/members') return <Members />
   if (path === '/notices') return <Notices />
   if (path === '/status') return <Status />
+  if (path === '/complaints') return <Complaints />
+  const complaint = /^\/complaints\/([0-9a-f-]{36})$/.exec(path)
+  if (complaint) return <ComplaintDetailPage key={complaint[1]} id={complaint[1]!} />
   if (path === '/settings') return <Settings />
   if (path === '/notices/new') return <NoticeCompose key="new" />
   const draft = /^\/notices\/([0-9a-f-]{36})\/edit$/.exec(path)
