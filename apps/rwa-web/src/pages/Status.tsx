@@ -15,14 +15,14 @@ import { useColony } from '../session'
 import { Button, Card, Chip, ErrorText, Spinner } from '../ui'
 
 /** In the order of Figma RWA-08 ("What"), then the kinds the design does not show. */
-const KINDS: StatusKind[] = ['water', 'power', 'lift', 'gas', 'internet', 'other']
+export const KINDS: StatusKind[] = ['water', 'power', 'lift', 'gas', 'internet', 'other']
 const DAYS: Day[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 const NOTE_MAX = 140
 const HISTORY_PAGE = 12
 
 const kindKey = (k: StatusKind) => `kind_${k}` as Key
 /** "Normal", "Disrupted", "Fixed"; power is "Cut" and a lift "Under repair" when disrupted (RWA-08 Live now). */
-function stateText(t: (k: Key) => string, state: StatusState, kind?: StatusKind) {
+export function stateText(t: (k: Key) => string, state: StatusState, kind?: StatusKind) {
   if (state === 'issue' && kind === 'power') return t('state_cut')
   if (state === 'issue' && kind === 'lift') return t('state_repair')
   return t(`state_${state}` as Key)
@@ -40,7 +40,7 @@ const toLocalInput = (iso: string) => {
 const clock = (iso: string, locale: string) =>
   new Date(iso).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
 /** "4 pm" style ETA: the time today, else with the date. */
-function etaText(iso: string, locale: string) {
+export function etaText(iso: string, locale: string) {
   const d = new Date(iso)
   if (d.toDateString() === new Date().toDateString()) return clock(iso, locale)
   return `${d.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}, ${clock(iso, locale)}`
